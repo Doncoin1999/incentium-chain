@@ -62,63 +62,204 @@
   .join { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
   .join h3 { margin: 0 0 8px; font: 600 18px/1.3 var(--sans); }
   .join ol { padding-left: 20px; } .join li { margin: 6px 0; }
+  .join .wide { grid-column: 1 / -1; } .join td code { white-space: nowrap; }
   pre.cmd { margin: 8px 0; }
   pre.cmd code { display: block; white-space: pre-wrap; word-break: break-all; padding: 10px 12px; }
+  #stake label { display: block; margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+  #stake select, #stake input, #stake textarea { display: block; width: 100%; max-width: 620px; margin-top: 4px; padding: 7px 8px; background: #11151e; color: inherit; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  #stake textarea { font: 13px var(--mono); min-height: 44px; }
+  .btn { padding: 8px 14px; border-radius: 6px; border: 1px solid #4f7cff; background: #4f7cff; color: #fff; font: 600 14px/1.2 system-ui, sans-serif; cursor: pointer; margin: 14px 8px 0 0; }
+  .btn.ghost { background: transparent; color: #9fb6ff; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+  .tab { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 600 14px/1.2 system-ui, sans-serif; cursor: pointer; }
+  .tab.on { color: #fff; border-color: #4f7cff; background: #1d2a4d; }
+  #b-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin-top: 4px; max-width: 620px; }
+  #b-list label { display: flex; gap: 8px; align-items: center; margin: 4px 0; color: var(--text); font-size: 14px; }
+  #b-list input { width: auto; display: inline; margin: 0; }
+  #w-msg { margin-top: 12px; min-height: 1.4em; }
+  #w-me { font-size: 14px; color: var(--muted); }
 </style>
+<script src="/assets/rpc.js"></script>
 </head>
 <body data-site="validators">
 <!-- ic:topbar -->
 <style>
 /* Incentium top bar: the same on every incentium.org site. Edit site/partials/topbar.html, then run
-   python3 scripts/sync_topbar.py (pages served by Python read this file when they start). */
-.ic-top { display: block; margin: 0; padding: 0; gap: 0; flex: none; position: relative; z-index: 20; background: #161b26; border-bottom: 1px solid #2f3749; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-.ic-top .ic-in { max-width: 1280px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 28px; }
+   python3 scripts/sync_topbar.py (pages served by Python read this file when they start).
+   Six main tabs with menus; planned pages are shown as "soon" so the structure has room for them. */
+.ic-top { display: block; margin: 0; padding: 0; gap: 0; flex: none; position: relative; z-index: 50; background: #161b26; border-bottom: 1px solid #2f3749; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-top *, .ic-top *::before, .ic-top *::after { box-sizing: border-box; }
+.ic-top .ic-in { max-width: 1280px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 20px; }
 .ic-brand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; flex: none; }
 .ic-brand img { width: 30px; height: 28px; display: block; }
 .ic-brand span { font: 600 20px/1 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: .01em; }
 .ic-brand:hover span { color: #e8a33d; }
-.ic-nav { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-left: auto; }
-.ic-nav::-webkit-scrollbar { display: none; }
-.ic-nav a { color: #97a1b4; text-decoration: none; padding: 7px 12px; border-radius: 7px; white-space: nowrap; font-size: 14.5px; }
-.ic-nav a:hover { color: #e9ecf2; background: #222a3a; }
-.ic-nav .ic-short { display: none; }
-/* thirteen tabs: short labels and tighter spacing at every width */
-.ic-nav .ic-long { display: none; } .ic-nav .ic-short { display: inline; }
-.ic-nav a { padding: 7px 8px; } .ic-top .ic-in { gap: 16px; }
-@media (max-width: 1300px) { .ic-nav { gap: 0; } .ic-nav a { padding: 6px 6px; font-size: 14px; } }
-@media (max-width: 1140px) { .ic-nav a { padding: 6px 4px; font-size: 13px; } .ic-top .ic-in { gap: 10px; } }
-.ic-nav a.ic-admin { margin-left: 8px; border: 1px solid #2f3749; }
-.ic-nav a:focus-visible, .ic-brand:focus-visible { outline: 2px solid #e8a33d; outline-offset: 2px; }
-body[data-site="mine"] .ic-nav a[data-site="mine"], body[data-site="chat"] .ic-nav a[data-site="chat"],
-body[data-site="explorer"] .ic-nav a[data-site="explorer"], body[data-site="faucet"] .ic-nav a[data-site="faucet"],
-body[data-site="home"] .ic-nav a[data-site="home"], body[data-site="admin"] .ic-nav a[data-site="admin"], body[data-site="spec"] .ic-nav a[data-site="spec"],
-body[data-site="whitepaper"] .ic-nav a[data-site="whitepaper"], body[data-site="events"] .ic-nav a[data-site="events"],
-body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"] .ic-nav a[data-site="pools"], body[data-site="validators"] .ic-nav a[data-site="validators"], body[data-site="governance"] .ic-nav a[data-site="governance"] { color: #e8a33d; box-shadow: inset 0 -2px 0 #e8a33d; border-radius: 7px 7px 0 0; }
-@media (max-width: 640px) { .ic-top .ic-in { padding: 0 14px; gap: 12px; } .ic-brand span { font-size: 18px; } .ic-nav a { padding: 7px 9px; } }
-@media (max-width: 480px) { .ic-brand span { display: none; } .ic-nav a { padding: 7px 8px; font-size: 14px; } }
+.ic-nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.ic-grp { position: relative; }
+.ic-tab { display: flex; align-items: center; gap: 6px; background: none; border: 0; margin: 0; color: #97a1b4; font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+.ic-tab::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); opacity: .7; }
+.ic-tab:hover, .ic-grp.ic-open .ic-tab { color: #e9ecf2; background: #222a3a; }
+.ic-grp.ic-cur .ic-tab { color: #e8a33d; box-shadow: inset 0 -2px 0 #e8a33d; border-radius: 7px 7px 0 0; }
+.ic-menu { display: none; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); min-width: 270px; padding: 8px; background: #1b2130; border: 1px solid #2f3749; border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+.ic-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; } /* keeps hover across the gap */
+.ic-grp.ic-open .ic-menu { display: block; }
+.ic-grp:nth-last-child(-n+2) .ic-menu { left: auto; right: 0; transform: none; } /* stay inside the window */
+@media (hover: hover) and (min-width: 901px) { .ic-grp:hover .ic-menu, .ic-grp:focus-within .ic-menu { display: block; } }
+.ic-menu a, .ic-menu .ic-soon { display: block; padding: 8px 12px; border-radius: 7px; text-decoration: none; color: #e9ecf2; font-size: 14.5px; }
+.ic-menu a small, .ic-menu .ic-soon small { display: block; color: #8a93a6; font-size: 12.5px; margin-top: 1px; }
+.ic-menu a:hover { background: #262e40; }
+.ic-menu a:hover b { color: #e8a33d; }
+.ic-menu b { font-weight: 600; }
+.ic-menu a.ic-cur b { color: #e8a33d; }
+.ic-menu .ic-soon { color: #6f7889; cursor: default; }
+.ic-menu .ic-soon b::after { content: "soon"; margin-left: 8px; padding: 1px 6px; border: 1px solid #3a4357; border-radius: 9px; font-size: 11px; font-weight: 500; color: #8a93a6; vertical-align: 1px; }
+.ic-net { display: flex; flex: none; border: 1px solid #2f3749; border-radius: 8px; overflow: hidden; margin-left: 8px; }
+.ic-net a { color: #97a1b4; text-decoration: none; font-size: 13px; padding: 5px 10px; }
+.ic-net a:hover { color: #e9ecf2; background: #222a3a; }
+.ic-net a.ic-on { color: #161b26; background: #e8a33d; font-weight: 600; }
+.ic-net[hidden] { display: none; }
+.ic-burger { display: none; margin-left: auto; background: none; border: 1px solid #2f3749; border-radius: 8px; color: #e9ecf2; font: inherit; font-size: 14.5px; padding: 6px 12px; cursor: pointer; }
+.ic-top a:focus-visible, .ic-top button:focus-visible { outline: 2px solid #e8a33d; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .ic-top .ic-in { padding: 0 14px; gap: 12px; }
+  .ic-burger { display: block; }
+  .ic-net { margin-left: 0; }
+  .ic-nav { display: none; position: absolute; left: 0; right: 0; top: 56px; flex-direction: column; align-items: stretch; gap: 0; padding: 8px 14px 14px; background: #161b26; border-bottom: 1px solid #2f3749; max-height: calc(100vh - 56px); overflow-y: auto; }
+  .ic-top.ic-mob .ic-nav { display: flex; }
+  .ic-tab { width: 100%; justify-content: space-between; padding: 12px 6px; font-size: 16px; border-radius: 0; border-bottom: 1px solid #222a3a; }
+  .ic-grp.ic-cur .ic-tab { box-shadow: none; border-radius: 0; }
+  .ic-menu { position: static; transform: none; min-width: 0; border: 0; box-shadow: none; background: none; padding: 4px 0 8px 8px; }
+}
+@media (max-width: 480px) { .ic-brand span { display: none; } }
 </style>
 <header class="ic-top">
   <div class="ic-in">
     <a class="ic-brand" href="https://incentium.org/" aria-label="Incentium home">
       <img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="30" height="28"><span>Incentium</span>
     </a>
-    <nav class="ic-nav" aria-label="Incentium">
-      <a href="https://incentium.org/mine/" data-site="mine">Mine</a>
-      <a href="https://chat.incentium.org/" data-site="chat">Chat</a>
-      <a href="https://explorer.incentium.org/" data-site="explorer">Explorer</a>
-      <a href="https://incentium.org/subnets/" data-site="subnets">Subnets</a>
-      <a href="https://incentium.org/pools/" data-site="pools">Subnet-pools</a>
-      <a href="https://incentium.org/validators/" data-site="validators">Validators</a>
-      <a href="https://incentium.org/governance/" data-site="governance">Governance</a>
-      <a href="https://faucet.incentium.org/" data-site="faucet">Faucet</a>
-      <a href="https://incentium.org/whitepaper/" data-site="whitepaper">Whitepaper</a>
-      <a href="https://incentium.org/spec/" data-site="spec">Tech spec</a>
-      <a href="https://incentium.org/events/" data-site="events"><span class="ic-long">Events &amp; Presentations</span><span class="ic-short">Events</span></a>
-      <a href="https://git.incentium.org/incentium/incentium-chain">Code</a>
-      <a href="https://auth.incentium.org/admin" data-site="admin" class="ic-admin">Admin</a>
+    <button class="ic-burger" type="button" aria-expanded="false" aria-controls="ic-nav">Menu</button>
+    <nav class="ic-nav" id="ic-nav" aria-label="Incentium">
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Use</button>
+        <div class="ic-menu">
+          <a href="https://chat.incentium.org/" data-site="chat"><b>Chat</b><small>Ask the network's AI models</small></a>
+          <a href="https://trade.incentium.org/" data-site="trade"><b>Trade</b><small>ICT ⇄ USDC, wallet to wallet</small></a>
+          <span class="ic-soon"><b>Wallet</b><small>Accounts, balances and transfers</small></span>
+          <a href="https://faucet.incentium.org/" data-site="faucet"><b>Faucet</b><small>Free testnet ICT</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Earn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/mine/" data-site="mine"><b>Mine ICT</b><small>Run a miner on your own computer</small></a>
+          <span class="ic-soon"><b>Run a validator</b><small>Produce blocks and validate SN0</small></span>
+          <a href="https://incentium.org/subnets/" data-site="subnets"><b>Subnets</b><small>Mine or validate in a subnet</small></a>
+          <a href="https://incentium.org/pools/" data-site="pools"><b>Subnet-pools</b><small>Stake ICT in a subnet's Alpha</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Network</button>
+        <div class="ic-menu">
+          <a href="https://explorer.incentium.org/" data-site="explorer"><b>Explorer</b><small>Blocks, accounts and transfers</small></a>
+          <a href="https://incentium.org/validators/" data-site="validators"><b>Validators</b><small>Who produces the blocks</small></a>
+          <span class="ic-soon"><b>Status</b><small>Is the network healthy right now</small></span>
+          <a href="https://incentium.org/#network"><b>Network info</b><small>RPC endpoints, chain ID, bootnodes</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Govern</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/governance/" data-site="governance"><b>Referenda</b><small>Proposals and votes</small></a>
+          <span class="ic-soon"><b>Treasury &amp; bounties</b><small>What the treasury holds and pays for</small></span>
+          <a href="https://incentium.org/subnets/#criteria"><b>SN1 unlock progress</b><small>The open criteria for the first subnet</small></a>
+          <span class="ic-soon"><b>Parameters</b><small>Settings governance can change</small></span>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Learn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/whitepaper/" data-site="whitepaper"><b>Whitepaper</b><small>Why Incentium, and how it works</small></a>
+          <a href="https://incentium.org/spec/" data-site="spec"><b>Technical specification</b><small>The protocol in detail</small></a>
+          <span class="ic-soon"><b>Research</b><small>Models, simulations and analyses</small></span>
+          <span class="ic-soon"><b>Guides</b><small>Step by step, for every role</small></span>
+          <a href="https://git.incentium.org/incentium/incentium-chain"><b>Source code</b><small>Open source, on git.incentium.org</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">About</button>
+        <div class="ic-menu">
+          <span class="ic-soon"><b>News</b><small>Updates from the network</small></span>
+          <a href="https://incentium.org/events/" data-site="events"><b>Events &amp; Presentations</b><small>Talks, slides and meetings</small></a>
+          <span class="ic-soon"><b>Incentium Labs</b><small>The company that helps the protocol grow</small></span>
+          <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg"><b>Brand kit</b><small>Logo files</small></a>
+          <a href="mailto:mail@incentium.org"><b>Contact</b><small>mail@incentium.org</small></a>
+        </div>
+      </div>
     </nav>
+    <div class="ic-net" hidden aria-label="Network"><a href="#" data-net="">Mainnet</a><a href="#" data-net="testnet">Testnet</a></div>
   </div>
 </header>
+<script>
+(function () {
+  var top = document.currentScript && document.currentScript.previousElementSibling;
+  if (!top || !top.classList.contains("ic-top")) top = document.querySelector(".ic-top");
+  if (!top) return;
+  var groups = top.querySelectorAll(".ic-grp");
+  function closeAll(except) {
+    groups.forEach(function (g) { if (g !== except) { g.classList.remove("ic-open"); g.querySelector(".ic-tab").setAttribute("aria-expanded", "false"); } });
+  }
+  groups.forEach(function (g) {
+    var tab = g.querySelector(".ic-tab");
+    tab.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = !g.classList.contains("ic-open");
+      closeAll(g);
+      g.classList.toggle("ic-open", open);
+      tab.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  });
+  document.addEventListener("click", function (e) { if (!top.contains(e.target)) { closeAll(); top.classList.remove("ic-mob"); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeAll(); top.classList.remove("ic-mob"); } });
+  var burger = top.querySelector(".ic-burger");
+  burger.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var on = top.classList.toggle("ic-mob");
+    burger.setAttribute("aria-expanded", on ? "true" : "false");
+    burger.textContent = on ? "Close" : "Menu";
+  });
+  // The current page: mark its menu item and its main tab.
+  function markCurrent() {
+    var site = document.body && document.body.getAttribute("data-site");
+    if (!site) return;
+    var a = top.querySelector('.ic-menu a[data-site="' + site + '"]');
+    if (a) { a.classList.add("ic-cur"); a.setAttribute("aria-current", "page"); a.closest(".ic-grp").classList.add("ic-cur"); }
+  }
+  if (document.body) markCurrent(); else document.addEventListener("DOMContentLoaded", markCurrent);
+  // Mainnet / Testnet: shown on the pages that read ?net=testnet; the choice follows the
+  // links to the other incentium.org pages.
+  var NET_PAGES = ["/subnets/", "/pools/", "/validators/", "/governance/"];
+  var here = location.hostname === "incentium.org" || location.hostname === "www.incentium.org";
+  var testnet = new URLSearchParams(location.search).get("net") === "testnet";
+  if (here && NET_PAGES.indexOf(location.pathname) >= 0) {
+    var net = top.querySelector(".ic-net");
+    net.hidden = false;
+    net.querySelectorAll("a").forEach(function (a) {
+      var want = a.getAttribute("data-net");
+      var u = new URL(location.href);
+      if (want) u.searchParams.set("net", want); else u.searchParams.delete("net");
+      a.href = u.pathname + u.search + u.hash;
+      if ((want === "testnet") === testnet) { a.classList.add("ic-on"); a.setAttribute("aria-current", "true"); }
+    });
+  }
+  if (testnet) {
+    top.querySelectorAll('.ic-menu a[href^="https://incentium.org/"]').forEach(function (a) {
+      var u = new URL(a.href);
+      if (NET_PAGES.indexOf(u.pathname) >= 0) { u.searchParams.set("net", "testnet"); a.href = u.href; }
+    });
+  }
+})();
+</script>
 <!-- /ic:topbar -->
 <main class="wrap">
   <h1>Validators</h1>
@@ -139,17 +280,33 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
   </div>
 
   <h2>Join</h2>
+  <p>No one has to approve you. Your own bond, stake or deposit is the only condition, and the chain does the rest. Try it on the testnet first: <a href="?net=testnet">switch to the testnet</a>, get free testnet ICT from the <a href="https://faucet.incentium.org/">faucet</a>, and run the same command with <code>testnet</code>.</p>
   <div class="join">
-    <div class="card">
-      <h3>Produce blocks</h3>
+    <div class="card wide">
+      <h3>Run a server</h3>
       <ol>
-        <li>A Linux server: 4 cores, 8 GB memory, 200 GB disk, port 30333 open.</li>
-        <li>Run the installer. It builds the node from the open source code, runs it and creates session keys with a proof that they are yours:
-          <pre class="cmd"><code id="install-cmd">curl -sO https://git.incentium.org/incentium/incentium-chain/raw/branch/main/scripts/install-validator.sh
-bash install-validator.sh mainnet YOUR_STASH_ADDRESS</code></pre></li>
-        <li>In your own wallet, signed by the stash: <code>staking.bond</code> (at least <span id="min-v">100</span> ICT), <code>session.setKeys</code> with the keys and proof the installer printed, then <code>staking.validate</code>.</li>
+        <li>A Linux server (Ubuntu or Debian, x86_64) with port 30333 open, 1 Gbit/s and 4 GB swap. Memory runs out before the processor does, so size it for the roles you combine:
+          <table>
+            <tr><th>Role</th><th>Cores</th><th>Memory</th><th>Disk</th></tr>
+            <tr><td>Block producer</td><td>4</td><td>8 GB</td><td>200 GB SSD</td></tr>
+            <tr><td>SN0 validator, with its own node</td><td>4&ndash;8</td><td>16 GB</td><td>200 GB SSD</td></tr>
+            <tr><td>Public RPC node</td><td>4&ndash;8</td><td>8&ndash;16 GB</td><td>200 GB SSD</td></tr>
+            <tr><td>Archive node</td><td>4&ndash;8</td><td>16 GB</td><td>500 GB NVMe, growing</td></tr>
+            <tr><td>All roles on one server</td><td>8</td><td>32 GB</td><td>500 GB&ndash;1 TB NVMe</td></tr>
+          </table>
+          The SN0 validator's reference model (Qwen3.5-2B) needs about 2 GB on its own; larger models need 8 GB more or a graphics card. An archive node keeps all history, so its disk keeps growing.</li>
+        <li>Run the installer with the roles you want, one or several. It builds the node from the open source code, runs it and prints what you then sign in your own wallet; your stash key never touches the server:
+          <pre class="cmd"><code id="install-cmd">curl -sO https://git.incentium.org/incentium/incentium-chain/raw/branch/main/scripts/install-operator.sh
+bash install-operator.sh mainnet --producer YOUR_STASH_ADDRESS</code></pre></li>
       </ol>
-      <p class="note">You earn a share of every day's reward pot by the blocks you write, after your commission is shared with those who back you. Cheating in block finality costs at least 10 % of the bond; a day without blocks takes you off the candidate list, without a cut.</p>
+      <table>
+        <tr><th>Role</th><th>Add</th><th>Condition</th><th>Paid from</th></tr>
+        <tr><td>Block producer</td><td><code>--producer &lt;stash&gt;</code></td><td>Bond at least <span id="min-v">100</span> ICT</td><td>2 % of issuance and all fees, by blocks written</td></tr>
+        <tr><td>SN0 validator</td><td><code>--sn0-validator</code></td><td>Registration fee, then 1,000 ICT staked on the hotkey</td><td>The validators' share of SN0, by stake</td></tr>
+        <tr><td>Public RPC node</td><td><code>--rpc &lt;domain&gt;</code></td><td>100 ICT deposit in the endpoint register, returned when you leave</td><td>Up to 5 % of issuance, by measured availability</td></tr>
+        <tr><td>Archive node</td><td><code>--rpc &lt;domain&gt; --archive</code></td><td>The same deposit</td><td>The same pot, counted double</td></tr>
+      </table>
+      <p class="note">A producer earns by the blocks it writes, after its commission is shared with those who back it. Cheating in block finality costs at least 10 % of the bond; a day without blocks takes you off the candidate list, without a cut. The installer also sets up a reporter key that reports the daily endpoint probes with your stake. On mainnet the producer role waits for runtime 12 (see above); the other roles work there as the chain adds them. Anyone registers an SN0 hotkey (<code>registry.registerNeuron</code>) for a fee that follows demand; when SN0 is full, a new registration takes the place of the lowest earner that is past its 7-day immunity and holds no validator stake.</p>
     </div>
     <div class="card">
       <h3>Back a block producer</h3>
@@ -158,7 +315,49 @@ bash install-validator.sh mainnet YOUR_STASH_ADDRESS</code></pre></li>
         <li>Nominate up to 16 candidates from the list above: <code>staking.nominate</code>.</li>
         <li>Rewards follow each day; unbonding takes 7 days.</li>
       </ol>
-      <p class="note">Signing from this page comes later. Today use <a id="apps-link" href="https://polkadot.js.org/apps/?rpc=wss://rpc.incentium.org#/staking/actions">polkadot.js apps</a> with Talisman or SubWallet. If a producer you back cheats, your bond is cut by the same share as theirs.</p>
+      <p class="note">Sign below with your own wallet, or in <a id="apps-link" href="https://polkadot.js.org/apps/?rpc=wss://rpc.incentium.org#/staking/actions">polkadot.js apps</a>. If a producer you back cheats, your bond is cut by the same share as theirs.</p>
+    </div>
+  </div>
+
+  <div class="card" id="stake">
+    <h3>Stake from your wallet</h3>
+    <p class="note">Sign in your own wallet (Talisman, SubWallet or the polkadot.js extension). This page never sees your keys; it shows what each step does before you sign. The account you choose is your stash: it bonds the ICT and receives the rewards, which are added to the bond.</p>
+    <button class="btn" id="w-connect">Connect wallet</button>
+    <div id="w-form" hidden>
+      <label>Account <select id="w-acct"></select></label>
+      <div id="w-me"></div>
+      <div class="tabs">
+        <button class="tab on" data-tab="back">Back producers</button>
+        <button class="tab" data-tab="produce">Produce blocks</button>
+        <button class="tab" data-tab="unbond">Unbond</button>
+        <button class="tab" data-tab="rewards">Rewards</button>
+      </div>
+      <div data-pane="back">
+        <label>ICT to bond now (empty: keep the bond as it is) <input id="b-amt" type="number" min="0" step="any" placeholder="at least the minimum for backers"></label>
+        <label>Producers to back, up to 16</label>
+        <div id="b-list"><p class="note">Waiting for the list of candidates…</p></div>
+        <button class="btn" id="b-go">Bond and back</button>
+      </div>
+      <div data-pane="produce" hidden>
+        <label>ICT to bond now (empty: keep the bond as it is) <input id="p-amt" type="number" min="0" step="any" placeholder="at least the minimum for producers"></label>
+        <label>Session keys, as the installer printed them (empty: keep the keys already set) <textarea id="p-keys" placeholder="0x…"></textarea></label>
+        <label>Proof <textarea id="p-proof" placeholder="0x…"></textarea></label>
+        <label>Reporter key, as the installer printed it (empty: leave it as it is) <input id="p-rep" placeholder="the address after endpoints.setReporter"></label>
+        <label>Commission, % of the rewards you keep before sharing <input id="p-comm" type="number" min="0" max="100" step="0.1" value="5"></label>
+        <label><input id="p-block" type="checkbox" style="display:inline;width:auto"> Take no new backers</label>
+        <button class="btn" id="p-go">Bond, set keys and stand</button>
+      </div>
+      <div data-pane="unbond" hidden>
+        <label>ICT to unbond (free after 7 days) <input id="u-amt" type="number" min="0" step="any"></label>
+        <button class="btn" id="u-go">Unbond</button>
+        <button class="btn ghost" id="u-chill">Stop standing or backing</button>
+        <button class="btn ghost" id="u-withdraw">Withdraw what is free</button>
+      </div>
+      <div data-pane="rewards" hidden>
+        <p class="note">Rewards for a day are paid when anyone asks for them, for the producer and all its backers at once, within 84 days. These are the days still to pay for the producers you are or back.</p>
+        <div id="r-list"><p class="note">–</p></div>
+      </div>
+      <p class="note" id="w-msg"></p>
     </div>
   </div>
 
@@ -182,36 +381,56 @@ bash install-validator.sh mainnet YOUR_STASH_ADDRESS</code></pre></li>
 <!-- ic:footer -->
 <style>
 /* Incentium footer: the same on every incentium.org page. Edit site/partials/footer.html, then run
-   python3 scripts/sync_topbar.py. */
+   python3 scripts/sync_topbar.py. Its columns follow the six tabs of the top bar. */
 .ic-foot { border-top: 1px solid #2f3749; background: #161b26; color: #97a1b4; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-.ic-foot .ic-in { max-width: 1280px; margin: 0 auto; padding: 28px 24px 36px; display: flex; flex-wrap: wrap; gap: 18px 40px; align-items: flex-start; }
+.ic-foot .ic-in { max-width: 1280px; margin: 0 auto; padding: 28px 24px 36px; display: flex; flex-wrap: wrap; gap: 22px 40px; align-items: flex-start; }
 .ic-foot .ic-fbrand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; font: 600 17px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
 .ic-foot .ic-fbrand img { width: 24px; height: 22px; }
-.ic-foot nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.ic-foot nav { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(120px, 1fr)); gap: 18px 24px; }
+.ic-foot nav div { display: flex; flex-direction: column; gap: 4px; }
+.ic-foot nav h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8a93a6; }
 .ic-foot nav a { color: #c3cad8; text-decoration: none; }
 .ic-foot nav a:hover { color: #e8a33d; }
 .ic-foot p { flex-basis: 100%; margin: 0; max-width: 60em; font-size: 13px; }
+.ic-foot p a { color: #8a93a6; }
+@media (max-width: 900px) { .ic-foot nav { grid-template-columns: repeat(3, minmax(120px, 1fr)); } }
+@media (max-width: 480px) { .ic-foot nav { grid-template-columns: repeat(2, minmax(120px, 1fr)); } }
 </style>
 <footer class="ic-foot">
   <div class="ic-in">
     <a class="ic-fbrand" href="https://incentium.org/"><img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="24" height="22">Incentium</a>
     <nav aria-label="Incentium sites">
-      <a href="https://incentium.org/">Home</a>
-      <a href="https://incentium.org/mine/">Mine ICT</a>
-      <a href="https://chat.incentium.org/">Chat</a>
-      <a href="https://explorer.incentium.org/">Explorer</a>
-      <a href="https://incentium.org/subnets/">Subnets</a>
-      <a href="https://incentium.org/pools/">Subnet-pools</a>
-      <a href="https://incentium.org/validators/">Validators</a>
-      <a href="https://incentium.org/governance/">Governance</a>
-      <a href="https://faucet.incentium.org/">Faucet</a>
-      <a href="https://incentium.org/whitepaper/">Whitepaper</a>
-      <a href="https://incentium.org/spec/">Technical specification</a>
-      <a href="https://incentium.org/events/">Events &amp; Presentations</a>
-      <a href="https://git.incentium.org/incentium/incentium-chain">Source code</a>
-      <a href="https://auth.incentium.org/admin">Admin</a>
+      <div><h4>Use</h4>
+        <a href="https://chat.incentium.org/">Chat</a>
+        <a href="https://trade.incentium.org/">Trade</a>
+        <a href="https://faucet.incentium.org/">Faucet</a>
+      </div>
+      <div><h4>Earn</h4>
+        <a href="https://incentium.org/mine/">Mine ICT</a>
+        <a href="https://incentium.org/subnets/">Subnets</a>
+        <a href="https://incentium.org/pools/">Subnet-pools</a>
+      </div>
+      <div><h4>Network</h4>
+        <a href="https://explorer.incentium.org/">Explorer</a>
+        <a href="https://incentium.org/validators/">Validators</a>
+        <a href="https://incentium.org/#network">Network info</a>
+      </div>
+      <div><h4>Govern</h4>
+        <a href="https://incentium.org/governance/">Referenda</a>
+        <a href="https://incentium.org/subnets/#criteria">SN1 unlock progress</a>
+      </div>
+      <div><h4>Learn</h4>
+        <a href="https://incentium.org/whitepaper/">Whitepaper</a>
+        <a href="https://incentium.org/spec/">Technical specification</a>
+        <a href="https://git.incentium.org/incentium/incentium-chain">Source code</a>
+      </div>
+      <div><h4>About</h4>
+        <a href="https://incentium.org/events/">Events &amp; Presentations</a>
+        <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg">Brand kit</a>
+        <a href="mailto:mail@incentium.org">Contact</a>
+      </div>
     </nav>
-    <p>Incentium is open-source software, published and run by no company or foundation. Nothing here is an offer to sell or a solicitation to buy anything. Test ICT has no value.</p>
+    <p>Incentium is open-source software, published and run by no company or foundation. Nothing here is an offer to sell or a solicitation to buy anything. Test ICT has no value. · <a href="https://auth.incentium.org/admin">Admin</a></p>
   </div>
 </footer>
 <!-- /ic:footer -->
@@ -390,7 +609,8 @@ const IC = (() => {
   if (typeof document === "undefined") return;
   const testnet = new URLSearchParams(location.search).get("net") === "testnet";
   // Every public RPC, tried in turn: a page keeps working when one server is down.
-  const RPCS = testnet ? ["wss://testnet-rpc.incentium.org"] : ["wss://rpc.incentium.org", "wss://rpc2.incentium.org"];
+  const RPCS = window.IctRpc ? IctRpc.list(testnet) : testnet ? ["wss://testnet-rpc.incentium.org"] : ["wss://rpc.incentium.org", "wss://rpc2.incentium.org"];
+  if (window.IctRpc) IctRpc.refresh(testnet, RPCS);  // reads the on-chain endpoint register (spec 19.2)
   let rpcAt = 0, RPC = RPCS[0];
   const $ = (id) => document.getElementById(id);
   $("rpc-name").textContent = RPC;
@@ -408,6 +628,7 @@ const IC = (() => {
   const stat = (v, label) => `<div class="stat"><b>${v}</b><span>${label}</span></div>`;
 
   function show(o, vs) {
+    stake.set(o, vs);
     $("notice").hidden = true; $("live").hidden = false;
     $("min-v").textContent = ict(o.minValidatorBond);
     $("min-n").textContent = ict(o.minNominatorBond);
@@ -483,6 +704,224 @@ const IC = (() => {
     };
   }
   function down() { $("status").textContent = "The chain cannot be reached right now. This page tries again every 10 seconds."; }
+
+  // ---- staking through the visitor's own wallet extension (site/assets/wallet.js)
+  const stake = (() => {
+    let api = null, overview = null, list = [], pane = "back";
+    const msg = (t) => { $("w-msg").textContent = t; };
+    const who = () => $("w-acct").value;
+    const load = () => new Promise((ok, fail) => {
+      if (window.IctWallet) return ok();
+      const sc = document.createElement("script");
+      sc.src = "/assets/wallet.js"; sc.onload = ok; sc.onerror = () => fail(new Error("could not load the wallet library"));
+      document.head.appendChild(sc);
+    });
+    const parse = (v) => {
+      v = String(v).trim();
+      if (v === "") return 0n;
+      if (!/^\d+(\.\d{0,9})?$/.test(v)) return null;
+      const [w, f = ""] = v.split(".");
+      return BigInt(w) * IC.UNIT + BigInt((f + "000000000").slice(0, 9));
+    };
+    const fmt = (x, d = 2) => IC.ict(x, d);
+
+    // What the chain knows about the chosen account.
+    async function me() {
+      const a = who();
+      const [acct, ledgerOpt, noms, prefs, keys, era] = await Promise.all([
+        api.query.system.account(a), api.query.staking.ledger(a), api.query.staking.nominators(a),
+        api.query.staking.validators(a), api.query.session.nextKeys(a), api.query.staking.activeEra(),
+      ]);
+      const l = ledgerOpt.isSome ? ledgerOpt.unwrap() : null;
+      const isCandidate = list.some((v) => v.addr === a && v.candidate);
+      return {
+        free: acct.data.free.toBigInt(),
+        active: l ? l.active.toBigInt() : 0n,
+        total: l ? l.total.toBigInt() : 0n,
+        unlocking: l ? l.unlocking.map((c) => ({ value: c.value.toBigInt(), era: c.era.toNumber() })) : [],
+        targets: noms.isSome ? noms.unwrap().targets.map((t) => t.toString()) : [],
+        candidate: Boolean(isCandidate),
+        commission: prefs.commission.toNumber(),
+        keysSet: keys.isSome,
+        era: era.isSome ? era.unwrap().index.toNumber() : 0,
+      };
+    }
+
+    async function showMe() {
+      if (!api || !who()) return;
+      try {
+        const m = await me();
+        const free = m.unlocking.filter((c) => c.era <= m.era).reduce((s, c) => s + c.value, 0n);
+        const waiting = m.unlocking.filter((c) => c.era > m.era).reduce((s, c) => s + c.value, 0n);
+        const role = m.candidate ? `standing as a producer, commission ${(m.commission / 1e7).toFixed(1)} %${m.keysSet ? "" : " (no session keys set)"}`
+          : m.targets.length ? `backing ${m.targets.length} producer${m.targets.length > 1 ? "s" : ""}` : "not standing or backing";
+        $("w-me").innerHTML = `${fmt(m.free)} ICT in the account · ${fmt(m.active)} ICT bonded · ${role}` +
+          (waiting ? ` · ${fmt(waiting)} ICT unbonding` : "") + (free ? ` · ${fmt(free)} ICT free to withdraw` : "");
+        document.querySelectorAll("#b-list input").forEach((c) => { c.checked = m.targets.includes(c.value); });
+        state.me = m;
+        rewards(m);
+      } catch (e) { $("w-me").textContent = "Could not read this account: " + (e.message || e); }
+    }
+    const state = { me: null };
+
+    function fillList() {
+      const box = $("b-list");
+      const cands = list.filter((v) => v.candidate && !v.blocked);
+      if (!cands.length) { box.innerHTML = '<p class="note">No candidates yet.</p>'; return; }
+      const ticked = new Set([...box.querySelectorAll("input:checked")].map((c) => c.value));
+      box.innerHTML = cands.map((v) => `<label><input type="checkbox" value="${v.addr}"${ticked.has(v.addr) ? " checked" : ""}>
+        ${v.addr.slice(0, 8)}…${v.addr.slice(-6)} · ${v.producing ? "producing" : "candidate"} · commission ${(v.commissionPpb / 1e7).toFixed(1)} % · ${fmt(v.backing, 0)} ICT backing</label>`).join("");
+      box.querySelectorAll("input").forEach((c) => { c.onchange = () => {
+        if (box.querySelectorAll("input:checked").length > 16) { c.checked = false; msg("At most 16 producers."); }
+      }; });
+    }
+
+    // Days still to pay for the producers this account is or backs (the last 14 days).
+    async function rewards(m) {
+      const vs = new Set(m.targets); if (m.candidate) vs.add(who());
+      const rows = [];
+      for (const v of vs) {
+        for (let e = Math.max(0, m.era - 14); e < m.era; e++) {
+          const ov = await api.query.staking.erasStakersOverview(e, v);
+          if (!ov.isSome) continue;
+          const claimed = await api.query.staking.claimedRewards(e, v);
+          if (claimed.length) continue;
+          rows.push({ v, e });
+        }
+      }
+      $("r-list").innerHTML = rows.length
+        ? rows.map((r, k) => `<div>Day ${r.e} · ${r.v.slice(0, 8)}…${r.v.slice(-6)} <button class="btn ghost" data-pay="${k}">Pay out</button></div>`).join("")
+        : '<p class="note">Nothing to pay for the last 14 days.</p>';
+      $("r-list").querySelectorAll("[data-pay]").forEach((b) => {
+        b.onclick = () => { const r = rows[Number(b.dataset.pay)]; run([[payout(r.v, r.e), `Pay out day ${r.e}`]]); };
+      });
+    }
+    const payout = (v, e) => (api.tx.staking.payoutStakersByPage ? api.tx.staking.payoutStakersByPage(v, e, 0) : api.tx.staking.payoutStakers(v, e));
+
+    // Bond or add to the bond: `bond` for a new stash, `bondExtra` after that.
+    function bondTx(amt, m) {
+      if (!amt) return null;
+      return m.total > 0n ? [api.tx.staking.bondExtra(amt), `Add ${fmt(amt)} ICT to the bond`]
+                          : [api.tx.staking.bond(amt, "Staked"), `Bond ${fmt(amt)} ICT (rewards added to the bond)`];
+    }
+
+    function planBack() {
+      const m = state.me, amt = parse($("b-amt").value);
+      if (amt === null) return msg("Write the amount as a number, e.g. 25 or 25.5.");
+      const targets = [...document.querySelectorAll("#b-list input:checked")].map((c) => c.value);
+      if (!targets.length) return msg("Tick at least one producer.");
+      const min = overview ? overview.minNominatorBond : 0n;
+      if (m.active + amt < min) return msg(`The bond must be at least ${fmt(min, 0)} ICT.`);
+      if (amt > m.free) return msg("That is more than the account holds.");
+      return [bondTx(amt, m), [api.tx.staking.nominate(targets), `Back ${targets.length} producer${targets.length > 1 ? "s" : ""}`]].filter(Boolean);
+    }
+
+    function planProduce() {
+      const m = state.me, amt = parse($("p-amt").value);
+      if (amt === null) return msg("Write the amount as a number, e.g. 100.");
+      const min = overview ? overview.minValidatorBond : 0n;
+      if (m.active + amt < min) return msg(`A producer's own bond must be at least ${fmt(min, 0)} ICT.`);
+      if (amt > m.free) return msg("That is more than the account holds.");
+      const keys = $("p-keys").value.trim(), proof = $("p-proof").value.trim();
+      if (keys && !/^0x[0-9a-fA-F]+$/.test(keys)) return msg("The session keys must be the 0x… line the installer printed.");
+      if (keys && !/^0x[0-9a-fA-F]+$/.test(proof)) return msg("Paste the proof too: the second 0x… line the installer printed.");
+      if (!keys && !m.keysSet) return msg("This account has no session keys yet: paste the keys and proof the installer printed.");
+      const pct = Number($("p-comm").value);
+      if (!(pct >= 0 && pct <= 100)) return msg("Commission must be between 0 and 100 %.");
+      const rep = $("p-rep").value.trim();
+      if (rep && !api.tx.endpoints?.setReporter) return msg("This chain has no endpoint register yet: leave the reporter key empty.");
+      return [
+        bondTx(amt, m),
+        keys ? [api.tx.session.setKeys(keys, proof), "Set the session keys"] : null,
+        rep ? [api.tx.endpoints.setReporter(rep), "Name the reporter key for the endpoint probes"] : null,
+        [api.tx.staking.validate({ commission: Math.round(pct * 1e7), blocked: $("p-block").checked }), `Stand as a producer, commission ${pct} %`],
+      ].filter(Boolean);
+    }
+
+    async function spans() {
+      const s = await api.query.staking.slashingSpans(who());
+      return s.isSome ? s.unwrap().prior.length + 1 : 0;
+    }
+
+    // Sign and send the steps one after another; stop at the first that fails.
+    async function run(steps) {
+      if (!steps || !steps.length) return;
+      const { web3FromAddress } = window.IctWallet;
+      const inj = await web3FromAddress(who());
+      document.querySelectorAll("#stake .btn").forEach((b) => { b.disabled = true; });
+      try {
+        for (let k = 0; k < steps.length; k++) {
+          const [tx, what] = steps[k];
+          const n = steps.length > 1 ? ` (step ${k + 1} of ${steps.length})` : "";
+          msg(`${what}${n}: confirm in your wallet…`);
+          await new Promise((ok, fail) => {
+            tx.signAndSend(who(), { signer: inj.signer }, ({ status, dispatchError }) => {
+              if (dispatchError) {
+                let t = dispatchError.toString();
+                if (dispatchError.isModule) { const d = api.registry.findMetaError(dispatchError.asModule); t = `${d.section}.${d.name}: ${d.docs.join(" ")}`; }
+                return fail(new Error(t));
+              }
+              if (status.isInBlock) msg(`${what}${n}: in a block, waiting for finality`);
+              if (status.isFinalized) ok();
+            }).catch(fail);
+          });
+        }
+        msg(steps.length > 1 ? "All steps done and final." : `${steps[0][1]}: done and final.`);
+      } catch (e) {
+        msg(`Stopped: ${e.message || e}`);
+      } finally {
+        document.querySelectorAll("#stake .btn").forEach((b) => { b.disabled = false; });
+        lastRun = 0; refresh(); showMe();
+      }
+    }
+
+    async function connectWallet() {
+      const b = $("w-connect"); b.disabled = true; b.textContent = "Connecting…";
+      try {
+        await load();
+        const W = window.IctWallet;
+        const ext = await W.web3Enable("Incentium block production");
+        if (!ext.length) throw new Error("no wallet extension found, or access was refused. Install Talisman, SubWallet or polkadot.js and allow incentium.org.");
+        const accounts = await W.web3Accounts({ ss58Format: 42 });
+        if (!accounts.length) throw new Error("the wallet has no accounts shared with this site");
+        api = await W.ApiPromise.create({ provider: new W.WsProvider([RPC, ...RPCS.filter((u) => u !== RPC)]), noInitWarn: true });
+        if (!api.tx.staking || !api.tx.session) throw new Error("open block production is not live on this chain yet. Try the testnet: add ?net=testnet to the address.");
+        $("w-acct").innerHTML = accounts.map((x) => `<option value="${x.address}">${(x.meta.name || "account").replace(/[<>&"]/g, "")} · ${x.address.slice(0, 8)}…${x.address.slice(-6)}</option>`).join("");
+        b.hidden = true; $("w-form").hidden = false;
+        fillList(); showMe();
+      } catch (e) { b.disabled = false; b.textContent = "Connect wallet"; $("w-form").hidden = false; msg(e.message || String(e)); }
+    }
+
+    if ($("w-connect")) {
+      $("w-connect").onclick = connectWallet;
+      $("w-acct").onchange = showMe;
+      document.querySelectorAll("#stake .tab").forEach((t) => {
+        t.onclick = () => {
+          pane = t.dataset.tab;
+          document.querySelectorAll("#stake .tab").forEach((x) => x.classList.toggle("on", x === t));
+          document.querySelectorAll("#stake [data-pane]").forEach((p) => { p.hidden = p.dataset.pane !== pane; });
+        };
+      });
+      $("b-go").onclick = () => run(planBack());
+      $("p-go").onclick = () => run(planProduce());
+      $("u-go").onclick = () => {
+        const amt = parse($("u-amt").value);
+        if (!amt) return msg("Write how much to unbond.");
+        if (state.me && amt > state.me.active) return msg("That is more than is bonded.");
+        run([[api.tx.staking.unbond(amt), `Unbond ${fmt(amt)} ICT`]]);
+      };
+      $("u-chill").onclick = () => run([[api.tx.staking.chill(), "Stop standing or backing"]]);
+      $("u-withdraw").onclick = async () => run([[api.tx.staking.withdrawUnbonded(await spans()), "Withdraw the unbonded ICT"]]);
+    }
+    return {
+      set(o, vs) {
+        overview = o;
+        list = vs.map((v) => ({ ...v, addr: IC.ss58(v.stash) }));
+        if (api) fillList();
+      },
+    };
+  })();
+
   connect();
 })();
 </script>

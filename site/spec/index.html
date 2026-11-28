@@ -66,55 +66,180 @@
 <!-- ic:topbar -->
 <style>
 /* Incentium top bar: the same on every incentium.org site. Edit site/partials/topbar.html, then run
-   python3 scripts/sync_topbar.py (pages served by Python read this file when they start). */
-.ic-top { display: block; margin: 0; padding: 0; gap: 0; flex: none; position: relative; z-index: 20; background: #161b26; border-bottom: 1px solid #2f3749; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-.ic-top .ic-in { max-width: 1280px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 28px; }
+   python3 scripts/sync_topbar.py (pages served by Python read this file when they start).
+   Six main tabs with menus; planned pages are shown as "soon" so the structure has room for them. */
+.ic-top { display: block; margin: 0; padding: 0; gap: 0; flex: none; position: relative; z-index: 50; background: #161b26; border-bottom: 1px solid #2f3749; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-top *, .ic-top *::before, .ic-top *::after { box-sizing: border-box; }
+.ic-top .ic-in { max-width: 1280px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 20px; }
 .ic-brand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; flex: none; }
 .ic-brand img { width: 30px; height: 28px; display: block; }
 .ic-brand span { font: 600 20px/1 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: .01em; }
 .ic-brand:hover span { color: #e8a33d; }
-.ic-nav { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-left: auto; }
-.ic-nav::-webkit-scrollbar { display: none; }
-.ic-nav a { color: #97a1b4; text-decoration: none; padding: 7px 12px; border-radius: 7px; white-space: nowrap; font-size: 14.5px; }
-.ic-nav a:hover { color: #e9ecf2; background: #222a3a; }
-.ic-nav .ic-short { display: none; }
-/* thirteen tabs: short labels and tighter spacing at every width */
-.ic-nav .ic-long { display: none; } .ic-nav .ic-short { display: inline; }
-.ic-nav a { padding: 7px 8px; } .ic-top .ic-in { gap: 16px; }
-@media (max-width: 1300px) { .ic-nav { gap: 0; } .ic-nav a { padding: 6px 6px; font-size: 14px; } }
-@media (max-width: 1140px) { .ic-nav a { padding: 6px 4px; font-size: 13px; } .ic-top .ic-in { gap: 10px; } }
-.ic-nav a.ic-admin { margin-left: 8px; border: 1px solid #2f3749; }
-.ic-nav a:focus-visible, .ic-brand:focus-visible { outline: 2px solid #e8a33d; outline-offset: 2px; }
-body[data-site="mine"] .ic-nav a[data-site="mine"], body[data-site="chat"] .ic-nav a[data-site="chat"],
-body[data-site="explorer"] .ic-nav a[data-site="explorer"], body[data-site="faucet"] .ic-nav a[data-site="faucet"],
-body[data-site="home"] .ic-nav a[data-site="home"], body[data-site="admin"] .ic-nav a[data-site="admin"], body[data-site="spec"] .ic-nav a[data-site="spec"],
-body[data-site="whitepaper"] .ic-nav a[data-site="whitepaper"], body[data-site="events"] .ic-nav a[data-site="events"],
-body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"] .ic-nav a[data-site="pools"], body[data-site="validators"] .ic-nav a[data-site="validators"], body[data-site="governance"] .ic-nav a[data-site="governance"] { color: #e8a33d; box-shadow: inset 0 -2px 0 #e8a33d; border-radius: 7px 7px 0 0; }
-@media (max-width: 640px) { .ic-top .ic-in { padding: 0 14px; gap: 12px; } .ic-brand span { font-size: 18px; } .ic-nav a { padding: 7px 9px; } }
-@media (max-width: 480px) { .ic-brand span { display: none; } .ic-nav a { padding: 7px 8px; font-size: 14px; } }
+.ic-nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.ic-grp { position: relative; }
+.ic-tab { display: flex; align-items: center; gap: 6px; background: none; border: 0; margin: 0; color: #97a1b4; font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+.ic-tab::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); opacity: .7; }
+.ic-tab:hover, .ic-grp.ic-open .ic-tab { color: #e9ecf2; background: #222a3a; }
+.ic-grp.ic-cur .ic-tab { color: #e8a33d; box-shadow: inset 0 -2px 0 #e8a33d; border-radius: 7px 7px 0 0; }
+.ic-menu { display: none; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); min-width: 270px; padding: 8px; background: #1b2130; border: 1px solid #2f3749; border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+.ic-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; } /* keeps hover across the gap */
+.ic-grp.ic-open .ic-menu { display: block; }
+.ic-grp:nth-last-child(-n+2) .ic-menu { left: auto; right: 0; transform: none; } /* stay inside the window */
+@media (hover: hover) and (min-width: 901px) { .ic-grp:hover .ic-menu, .ic-grp:focus-within .ic-menu { display: block; } }
+.ic-menu a, .ic-menu .ic-soon { display: block; padding: 8px 12px; border-radius: 7px; text-decoration: none; color: #e9ecf2; font-size: 14.5px; }
+.ic-menu a small, .ic-menu .ic-soon small { display: block; color: #8a93a6; font-size: 12.5px; margin-top: 1px; }
+.ic-menu a:hover { background: #262e40; }
+.ic-menu a:hover b { color: #e8a33d; }
+.ic-menu b { font-weight: 600; }
+.ic-menu a.ic-cur b { color: #e8a33d; }
+.ic-menu .ic-soon { color: #6f7889; cursor: default; }
+.ic-menu .ic-soon b::after { content: "soon"; margin-left: 8px; padding: 1px 6px; border: 1px solid #3a4357; border-radius: 9px; font-size: 11px; font-weight: 500; color: #8a93a6; vertical-align: 1px; }
+.ic-net { display: flex; flex: none; border: 1px solid #2f3749; border-radius: 8px; overflow: hidden; margin-left: 8px; }
+.ic-net a { color: #97a1b4; text-decoration: none; font-size: 13px; padding: 5px 10px; }
+.ic-net a:hover { color: #e9ecf2; background: #222a3a; }
+.ic-net a.ic-on { color: #161b26; background: #e8a33d; font-weight: 600; }
+.ic-net[hidden] { display: none; }
+.ic-burger { display: none; margin-left: auto; background: none; border: 1px solid #2f3749; border-radius: 8px; color: #e9ecf2; font: inherit; font-size: 14.5px; padding: 6px 12px; cursor: pointer; }
+.ic-top a:focus-visible, .ic-top button:focus-visible { outline: 2px solid #e8a33d; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .ic-top .ic-in { padding: 0 14px; gap: 12px; }
+  .ic-burger { display: block; }
+  .ic-net { margin-left: 0; }
+  .ic-nav { display: none; position: absolute; left: 0; right: 0; top: 56px; flex-direction: column; align-items: stretch; gap: 0; padding: 8px 14px 14px; background: #161b26; border-bottom: 1px solid #2f3749; max-height: calc(100vh - 56px); overflow-y: auto; }
+  .ic-top.ic-mob .ic-nav { display: flex; }
+  .ic-tab { width: 100%; justify-content: space-between; padding: 12px 6px; font-size: 16px; border-radius: 0; border-bottom: 1px solid #222a3a; }
+  .ic-grp.ic-cur .ic-tab { box-shadow: none; border-radius: 0; }
+  .ic-menu { position: static; transform: none; min-width: 0; border: 0; box-shadow: none; background: none; padding: 4px 0 8px 8px; }
+}
+@media (max-width: 480px) { .ic-brand span { display: none; } }
 </style>
 <header class="ic-top">
   <div class="ic-in">
     <a class="ic-brand" href="https://incentium.org/" aria-label="Incentium home">
       <img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="30" height="28"><span>Incentium</span>
     </a>
-    <nav class="ic-nav" aria-label="Incentium">
-      <a href="https://incentium.org/mine/" data-site="mine">Mine</a>
-      <a href="https://chat.incentium.org/" data-site="chat">Chat</a>
-      <a href="https://explorer.incentium.org/" data-site="explorer">Explorer</a>
-      <a href="https://incentium.org/subnets/" data-site="subnets">Subnets</a>
-      <a href="https://incentium.org/pools/" data-site="pools">Subnet-pools</a>
-      <a href="https://incentium.org/validators/" data-site="validators">Validators</a>
-      <a href="https://incentium.org/governance/" data-site="governance">Governance</a>
-      <a href="https://faucet.incentium.org/" data-site="faucet">Faucet</a>
-      <a href="https://incentium.org/whitepaper/" data-site="whitepaper">Whitepaper</a>
-      <a href="https://incentium.org/spec/" data-site="spec">Tech spec</a>
-      <a href="https://incentium.org/events/" data-site="events"><span class="ic-long">Events &amp; Presentations</span><span class="ic-short">Events</span></a>
-      <a href="https://git.incentium.org/incentium/incentium-chain">Code</a>
-      <a href="https://auth.incentium.org/admin" data-site="admin" class="ic-admin">Admin</a>
+    <button class="ic-burger" type="button" aria-expanded="false" aria-controls="ic-nav">Menu</button>
+    <nav class="ic-nav" id="ic-nav" aria-label="Incentium">
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Use</button>
+        <div class="ic-menu">
+          <a href="https://chat.incentium.org/" data-site="chat"><b>Chat</b><small>Ask the network's AI models</small></a>
+          <a href="https://trade.incentium.org/" data-site="trade"><b>Trade</b><small>ICT ⇄ USDC, wallet to wallet</small></a>
+          <span class="ic-soon"><b>Wallet</b><small>Accounts, balances and transfers</small></span>
+          <a href="https://faucet.incentium.org/" data-site="faucet"><b>Faucet</b><small>Free testnet ICT</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Earn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/mine/" data-site="mine"><b>Mine ICT</b><small>Run a miner on your own computer</small></a>
+          <span class="ic-soon"><b>Run a validator</b><small>Produce blocks and validate SN0</small></span>
+          <a href="https://incentium.org/subnets/" data-site="subnets"><b>Subnets</b><small>Mine or validate in a subnet</small></a>
+          <a href="https://incentium.org/pools/" data-site="pools"><b>Subnet-pools</b><small>Stake ICT in a subnet's Alpha</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Network</button>
+        <div class="ic-menu">
+          <a href="https://explorer.incentium.org/" data-site="explorer"><b>Explorer</b><small>Blocks, accounts and transfers</small></a>
+          <a href="https://incentium.org/validators/" data-site="validators"><b>Validators</b><small>Who produces the blocks</small></a>
+          <span class="ic-soon"><b>Status</b><small>Is the network healthy right now</small></span>
+          <a href="https://incentium.org/#network"><b>Network info</b><small>RPC endpoints, chain ID, bootnodes</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Govern</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/governance/" data-site="governance"><b>Referenda</b><small>Proposals and votes</small></a>
+          <span class="ic-soon"><b>Treasury &amp; bounties</b><small>What the treasury holds and pays for</small></span>
+          <a href="https://incentium.org/subnets/#criteria"><b>SN1 unlock progress</b><small>The open criteria for the first subnet</small></a>
+          <span class="ic-soon"><b>Parameters</b><small>Settings governance can change</small></span>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Learn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/whitepaper/" data-site="whitepaper"><b>Whitepaper</b><small>Why Incentium, and how it works</small></a>
+          <a href="https://incentium.org/spec/" data-site="spec"><b>Technical specification</b><small>The protocol in detail</small></a>
+          <span class="ic-soon"><b>Research</b><small>Models, simulations and analyses</small></span>
+          <span class="ic-soon"><b>Guides</b><small>Step by step, for every role</small></span>
+          <a href="https://git.incentium.org/incentium/incentium-chain"><b>Source code</b><small>Open source, on git.incentium.org</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">About</button>
+        <div class="ic-menu">
+          <span class="ic-soon"><b>News</b><small>Updates from the network</small></span>
+          <a href="https://incentium.org/events/" data-site="events"><b>Events &amp; Presentations</b><small>Talks, slides and meetings</small></a>
+          <span class="ic-soon"><b>Incentium Labs</b><small>The company that helps the protocol grow</small></span>
+          <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg"><b>Brand kit</b><small>Logo files</small></a>
+          <a href="mailto:mail@incentium.org"><b>Contact</b><small>mail@incentium.org</small></a>
+        </div>
+      </div>
     </nav>
+    <div class="ic-net" hidden aria-label="Network"><a href="#" data-net="">Mainnet</a><a href="#" data-net="testnet">Testnet</a></div>
   </div>
 </header>
+<script>
+(function () {
+  var top = document.currentScript && document.currentScript.previousElementSibling;
+  if (!top || !top.classList.contains("ic-top")) top = document.querySelector(".ic-top");
+  if (!top) return;
+  var groups = top.querySelectorAll(".ic-grp");
+  function closeAll(except) {
+    groups.forEach(function (g) { if (g !== except) { g.classList.remove("ic-open"); g.querySelector(".ic-tab").setAttribute("aria-expanded", "false"); } });
+  }
+  groups.forEach(function (g) {
+    var tab = g.querySelector(".ic-tab");
+    tab.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = !g.classList.contains("ic-open");
+      closeAll(g);
+      g.classList.toggle("ic-open", open);
+      tab.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  });
+  document.addEventListener("click", function (e) { if (!top.contains(e.target)) { closeAll(); top.classList.remove("ic-mob"); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeAll(); top.classList.remove("ic-mob"); } });
+  var burger = top.querySelector(".ic-burger");
+  burger.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var on = top.classList.toggle("ic-mob");
+    burger.setAttribute("aria-expanded", on ? "true" : "false");
+    burger.textContent = on ? "Close" : "Menu";
+  });
+  // The current page: mark its menu item and its main tab.
+  function markCurrent() {
+    var site = document.body && document.body.getAttribute("data-site");
+    if (!site) return;
+    var a = top.querySelector('.ic-menu a[data-site="' + site + '"]');
+    if (a) { a.classList.add("ic-cur"); a.setAttribute("aria-current", "page"); a.closest(".ic-grp").classList.add("ic-cur"); }
+  }
+  if (document.body) markCurrent(); else document.addEventListener("DOMContentLoaded", markCurrent);
+  // Mainnet / Testnet: shown on the pages that read ?net=testnet; the choice follows the
+  // links to the other incentium.org pages.
+  var NET_PAGES = ["/subnets/", "/pools/", "/validators/", "/governance/"];
+  var here = location.hostname === "incentium.org" || location.hostname === "www.incentium.org";
+  var testnet = new URLSearchParams(location.search).get("net") === "testnet";
+  if (here && NET_PAGES.indexOf(location.pathname) >= 0) {
+    var net = top.querySelector(".ic-net");
+    net.hidden = false;
+    net.querySelectorAll("a").forEach(function (a) {
+      var want = a.getAttribute("data-net");
+      var u = new URL(location.href);
+      if (want) u.searchParams.set("net", want); else u.searchParams.delete("net");
+      a.href = u.pathname + u.search + u.hash;
+      if ((want === "testnet") === testnet) { a.classList.add("ic-on"); a.setAttribute("aria-current", "true"); }
+    });
+  }
+  if (testnet) {
+    top.querySelectorAll('.ic-menu a[href^="https://incentium.org/"]').forEach(function (a) {
+      var u = new URL(a.href);
+      if (NET_PAGES.indexOf(u.pathname) >= 0) { u.searchParams.set("net", "testnet"); a.href = u.href; }
+    });
+  }
+})();
+</script>
 <!-- /ic:topbar -->
 <div class="page">
   <nav class="toc" aria-label="Contents"><b>Contents</b>
@@ -179,13 +304,23 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
       </li>
       <li><a href="#16-implementation-status-and-required-changes">16. Implementation status and required changes</a>
       </li>
+      <li><a href="#17-open-block-production-runtime-12">17. Open block production (runtime 12)</a>
+      </li>
+      <li><a href="#18-ictusdc-atomic-swap-version-2">18. ICT⇄USDC atomic swap, version 2</a>
+      </li>
+      <li><a href="#19-network-operators-proposed-27-nov-2026">19. Network operators (proposed 27 Nov 2026)</a>
+      <ol>
+        <li><a href="#191-installer">19.1 Installer</a></li>
+        <li><a href="#192-endpoint-register">19.2 Endpoint register</a></li>
+        <li><a href="#193-work-items">19.3 Work items</a></li>
+      </ol></li>
     </ol>
   </nav>
   <article>
     <header class="doc-head">
       <div class="kind">Technical specification</div>
       <h1>Incentium Technical Specification v0.2</h1>
-      <div class="by">Nov 25, 2026 · <strong>Ichiro Pakeshi Miyamoto</strong></div>
+      <div class="by">Nov 28, 2026 · <strong>Eyesee Tee</strong></div>
       <div class="dl"><a class="main" href="incentium-technical-specification-v0.2.pdf" download>Download PDF</a> <a href="https://git.incentium.org/incentium/incentium-chain/src/branch/main/site/docs/technical-specification.md">Markdown source</a></div>
       <details class="mtoc"><summary>Contents</summary>
     <ol>
@@ -249,6 +384,16 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
       </li>
       <li><a href="#16-implementation-status-and-required-changes">16. Implementation status and required changes</a>
       </li>
+      <li><a href="#17-open-block-production-runtime-12">17. Open block production (runtime 12)</a>
+      </li>
+      <li><a href="#18-ictusdc-atomic-swap-version-2">18. ICT⇄USDC atomic swap, version 2</a>
+      </li>
+      <li><a href="#19-network-operators-proposed-27-nov-2026">19. Network operators (proposed 27 Nov 2026)</a>
+      <ol>
+        <li><a href="#191-installer">19.1 Installer</a></li>
+        <li><a href="#192-endpoint-register">19.2 Endpoint register</a></li>
+        <li><a href="#193-work-items">19.3 Work items</a></li>
+      </ol></li>
     </ol>
       </details>
     </header>
@@ -409,7 +554,7 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 <ol>
 <li>Reward r = R₀ / 2^k, with R₀ = 1 ICT (<em>protected</em>).</li>
 <li>Next threshold T = 21,000,000 × (1 − 2^−(k+1)). If <code>TotalIssued</code> + r would pass T, issue only up to T and increment k; the rest of the block uses the new reward.</li>
-<li>10% of r goes to <code>FundAccount</code> (<em>proposed</em>); 90% goes to the subnet pot for <code>utility-metrics</code> to allocate.</li>
+<li>10% of r goes to <code>FundAccount</code> (<em>proposed</em>); 90% goes to the subnet pot for <code>utility-metrics</code> to allocate. From runtime 12, <code>ValidatorShare</code> (20,000 ppm = 2%) of r goes to the block producers' reward pot instead of the fund, so the fund gets 8% and the subnet pot is unchanged (Section 17). With the <code>endpoints</code> pallet, <code>EndpointShare</code> (50,000 ppm = 5%, <em>decided</em> 27 Nov 2026) of r goes to the endpoint reward pot as well, so the fund gets 3% plus whatever that pot does not pay out (Section 19.2).</li>
 <li>In Phase 1 the subnet pot goes entirely to SN0.</li>
 </ol>
 <p><strong>Invariants</strong></p>
@@ -417,7 +562,7 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 <li><code>TotalIssued</code> ≤ 21,000,000 ICT at all times (<em>protected</em>).</li>
 <li>No call can mint ICT outside this module.</li>
 </ul>
-<p><strong>Calls:</strong> none for users. Governance can change the fund share and the fund account.</p>
+<p><strong>Calls:</strong> none for users. Governance can change the fund share and the fund account; <code>set_fund_share</code> and <code>set_validator_share</code> are also open to the Parameters track.</p>
 <h2 id="4-module-subnet-registry">4. Module <code>subnet-registry</code><a class="anchor" href="#4-module-subnet-registry" aria-label="Link to this section">#</a></h2>
 <p>Sells subnet slots by Dutch auction once registration has unlocked, registers miner and validator keys, and closes subnets. Rules decided 25 Nov 2026 (subnet registration specification); runtime 10, on the testnet since 25 Nov 2026 and planned on mainnet before day 90.</p>
 <p><strong>State</strong></p>
@@ -467,8 +612,8 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 </tr>
 <tr>
 <td><code>SwapAttested</code></td>
-<td>contract, audit hash</td>
-<td>Governance's attestation of the audited, immutable Base swap contract</td>
+<td>contract, report hash</td>
+<td>Governance's confirmation of the official Base swap contract: no owner, no pause key. The hash may point to a review report, or be zero</td>
 </tr>
 <tr>
 <td><code>Neurons</code></td>
@@ -482,10 +627,11 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 <li>Day 180 after genesis (block 1,296,000; mainnet: 17 May 2027).</li>
 <li>At least 300 active SN0 miners as a 30-day average. An active miner is one paid in an epoch: not penalised by a failed spot check and not banned.</li>
 <li>Sudo removed and at least 3 approved referenda.</li>
-<li><code>attest_swap</code> passed by referendum: the Base swap contract is audited and has no pause guardian.</li>
+<li><code>attest_swap</code> passed by referendum: governance names the official Base swap contract and confirms it has no owner and no pause guardian, so nobody can change or stop it (decided 28 Nov 2026: an external audit is not a condition; the hash may point to a review or be zero).</li>
+<li>The Alpha module is installed (<code>alpha_installed</code>, true from the runtime that contains <code>subnet-pools</code>), so every subnet sold gets its Alpha and pool (Section 7).</li>
 </ol>
 <p><strong>Auction price.</strong> The slot on sale is priced start × 0.75^(blocks since start / 7,200), smoothly per block, never below its floor. SN1 starts at 50,000 ICT; every later slot at 4 × the previous sale price. Floors by sale number: 1st 1,000 ICT, 2nd–4th 500, 5th–8th 300, 9th and later 200. The first buyer at the current price wins.</p>
-<p><strong>Payment.</strong> Not refunded, not even on deregistration: 50 % to the treasury, 50 % burned. When <code>alpha-assets</code> and <code>amm</code> arrive, the split becomes 50 % pool seed, 25 % treasury, 25 % burned.</p>
+<p><strong>Payment.</strong> Not refunded, not even on deregistration: 50 % burned, and 50 % held in the subnet's pool account as <code>reserved_ict</code> until the pool opens, when the part the pool can match becomes its ICT reserve and the rest goes to the treasury (Section 7).</p>
 <p><strong>Pace.</strong> One slot at a time. After a sale the next auction starts <code>MinSpacing</code> later, and only while fewer than <code>MaxSubnets</code> exist. A full cap does not push anyone out: the auction waits until a slot frees up or the cap rises, and a waiting auction then starts at once.</p>
 <p><strong>Removal.</strong> No subnet is voted out for being weak. A subnet can leave in only two ways, and nothing is refunded in either:</p>
 <ol>
@@ -606,70 +752,92 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 <p><strong>Open points:</strong> simulate the Alpha rules together with the Phase 3 metrics; an optional miner bond per subnet that penalties can slash (2/3 of active stake), with a call for miners to leave a subnet.</p>
 <h2 id="5-module-work-verify-sn0">5. Module <code>work-verify</code> (SN0)<a class="anchor" href="#5-module-work-verify-sn0" aria-label="Link to this section">#</a></h2>
 <p>Credits SN0 miners for verified work units, slashes failed spot checks and pays pool sub-workers on-chain.</p>
-<p><strong>Work units:</strong> W = T × Q × A × G per miner per epoch, where T is accepted tokens from all verified tasks, whatever their source (output tokens count in full; input and embedding tokens at a lower factor, to be set on testnet), Q the quality factor (0–1), A availability (0–1; for real-time tiers it may include latency) and G the tier weight. Tasks are assigned at random in proportion to each miner's measured capacity (see Task sources below), so throughput counts within a tier and equal capacity earns equal W. The reference validator today gives every miner the same number of tasks per epoch (8 tasks of at most 32 tokens) and must be changed. A key's credited W per epoch is capped at 2% of the SN0 total (<em>proposed</em>).</p>
-<p><strong>Task tiers (proposed, to be calibrated on testnet)</strong></p>
+<p><strong>Work units:</strong> W = T × Q × A × G per miner per epoch, where T is accepted tokens from all verified tasks, whatever their source (output tokens count in full; input and embedding tokens at a lower factor, to be set on testnet), Q the quality factor (0–1), A availability (0–1; for real-time work it may include latency) and G the value factor of the model the miner ran (see the open model list below). Tasks are assigned at random in proportion to each miner's measured capacity (see Task sources below), so throughput counts within a model and equal capacity earns equal W. The reference validator today gives every miner the same number of tasks per epoch (8 tasks of at most 32 tokens) and must be changed. A key's credited W per epoch is capped at 2% of the SN0 total (<em>proposed</em>).</p>
+<p><strong>Open model list (decided 27 Nov 2026; replaces the fixed tiers).</strong> SN0 has no single model. A list on chain (<code>Models</code> in the subnet registry, replacing the tier table with the same ids) holds the approved models, and each miner chooses one that its machine can run. A better model earns more per verified token, so miners who offer the network more AI capacity get more ICT. The protocol is model-neutral: any open-weight model whose licence allows the use can be listed; Qwen3.5 is only the starting point. There is no reward without verified work: a miner that runs no model earns nothing, and a holder who wants a share without running anything stakes ICT with a validator.</p>
+<p>Each entry holds: an id, the model's name, the hash of its weight file, the inference engine and version, the memory it needs with its context (two slots of 4,096 tokens), its value factor G, the spot-check tolerance, and a status (<code>Proposed</code>, <code>Open</code>, <code>Retiring</code>, <code>Closed</code>).</p>
+<p><strong>Starting list (proposed; G to be calibrated on testnet)</strong></p>
 <div class="tbl"><table>
 <thead>
 <tr>
-<th>Tier</th>
-<th>Recommended model (Apache 2.0)</th>
-<th>Typical hardware</th>
-<th>Inference engine</th>
-<th>Weight G</th>
+<th>Model, 4-bit</th>
+<th>Download</th>
+<th>Memory with context</th>
+<th>Smallest machine (25 % rule)</th>
+<th>Quality index</th>
+<th>G</th>
+<th>Status</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>0</td>
-<td>Qwen3.5-4B, 4-bit quantized (entry tier; the only tier in the launch period), plus a small embedding model to be pinned on testnet</td>
-<td>Ordinary PC with 16 GB memory or CPU server, no GPU</td>
-<td>llama.cpp</td>
-<td>0.15</td>
+<td>Qwen3.5-0.8B</td>
+<td>~0.5 GB</td>
+<td>~1 GB</td>
+<td>4 GB</td>
+<td>9</td>
+<td>0.05</td>
+<td>Proposed</td>
 </tr>
 <tr>
-<td>1</td>
-<td>Qwen3.5-9B, 4-bit quantized</td>
-<td>Gaming GPU or Apple Silicon laptop</td>
-<td>llama.cpp</td>
+<td>Qwen3.5-2B</td>
+<td>~1.3 GB</td>
+<td>~1.8 GB</td>
+<td>8 GB</td>
+<td>16</td>
+<td>0.10</td>
+<td>Open (the only model in the launch period)</td>
+</tr>
+<tr>
+<td>Qwen3.5-4B</td>
+<td>~2.7 GB</td>
+<td>~3.3 GB</td>
+<td>16 GB</td>
+<td>27</td>
+<td>0.20</td>
+<td>Proposed</td>
+</tr>
+<tr>
+<td>Qwen3.5-9B</td>
+<td>~5.5 GB</td>
+<td>~6.7 GB</td>
+<td>32 GB, or an 8 GB graphics card</td>
+<td>32</td>
 <td>1.0</td>
+<td>Proposed</td>
 </tr>
 <tr>
-<td>2</td>
 <td>Qwen3.5-27B</td>
-<td>One 48–80 GB data-center GPU</td>
-<td>vLLM</td>
+<td>~16 GB</td>
+<td></td>
+<td>A 24 GB graphics card or a data-center GPU</td>
+<td></td>
 <td>about 3</td>
-</tr>
-<tr>
-<td>3</td>
-<td>Qwen3.5-122B-A10B</td>
-<td>Multi-GPU server</td>
-<td>vLLM</td>
-<td>about 5</td>
+<td>Later</td>
 </tr>
 </tbody>
 </table></div>
-<p>One model family across all tiers keeps the tokenizer and output format identical, which simplifies spot checks. Tiers 0, 1 and 2 use dense models, whose outputs vary less between machines than mixture-of-experts models; tier 3 gets a wider tolerance. The exact weight files are pinned by hash at genesis, together with the inference engine version. Alternative if a non-Qwen family is preferred: gpt-oss-20b (fits in 16 GB) and gpt-oss-120b (one 80 GB GPU), also Apache 2.0. <em>Decided 14 Nov 2026.</em></p>
-<p>G values are relative starting points set by governance. They are calibrated from the measured cost per token on each tier (hardware depreciation, power and what the machine could earn elsewhere) plus a premium for larger tiers, so that running a larger, more useful model earns somewhat more per unit of cost. Governance recalibrates G every quarter, with a limit on each step (<em>proposed</em>: ±25%). An optional demand adjustment, up to +20% for a tier with unserved tasks, can be added later. Model names and versions are fixed at genesis and changed only by governance.</p>
-<p><strong>Tier 0 and the launch period.</strong> During the 90-day launch period SN0 runs only tier 0, which runs on ordinary CPU servers and keeps launch costs low. Tier 0 moves from Qwen3.5-2B to Qwen3.5-4B (<em>proposed</em> 20 Nov 2026): the 4B model scores 27 against 16 for the 2B on the Artificial Analysis index and still fits an ordinary PC. The switch is a governance call on the tier table after a test on testnet with mixed Intel, AMD and Apple processors. Tier 1 (Qwen3.5-9B) is enabled by a governance vote at a time the launch operator chooses, preferably a few weeks before day 90, so the switch is tested before outside miners join. After that, tier 0 remains the entry tier for miners without a GPU.</p>
-<p><strong>At most a quarter of memory (decided 25 Nov 2026).</strong> The miner software picks the largest open tier whose model, with its context (two slots of 4,096 tokens), takes at most 25% of the system or Apple unified memory, or fits entirely in a separate NVIDIA graphics card, which the miner uses alone. Memory a tier then needs: tier 0 (2B) 8 GB; tier 1 (9B) 32 GB, or an 8 GB card; tier 2 (27B) 96 GB, or a 24 GB card. Without a card a machine runs tier 0 only, since larger models are too slow on a processor for the validators' deadlines. The Mac and Windows node and the Linux installer (<code>setup_miner choose</code>, Vulkan build of llama.cpp on NVIDIA) apply the same rule, and the miner declares its tier on chain.</p>
-<p><strong>Declared tier and verification.</strong> Each miner declares its tier on chain when it registers. Validators keep a reference model for every enabled tier and spot-check each miner against the model of its declared tier. A miner that declares tier 1 but runs the 4B model fails the check, because the two models' top-k logits differ, and is reported and slashed as described under Spot checks below.</p>
-<p><strong>Adding or switching a model.</strong> A governance call adds a tier (model name, weight hash, engine version, G and tolerance). A new tier runs alongside existing ones for a transition window (proposed: 14 days) so miners can upgrade without losing rewards.</p>
+<p>Quality index: Artificial Analysis Intelligence Index for the reasoning variants (March 2026). All are Apache 2.0. Dense models are preferred, since their outputs vary less between machines than mixture-of-experts models; a mixture-of-experts model gets a wider tolerance.</p>
+<p><strong>Value factor G.</strong> A miner's work units become W × G for the model it ran. G starts from the model's quality and its measured cost per token (hardware, power and what the machine could earn elsewhere), so a larger, better model pays somewhat more per unit of cost. The Parameters track sets G when a model opens and recalibrates it every quarter, at most ±25 % per step (<em>proposed</em>). Throughput still counts: tasks are assigned in proportion to measured capacity, so within one model a faster machine earns more, and two machines with equal capacity earn the same.</p>
+<p><strong>Choosing a model.</strong> The miner software lists the open models whose memory need fits within a quarter of the system or Apple unified memory, or entirely in a separate NVIDIA graphics card that the miner uses alone (<em>decided 25 Nov 2026</em>), and suggests the one with the highest G. Without a card, models above 4B are too slow on a processor for the validators' deadlines and are not offered. The miner declares its model on chain; a change takes effect from the next epoch. The Mac and Windows node and the Linux installer (<code>setup_miner choose</code>, Vulkan build of llama.cpp on NVIDIA) apply the same rule.</p>
+<p><strong>Adding a model.</strong> Anyone can propose a model with a deposit: name, weight-file hash, engine version, memory need, proposed G and tolerance. It opens when both hold: at least three validators with SN0 validator stake have declared on chain that they hold it (<code>declare_validator_models</code>), and a Parameters-track referendum has approved its G and tolerance and pinned its hash (<code>set_model</code>). The deposit (100 ICT, <em>proposed</em>) is returned when the model opens or the proposer withdraws it before then (<code>withdraw_model</code>), and burned if governance closes it without opening it. A newer size or version of a model family the software already runs therefore needs no new software: miners download it, check its hash and switch. A new generation with a new architecture, such as a small open Qwen4 model once released, first needs a software release with an inference engine that supports it; that release's hash is approved in the same proposal (whitepaper, Section 10, Updating models and software).</p>
+<p><strong>Retiring a model.</strong> A model being replaced goes to <code>Retiring</code> for a transition window (<em>proposed</em>: 14 days), in which both it and its successor are paid; the miner software suggests the switch and downloads the new file by itself. A model with fewer than three declaring validators gets no new tasks until it has three again.</p>
+<p><strong>Launch period.</strong> During the 90-day launch period only Qwen3.5-2B is open, which runs on ordinary CPU servers and keeps launch costs low. Qwen3.5-4B and 9B open by Parameters-track votes a few weeks before day 90, after a testnet run on mixed Intel, AMD and Apple processors, so the change is tested before outside miners join.</p>
+<p><strong>Declared model and verification.</strong> Validators spot-check each miner against the model it declared. A miner that declares 9B but runs 4B fails the check, because the two models' top-k logits differ, and is reported and slashed as described under Spot checks below. Tasks for a model are assigned and checked only by validators that hold it.</p>
 <p><strong>Spot checks</strong></p>
 <ol>
 <li>Each epoch, validators pick 1–5% of requests at random, seeded by the drand beacon so miners cannot predict which.</li>
-<li>The validator scores the miner's output with the reference model in one forward pass over prompt and output (prefill) and compares the top-k logits at every position; a check passes if the distance is within the tier's tolerance. Prefill is many times cheaper than generation, so checking 5% of tasks needs well under 1% of the tier's capacity. The reference validator still regenerates answers and must be changed; vLLM returns prompt log-probabilities directly, and the method for llama.cpp on tier 0 is still to be settled.</li>
+<li>The validator scores the miner's output with the reference model in one forward pass over prompt and output (prefill) and compares the top-k logits at every position; a check passes if the distance is within the model's tolerance. Prefill is many times cheaper than generation, so checking 5% of tasks needs well under 1% of the model's capacity. The reference validator still regenerates answers and must be changed; vLLM returns prompt log-probabilities directly, and the method for llama.cpp is still to be settled.</li>
 <li>When reporters with at least half of the active validator stake (stake whose weights counted in the last settled epoch) report the same failed check, the miner's W for the epoch is zeroed. When they hold at least 2/3, 10% of the miner's bond (or, for a pool, the pool's bond) is also slashed. Three penalties in 30 days ban the key. <em>Thresholds decided 25 Nov 2026 (previously 1/3 for both).</em></li>
 <li>Slashed ICT: 50% burned, 50% to the insurance fund.</li>
 </ol>
-<p><strong>Validator tiers (proposed).</strong> Each validator declares on chain which tiers it checks and must hold the pinned model for each (new storage in <code>subnet-registry</code>). A tier opens only when at least three validators have declared it. Later, a piece of work can be sent to two miners of the same tier, and the validator checks only when their answers disagree.</p>
+<p><strong>Validator model declarations.</strong> Each validator declares on chain which models it checks and must hold the pinned file for each (<code>ValidatorModels</code> in the subnet registry; the reference validator declares its model when it starts). A model other than the launch model gets no tasks while fewer than three validators declare it; the launch model (Qwen3.5-2B) is exempt, so the network keeps running with fewer validators in the launch period. Later, a piece of work can be sent to two miners of the same model, and the validator checks only when their answers disagree.</p>
 <p><strong>Task sources (proposed).</strong> Validators fill miners' capacity from three sources in fixed priority:</p>
 <ol>
 <li>Paid jobs from the gateway (Section 13).</li>
 <li>An open public-goods queue, for example structuring and translating public texts, synthetic training data for small models and embeddings of public archives; results are published openly.</li>
 <li>Hidden control tasks with known answers, indistinguishable from the others.</li>
 </ol>
-<p><strong>Assignment.</strong> All three sources count in W in the same way. Tasks are assigned by the protocol, not chosen by a gateway or a miner: each piece goes to a miner drawn at random among the eligible miners of its tier, weighted by measured capacity, with the draw seeded by the drand beacon so anyone can check it. Real-time jobs may be limited to miners within a latency bound, with the draw random inside that set. The public-goods queue fills whatever capacity paid jobs leave, so W reflects capacity made available rather than demand a miner happened to receive. Equal capacity, quality and availability therefore give equal ICT; within one epoch the draw causes small differences that even out within days. Tasks for open tiers carry no sensitive data.</p>
+<p><strong>Assignment.</strong> All three sources count in W in the same way. Tasks are assigned by the protocol, not chosen by a gateway or a miner: each piece goes to a miner drawn at random among the eligible miners of its model, weighted by measured capacity, with the draw seeded by the drand beacon so anyone can check it. Real-time jobs may be limited to miners within a latency bound, with the draw random inside that set. The public-goods queue fills whatever capacity paid jobs leave, so W reflects capacity made available rather than demand a miner happened to receive. Equal capacity, quality and availability therefore give equal ICT; within one epoch the draw causes small differences that even out within days. Tasks for open tiers carry no sensitive data.</p>
 <p><strong>Pools</strong></p>
 <div class="tbl"><table>
 <thead>
@@ -780,9 +948,10 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 </tr>
 </tbody>
 </table></div>
+<p><strong>Bootstrap of a new subnet (runtime 12).</strong> Until any Alpha is staked in a subnet (<code>AlphaHooks::total_alpha_stake</code> = 0), every validator of that subnet counts with equal weight in consensus, so the subnet pays from its first epoch. From the first staked Alpha, a validator's weight follows the Alpha staked with it. SN0 is unaffected.</p>
 <p>Settlement is spread over the epoch: the epoch's first block shares the pot and settles SN0, and each following block settles one further subnet (an epoch has 360 blocks, so 256 subnets fit). Validators of SN1 and later stake on their own subnet (<code>stake_subnet</code>, <code>unstake_subnet</code>; same minimum and unbonding as SN0). From the Alpha upgrade, staking on these subnets means buying Alpha in their pool, and the ICT in the pool is their stake (Section 7). Closing a subnet moves its stake to the unbonding queue. A subnet with no usable weights in an epoch is not paid; its slice stays in the pot. Spot checks (<code>work-verify</code>) penalise SN0 miners only; other subnets verify work with their own incentive mechanism. The 50 % floor for SN0 holds through 2028 and can only be changed by a runtime upgrade.</p>
 <h2 id="7-modules-alpha-assets-amm-and-dividends">7. Modules <code>alpha-assets</code>, <code>amm</code> and <code>dividends</code><a class="anchor" href="#7-modules-alpha-assets-amm-and-dividends" aria-label="Link to this section">#</a></h2>
-<p><em>Rules decided 25 and 26 Nov 2026; not in runtime 10. Simulated in <code>sim/alpha_valuation.py</code> and <code>sim/alpha_decided.py</code> (results in <code>sim/VALUATION.md</code>, <code>sim/DECIDED.md</code>).</em> Each subnet other than SN0 has one Alpha asset with ICT's tokenomics and one pool in which staking and trading are the same thing. Alpha pays its holders ICT; neither issuance nor revenue buys Alpha back.</p>
+<p><em>Rules decided 25 and 26 Nov 2026. Built as one pallet, <code>subnet-pools</code> (Alpha, pool and dividends), connected to <code>subnet-registry</code> and <code>ict-consensus</code>; runtime 12 on the testnet since 26 Nov 2026. Simulated in <code>sim/alpha_valuation.py</code> and <code>sim/alpha_decided.py</code> (results in <code>sim/VALUATION.md</code>, <code>sim/DECIDED.md</code>).</em> Each subnet other than SN0 has one Alpha asset with ICT's tokenomics and one pool in which staking and trading are the same thing. Alpha pays its holders ICT; neither issuance nor revenue buys Alpha back.</p>
 <p><strong>Alpha asset (<code>alpha-assets</code>)</strong></p>
 <ul>
 <li>Issuance exactly like ICT, per subnet: 0 at the block the subnet is registered (<code>opened</code>), then 7,200 Alpha per day (300 per epoch of 360 blocks), halving on ICT's curve counted from <code>opened</code>, maximum 21,000,000 (<em>protected per subnet once created</em>).</li>
@@ -921,7 +1090,7 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 <tr>
 <td><code>Phase2</code></td>
 <td><code>register_subnet</code>, Alpha, AMM</td>
-<td><code>register_subnet</code>: the four unlock criteria of Section 4, checked on chain, no vote needed. Alpha and AMM: installed by a runtime upgrade passed by referendum after an audit, no earlier than the unlock</td>
+<td><code>register_subnet</code>: the five unlock criteria of Section 4, checked on chain, no vote needed. Alpha and AMM: installed by a runtime upgrade after an audit, before the unlock (criterion 5)</td>
 </tr>
 <tr>
 <td><code>Phase3</code></td>
@@ -939,7 +1108,7 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 <li>[x] Decided: Alpha is a transferable token traded in canonical pools through a marketplace (Section 10).</li>
 <li>[x] Decided: the chain is built on the Polkadot SDK solochain template.</li>
 <li>[x] Decided: no legal entity or chosen jurisdiction; the protocol, the marketplace front end and the reference software are open source and run by no one in particular. The development fund is an on-chain treasury governed by vote from genesis.</li>
-<li>[x] Decided: SN0 uses the Qwen3.5 family (Section 5).</li>
+<li>[x] Decided: SN0 uses an open list of models, starting with the Qwen3.5 family; miners choose, and better models earn more per token (Section 5, 27 Nov 2026).</li>
 <li>[x] Decided: the network is named Incentium (incentium.org) and its coin ICT; both documents use these names.</li>
 <li>[x] Done: whitepaper references to a foundation are replaced with core contributors and on-chain governance.</li>
 </ul>
@@ -948,7 +1117,7 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 <li>The recommended Phase 3 setup (geometric-mean L, weights 0.45 / 0.45 / 0.10, net-flow fee metric) has not been simulated as a whole yet; Section 2 tested its parts separately.</li>
 <li>Add an ICT price model and miner/validator selling pressure.</li>
 <li>Stress tests: a market crash (inflow drops 90%), a bank run on one subnet, and 32 subnets instead of 12.</li>
-<li>Calibrate SN0 tier weights against real hardware costs once testnet data exists.</li>
+<li>Calibrate the value factor G of each model against real hardware costs once testnet data exists.</li>
 </ul>
 <p>Simulate the revenue cap (Section 8) with self-paid revenue at several sizes, and calibrate f, k and the pooled SN0 payment pot before Phase 3 is switched on.</p>
 <p><strong>Step 2: chain build (done; mainnet live since 18 Nov 2026)</strong></p>
@@ -1254,7 +1423,7 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 <tr>
 <td><code>register_neuron</code></td>
 <td><code>subnet-registry</code></td>
-<td>In the launch period only the launch operator registers, without fee</td>
+<td>Anyone registers on any subnet (decided 27 Nov 2026). The fee follows demand: it doubles after a 2-hour interval with more than 3 registrations and falls 10 % after one with fewer, never below the subnet's base fee or above 1,000 ICT. A full subnet (1,024 slots) gives the uid of the neuron with the lowest earnings score (7/8 kept per epoch, payouts added) that is past its 7-day immunity and holds no validator stake to the newcomer; nobody is paid for that uid in the epoch it changed hands. In the launch period the launch operator still registers without a fee, for the free registration service</td>
 </tr>
 <tr>
 <td><code>end_bootstrap</code></td>
@@ -1305,7 +1474,7 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 </tr>
 <tr>
 <td>Referendum tracks</td>
-<td>Root (runtime changes and all protocol settings: 75 % approval at the end of a 7-day vote, 7 days before it takes effect), Treasurer (large spends), Small spender (up to 1,000 ICT), Emergency (runtime 11, installed on the testnet by referendum as a rehearsal without sudo, then on mainnet before day 90: authorizes a runtime upgrade only; 1,000 ICT decision deposit, 1 h prepare, up to 2 days deciding, 3 h confirm, 1 h before it takes effect; approval 100 % falling to 90 %, support 50 % falling to 20 %; about 5 hours with broad, fast support)</td>
+<td>Root (runtime changes and all protocol settings: 75 % approval at the end of a 7-day vote, 7 days before it takes effect), Treasurer (large spends), Small spender (up to 1,000 ICT), Parameters (runtime 12: a fixed list of calls — <code>set_fund_share</code>, <code>set_validator_share</code>, <code>set_endpoint_share</code> (with the <code>endpoints</code> pallet), <code>set_min_spacing</code>, <code>set_max_subnets</code>, <code>set_tier</code>, the staking calls <code>set_validator_count</code>, <code>increase_validator_count</code>, <code>scale_validator_count</code>, <code>set_staking_configs</code>, and <code>set_required_return</code>, <code>set_next_bonus_ppm</code> — each within its pallet's bounds; 50 ICT decision deposit, 1 day prepare, 7-day vote, 1 day confirm, 1 day before it takes effect; approval 100 % falling to 60 %, support 30 % falling to 3 %), Emergency (runtime 11, installed on the testnet by referendum as a rehearsal without sudo, then on mainnet before day 90: authorizes a runtime upgrade only; 1,000 ICT decision deposit, 1 h prepare, up to 2 days deciding, 3 h confirm, 1 h before it takes effect; approval 100 % falling to 90 %, support 50 % falling to 20 %; about 5 hours with broad, fast support)</td>
 </tr>
 <tr>
 <td>Runtime upgrades</td>
@@ -1349,7 +1518,7 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 <tr>
 <td>Incentium Miner app</td>
 <td>Mac or Windows PC with a GPU or Apple Silicon</td>
-<td>Install and press Start. The app detects the hardware and picks the tier (2B, 9B, 27B or 122B), downloads the pinned model and checks its hash, creates a wallet with a recovery phrase, registers the miner and shows earnings.</td>
+<td>Install and press Start. The app lists the open models the machine can run within a quarter of its memory and suggests the best, downloads the pinned file and checks its hash, creates a wallet with a recovery phrase, registers the miner and shows earnings.</td>
 </tr>
 <tr>
 <td>One-line install</td>
@@ -1407,11 +1576,11 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 </tr>
 </tbody>
 </table></div>
-<p>During the 90-day launch period only the launch operator registers miners, so the app and the pool page must be ready when registration opens on day 90.</p>
+<p>Registration is open to anyone (decided 27 Nov 2026); in the 90-day launch period the launch operator's free registration service registers new miners without a fee.</p>
 <h2 id="13-public-access-and-stake-for-access">13. Public access and stake-for-access<a class="anchor" href="#13-public-access-and-stake-for-access" aria-label="Link to this section">#</a></h2>
 <p>The public reaches the network's models through a gateway, not through individual miners. The first gateway is a free public demo run by the launch operator; once ICT circulates, larger shares of capacity are reserved for wallets that lock ICT for access.</p>
 <h3 id="131-request-path">13.1 Request path<a class="anchor" href="#131-request-path" aria-label="Link to this section">#</a></h3>
-<p>A user or app calls the gateway's OpenAI-compatible API (for example <code>chat.incentium.org</code>). The protocol's draw picks a miner of the requested tier (Section 5, Assignment), limited to miners within the latency bound, and the gateway returns the answer. Validators spot-check a share of gateway traffic in the same way as their own tasks. Miners see the content of requests, so the terms state that sensitive data must not be sent; trusted execution (TEE) can remove this limit later.</p>
+<p>A user or app calls the gateway's OpenAI-compatible API (for example <code>chat.incentium.org</code>). The protocol's draw picks a miner of the requested model (Section 5, Assignment), limited to miners within the latency bound, and the gateway returns the answer. Validators spot-check a share of gateway traffic in the same way as their own tasks. Miners see the content of requests, so the terms state that sensitive data must not be sent; trusted execution (TEE) can remove this limit later.</p>
 <p><strong>Streaming, failover and batch (<em>proposed</em>).</strong> Miners keep an outbound WebSocket open to the gateway, so answers stream token by token without inbound ports; if a miner drops mid-answer, the gateway continues on another miner. Checks run after delivery. Besides real-time chat the gateway offers a batch API: jobs that can wait up to 24 hours are split into pieces of one to two minutes and served by tier-0 PCs at a lower price. A paid tier (per million tokens) sits beside stake-for-access, the API is listed on OpenRouter, and a private tier routes confidential work only to approved operators or TEE machines.</p>
 <h3 id="132-access-tiers">13.2 Access tiers<a class="anchor" href="#132-access-tiers" aria-label="Link to this section">#</a></h3>
 <div class="tbl"><table>
@@ -1451,7 +1620,7 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 <ul>
 <li><strong>Gateway traffic</strong> counts towards miner rewards like any other task, because the protocol, not the gateway, assigns it (Section 5, Assignment): a gateway operator cannot route traffic to its own miners, and payments are pooled per epoch (Section 8).</li>
 <li><strong>Abuse protection:</strong> per-user and per-IP limits, a bot check (for example Cloudflare Turnstile) in front of the free tier, and a queue with a clear message when capacity is full.</li>
-<li><strong>Timing:</strong> the gateway is built and tested against the devnet now. The public demo opens when Tier 1 (Qwen3.5-9B on GPU) is enabled, before day 90, because the CPU-only 2B model is too slow for a public showcase. Holder and Developer tiers open once ICT can be traded, since almost all ICT issued before day 90 sits in the launch vault.</li>
+<li><strong>Timing:</strong> the gateway is built and tested against the devnet now. The public demo opens when Qwen3.5-9B (on GPU) is open, before day 90, because the CPU-only 2B model is too slow for a public showcase. Holder and Developer tiers open once ICT can be traded, since almost all ICT issued before day 90 sits in the launch vault.</li>
 <li><strong>Legal:</strong> terms of use, AI disclosure and data retention (preferably none) are set before the public opening; how stake-for-access affects the token's assessment under MiCA is part of the pre-launch legal review.</li>
 </ul>
 <h2 id="14-evm-compatibility-and-bridge-to-base">14. EVM compatibility and bridge to Base<a class="anchor" href="#14-evm-compatibility-and-bridge-to-base" aria-label="Link to this section">#</a></h2>
@@ -1562,7 +1731,7 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 </table></div>
 <p>A seventh, open category covers anything else and uses the generic receipt format of Section 8. A subnet declares its category in <code>set_subnet_identity</code>; the category selects the metering unit its gateway receipts must use. Order: category 2 runs today as SN0; category 1 comes next because it reuses SN0 hardware; categories 3–6 open to outside teams with Phase 2.</p>
 <h2 id="16-implementation-status-and-required-changes">16. Implementation status and required changes<a class="anchor" href="#16-implementation-status-and-required-changes" aria-label="Link to this section">#</a></h2>
-<p>On 25 November 2026 the testnet runs runtime 10 (subnet registration and issuance sharing), and a referendum is installing runtime 11 (Emergency track) on it without sudo. Mainnet runs the Phase 1 core and gets runtimes 10 and 11 before day 90, once the testnet rehearsal is complete. Most changes from the SN0 review are in the reference neuron, not the runtime. The table lists, per area, what the code does today, what has to change, where, and what kind of step it is.</p>
+<p>On 26 November 2026 the testnet runs runtime 12 (subnet registration and issuance sharing, open block production, the Parameters track and Alpha), installed by sudo from runtime 10, and a referendum installing runtime 11's Emergency track without sudo takes effect about 4 December. A full rehearsal of Alpha with a bought SN1 runs on it now. Mainnet runs the Phase 1 core (runtime 8 with the swap) and gets runtimes 10, 11 and 12 before day 90, aimed at 1 February 2027. Most changes from the SN0 review are in the reference neuron, not the runtime. The table lists, per area, what the code does today, what has to change, where, and what kind of step it is.</p>
 <div class="tbl"><table>
 <thead>
 <tr>
@@ -1590,24 +1759,31 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 </tr>
 <tr>
 <td>Governance</td>
-<td>Done: treasury, bounties, multisig, referenda, conviction voting, launch-end hook; Emergency track and upgrades by hash (runtime 11); <code>scripts/governance.py</code></td>
-<td>Rehearse on the testnet without sudo; a parameter track; a governance web page</td>
+<td>Done: treasury, bounties, multisig, referenda, conviction voting, launch-end hook; Emergency track and upgrades by hash (runtime 11); Parameters track (runtime 12); <code>scripts/governance.py</code>; incentium.org/governance with voting and deposits from one's own wallet</td>
+<td>Finish the referendum rehearsal on the testnet; sudo in a 2-of-3 multisig until day 90; simulate turnout against the Root and Parameters thresholds</td>
 <td>runtime <code>governance</code></td>
 <td>Referendum on testnet, runtime upgrade</td>
 </tr>
 <tr>
+<td>Block production</td>
+<td>Mainnet: Aura and GRANDPA with four genesis keys on two servers; a third full node serves as bootnode and rpc2. Runtime 12: <code>pallet-block-producers</code> with staking, session, offences and bags list (Section 17); on the testnet since 26 Nov 2026; incentium.org/validators reads the set from the chain</td>
+<td>Rehearsal with outside candidates on the testnet; bond, nominate, set keys and validate from the Validators page; benchmarked weights; mainnet with runtime 12; recruit at least 7 independent producers</td>
+<td><code>pallets/block-producers</code>, runtime</td>
+<td>Runtime upgrade, recruitment</td>
+</tr>
+<tr>
 <td>Subnets (Phase 2)</td>
-<td>Runtime 10 on the testnet: automatic unlock, Dutch auction, issuance sharing, staking per subnet, subnet control and DAO, penalties, dead-subnet removal, cap ladder, spread settlement, <code>SubnetRegistryApi</code>; incentium.org/subnets</td>
+<td>Runtime 10 on the testnet (now inside runtime 12): automatic unlock with five criteria, Dutch auction, issuance sharing, staking per subnet, subnet control and DAO, penalties, dead-subnet removal, cap ladder, spread settlement, <code>SubnetRegistryApi</code>; incentium.org/subnets</td>
 <td>Mainnet upgrade before day 90; a miner bond per subnet</td>
 <td><code>subnet-registry</code>, <code>ict-consensus</code></td>
 <td>Runtime upgrade</td>
 </tr>
 <tr>
-<td>Tier table</td>
-<td>Four tiers on chain; tier 0 (Qwen3.5-2B) open, tiers 1–3 closed</td>
-<td>Tier 0 to Qwen3.5-4B with pinned file hash; embedding job type; validator tier declarations; three-validator rule for opening a tier</td>
-<td><code>subnet-registry</code></td>
-<td>Runtime upgrade, then governance call</td>
+<td>Model list</td>
+<td>Four fixed tiers on chain; tier 0 (Qwen3.5-2B) open, tiers 1–3 closed. The open model list is built (branch <code>feat/models</code>, not yet on any chain)</td>
+<td>Replace the tiers with the open model list (Section 5, 27 Nov 2026): <code>Models</code> storage with hash, memory need, G, tolerance and status; <code>set_model</code> on the Parameters track; validator model declarations and the three-validator rule; miners declare and change their model; transition window; embedding job type</td>
+<td><code>work-verify</code>, <code>subnet-registry</code>, <code>neuron/</code></td>
+<td>Runtime upgrade, software release, governance call</td>
 </tr>
 <tr>
 <td>Task source</td>
@@ -1619,15 +1795,15 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 <tr>
 <td>Task fetching</td>
 <td>Miner polls validators every 5 s and gets a fixed task count</td>
-<td>Protocol assignment by capacity with a drand-seeded draw; WebSocket streaming for real-time tiers</td>
+<td>Protocol assignment by capacity with a drand-seeded draw; WebSocket streaming for real-time models</td>
 <td><code>neuron/miner.py</code>, <code>tasks.py</code></td>
 <td>Software release</td>
 </tr>
 <tr>
 <td>Work units</td>
 <td>W = T × Q × A × G; T = output tokens capped at the task's limit</td>
-<td>T by token type; G from measured cost per token, quarterly recalibration</td>
-<td><code>neuron/scoring.py</code>, tier table</td>
+<td>T by token type; G per model from quality and measured cost per token, quarterly recalibration</td>
+<td><code>neuron/scoring.py</code>, model list</td>
 <td>Software release, governance</td>
 </tr>
 <tr>
@@ -1660,8 +1836,8 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 </tr>
 <tr>
 <td>ICT⇄USDC swap</td>
-<td>Pallet <code>ict-swap</code> (index 15) on testnet since 20 Nov 2026; <code>IncentiumSwap</code> at 0x24836E90fEA706DA855D0f3cD7772D7282fD962D on Base Sepolia; keeper and trading page on testnet; 19 pallet, 16 contract and 4 keeper end-to-end tests pass</td>
-<td>Full testnet run including failure paths; benchmarked weights; replace <code>ValidateUnsigned</code> before April 2027; external audit; mainnet upgrade and Base mainnet contract</td>
+<td>Version 1 on mainnet since 24 Nov 2026 (runtime 8; contract 0x118B45764555B57c0886D53978de4aa0D0D32e55 on Base, with a 0.1 % fee and a pause guardian held by the launch operator, free reservations). Version 2 (Section 18) on branch <code>feat/swap-v2</code>, 26 Nov 2026: no fee, no pause, no arbiter, deposits half returned and half burned, deadlines extended by downtime; 25 pallet, 21 contract and 6 keeper end-to-end tests pass; still to be merged into the mainnet line of runtime 12 (<code>feat/npos</code>)</td>
+<td>Testnet runtime with version 2 and a Base Sepolia contract, full run including failure paths; benchmarked weights; replace <code>ValidateUnsigned</code> before April 2027; audit together with Alpha; Base mainnet contract, then pause version 1; trading page reading both chains directly</td>
 <td><code>pallets/ict-swap</code>, <code>swap/</code></td>
 <td>Audit, runtime upgrade, contract deployment</td>
 </tr>
@@ -1674,10 +1850,10 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 </tr>
 <tr>
 <td>Alpha and Phase 3 economics</td>
-<td>Alpha rules decided 25–26 Nov 2026 and simulated (<code>sim/DECIDED.md</code>); first module on <code>feat/alpha-pools</code></td>
-<td>Rebuild <code>amm</code> to the 26 Nov rules (real reserves, opening after 10 days, hold-back, price limits), build <code>dividends</code>, connect to the registry and consensus, then <code>utility-metrics</code>, <code>payments</code>; add the revenue cap and the pooled SN0 payment pot; simulate the Phase 3 setup as a whole</td>
-<td>New pallets</td>
-<td>Build, simulation, audit, referendum</td>
+<td>Alpha rules decided 25–26 Nov 2026 and simulated (<code>sim/DECIDED.md</code>); <code>subnet-pools</code> built to them (real reserves, opening after 10 days, hold-back, price limits, dividends and take), connected to the registry and consensus with the bootstrap rule; 23 pallet tests; in runtime 12 on the testnet, where SN1 was bought on 26 Nov 2026 and its pool opens 10 days later; incentium.org/pools stakes from one's own wallet</td>
+<td>Finish the rehearsal (opening, staking, a crash test, dividends, take); audit; then <code>utility-metrics</code>, <code>payments</code>; add the revenue cap and the pooled SN0 payment pot; simulate the Phase 3 setup as a whole</td>
+<td><code>pallets/subnet-pools</code>, new pallets</td>
+<td>Rehearsal, audit, runtime upgrade</td>
 </tr>
 <tr>
 <td>Gateway and access</td>
@@ -1688,8 +1864,8 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 </tr>
 <tr>
 <td>Miner onboarding</td>
-<td>Pull-based miner; node for Mac and Windows; <code>install-miner.sh</code> picks the tier on Linux; the model takes at most a quarter of memory</td>
-<td>Test the Linux installer on an NVIDIA machine; pool web page, Docker image (Section 12)</td>
+<td>Pull-based miner; node for Mac and Windows; <code>install-miner.sh</code> picks the model on Linux; the model takes at most a quarter of memory</td>
+<td>Model picker in the app listing every open model the machine can run; test the Linux installer on an NVIDIA machine; pool web page, Docker image (Section 12)</td>
 <td><code>neuron/</code>, <code>scripts/</code></td>
 <td>Software release</td>
 </tr>
@@ -1710,41 +1886,306 @@ body[data-site="subnets"] .ic-nav a[data-site="subnets"], body[data-site="pools"
 </tbody>
 </table></div>
 <p>None of the proposed changes touches protected parameters (maximum supply and halving, for ICT and every Alpha token). The 50% issuance-funded buyback floor was dropped on 25 Nov 2026, before any Alpha module was built.</p>
+<h2 id="17-open-block-production-runtime-12">17. Open block production (runtime 12)<a class="anchor" href="#17-open-block-production-runtime-12" aria-label="Link to this section">#</a></h2>
+<p><em>Decided 26 Nov 2026.</em> Anyone can stand as a block producer or back one with ICT, and the chain elects the set every day. Aura stays the block engine and GRANDPA gives finality; the election is nominated Proof of Stake. Block producers and subnet validators are separate roles.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Session</td>
+<td>1,800 blocks (6 h)</td>
+</tr>
+<tr>
+<td>Era</td>
+<td>4 sessions = 7,200 blocks (1 day)</td>
+</tr>
+<tr>
+<td>Elected seats</td>
+<td>20 while the genesis keys keep their reserve seats, then 24; the Parameters or Root track may change it (at most 100)</td>
+</tr>
+<tr>
+<td>Candidate minimum bond</td>
+<td>100 ICT</td>
+</tr>
+<tr>
+<td>Nominator minimum bond</td>
+<td>10 ICT, up to 16 candidates each</td>
+</tr>
+<tr>
+<td>Election</td>
+<td>On chain, sequential Phragmén, up to 1,000 voters ordered by stake (bags list)</td>
+</tr>
+<tr>
+<td>Unbonding</td>
+<td>7 eras</td>
+</tr>
+<tr>
+<td>Slash deferral</td>
+<td>6 eras; a Root or Emergency referendum can cancel a deferred slash</td>
+</tr>
+<tr>
+<td>Payout history</td>
+<td>84 eras</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Pallets.</strong> <code>pallet_authorship</code> (era points), <code>pallet_staking</code> (bonding, nominating, exposures, rewards, slashing), <code>pallet_session</code> with <code>historical</code> (the producer set and session keys; Aura and GRANDPA keys rotate through it), <code>pallet_offences</code> (GRANDPA equivocation reports), <code>pallet_bags_list</code>, and <code>pallet-block-producers</code> (this repository: the genesis keys' reserve, the offline rule and the reward pot).</p>
+<p><strong>Rewards.</strong> <code>ict-emission</code> sends <code>ValidatorShare</code> (2 % of issuance) to the reward pot instead of the fund, and transaction fees, burned before, go to the same pot. At the end of each era the pot's balance is burned and reported as the era's payout; <code>payout_stakers</code> mints it again to producers and nominators by era points, after each producer's commission. Supply is unchanged, except that rewards nobody claims within 84 eras stay burned.</p>
+<p><strong>Slashing and offline.</strong> A GRANDPA equivocation can be reported by anyone with a membership proof; the slash is at least 10 % of the offender's and its nominators' exposure, deferred 6 eras, then burned, and the offender is disabled for the rest of the era. A producer elected for an era that writes no block in it gets no reward and is removed as a candidate at the start of the next era; it can stand again with <code>validate</code>. Going offline is not slashed.</p>
+<p><strong>The genesis keys' reserve.</strong> The four genesis authorities are stored in <code>GenesisValidators</code>. While <code>ReserveActive</code>, the session manager adds them to every elected set. At each new era the pallet counts elected producers that are not genesis keys; when that count has been at least 7 in each of 30 consecutive eras, <code>ReserveActive</code> turns off for good, the seat count rises by 4, and the genesis keys leave at the next era. They may still stand as ordinary candidates. Root may end the reserve earlier, never restart it.</p>
+<p><strong>Migration of a live chain.</strong> Session storage is seeded from the current Aura and GRANDPA authorities, paired by index; staking starts empty with the minimum bonds and 20 seats. Until candidates exist the election returns nothing and the genesis keys keep producing. The genesis keys need no funds and have no exposure, so they are never slashed. On the testnet the switch ran on 26 Nov 2026 without a stop in block production or finality.</p>
+<p><strong>Open.</strong> <code>session.set_keys</code> needs an ownership proof signed by the new keys, so the Validators page and installer must create the keys and proof on the node and submit them with <code>bond</code> and <code>validate</code>; benchmarked weights; a testnet rehearsal with outside candidates.</p>
+<h2 id="18-ictusdc-atomic-swap-version-2">18. ICT⇄USDC atomic swap, version 2<a class="anchor" href="#18-ictusdc-atomic-swap-version-2" aria-label="Link to this section">#</a></h2>
+<p><em>Decided 26 Nov 2026; replaces the first mainnet deployment.</em> An order on one chain is filled against a hash-locked payment on the other: Incentium's <code>ict-swap</code> pallet holds the ICT side and the <code>IncentiumSwap</code> contract on Base the USDC side. No bridge and no third party holds funds. Version 2 removes every privileged address: after deployment no one has rights over the contract or the pallet that any other address does not have.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Version 1 (mainnet since 24 Nov 2026)</th>
+<th>Version 2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fee</td>
+<td>0.1 % of the USDC side, to a fixed address</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Pause</td>
+<td>A pause guardian held by the launch operator</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Reservations</td>
+<td>Free; anyone could reserve fills and let them expire, blocking orders</td>
+<td>Deposit of 2 % of the fill, at least 2 ICT or 0.5 USDC; one open reservation per recipient per order</td>
+</tr>
+<tr>
+<td>Deposit on a completed trade</td>
+<td>–</td>
+<td>Returned in full</td>
+</tr>
+<tr>
+<td>Deposit on an expired reservation</td>
+<td>–</td>
+<td>Half returned to its payer, half burned; no arbiter</td>
+</tr>
+<tr>
+<td>Incentium halts</td>
+<td>Reservation deadlines pass during the halt</td>
+<td>Deadlines are extended by the chain's downtime</td>
+</tr>
+<tr>
+<td>Order size</td>
+<td>100 ICT until day 90, 1,000 ICT until day 120, 5,000 ICT after, by block height</td>
+<td>Unchanged</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Why half is burned.</strong> The two chains cannot see each other, so an expiry cannot tell whether the taker never locked (blocking an order) or the maker never confirmed. Burning half makes blocking cost 1 % of the fill, and nobody, maker included, gains from a failed trade, so there is no reason to let one fail on purpose. An honest taker whose maker never confirmed also loses 1 %; the taker's own funds on the other chain are refunded as before. Every case can be classified afterwards from the two chains' public data.</p>
+<p><strong>Base contract.</strong> Constructor <code>(usdc, genesisTime)</code> only. A burned half stays in the contract for good (<code>burnedDeposits</code>); no call can move it, and it is not sent to a dead address, so a USDC blacklist of that address cannot block an expiry. A deposit refund that USDC refuses, for example to a blacklisted address, is recorded in <code>owed</code> and paid later by <code>claimOwed(address)</code>, which anyone may call; it never blocks a claim or an expiry. Removed from version 1: <code>withdrawFees</code>, <code>setPaused</code>, <code>returnDeposit</code>, <code>payDepositToMaker</code>.</p>
+<p><strong>Incentium pallet.</strong> On <code>expire_reservation</code> (unsigned, callable by anyone after the deadline) half the held deposit is released and half burned with <code>burn_held</code>, reducing total issuance; event <code>DepositHalfBurned</code>. Removed: <code>DepositArbiter</code>, <code>set_deposit_arbiter</code>, <code>return_deposit</code>, <code>pay_deposit_to_maker</code>, <code>DepositDisputeWindow</code>.</p>
+<p><strong>Rollout.</strong> A testnet runtime with the version 2 pallet and a contract on Base Sepolia; a full run including a maker who never confirms, a taker who never locks, and a node halt during an open reservation; an audit together with Alpha; then the Base mainnet contract, the pallet with mainnet runtime 12, and a last use of version 1's pause guardian to stop new orders there (claims and refunds keep working). Governance then confirms the contract (<code>attest_swap</code>), unlock criterion 4; an external audit is advised before order caps rise, but is not a condition for it.</p>
+<h2 id="19-network-operators-proposed-27-nov-2026">19. Network operators (<em>proposed</em> 27 Nov 2026)<a class="anchor" href="#19-network-operators-proposed-27-nov-2026" aria-label="Link to this section">#</a></h2>
+<p>Incentium has two layers of participants: miners (Section 5) and network operators. A network operator runs a full node and takes one or more of four roles. The roles stay separate on chain because their stakes, rewards and penalties differ; one installer sets up a server for any combination.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>On chain</th>
+<th>Stake</th>
+<th>Reward</th>
+<th>Hardware, on top of the node</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Block producer</td>
+<td><code>staking.validate</code> with session keys (Section 17)</td>
+<td>Bond ≥ 100 ICT</td>
+<td>2 % of issuance and all fees, by era points</td>
+<td>–</td>
+</tr>
+<tr>
+<td>SN0 validator</td>
+<td>Registered in SN0 with a validator permit; declares the models it checks</td>
+<td>≥ 1,000 ICT from day 90</td>
+<td>Validators' share of SN0 issuance</td>
+<td>The declared models (2B: ~2 GB of memory; 9B: an 8 GB graphics card)</td>
+</tr>
+<tr>
+<td>Public RPC</td>
+<td>Entry in <code>Endpoints</code> (kind <code>Rpc</code>)</td>
+<td>Deposit 100 ICT (<em>proposed</em>)</td>
+<td>Up to 5 % of issuance, shared by availability score (weight 1)</td>
+<td>Open port 443 with TLS; 2 cores and 4 GB of memory more for traffic</td>
+</tr>
+<tr>
+<td>Archive</td>
+<td>Entry in <code>Endpoints</code> (kind <code>Archive</code>)</td>
+<td>Deposit 100 ICT (<em>proposed</em>)</td>
+<td>Same share, weight 2</td>
+<td>Archive pruning; disk grows with the chain (about 200 GB the first year, <em>estimate</em>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Node baseline: Ubuntu or Debian, 4 cores, 8 GB of memory, 200 GB SSD, a public IP with port 30333 open.</p>
+<h3 id="191-installer">19.1 Installer<a class="anchor" href="#191-installer" aria-label="Link to this section">#</a></h3>
+<p><code>install-operator.sh &lt;mainnet|testnet&gt; [--producer &lt;stash&gt;] [--sn0-validator &lt;hotkey&gt;] [--rpc &lt;domain&gt;] [--archive] [--name &lt;name&gt;]</code> replaces <code>install-validator.sh</code>:</p>
+<ol>
+<li>Builds the node from source at a commit pinned in the script (no binaries), checking the result against the release hash approved on chain once the software register exists (whitepaper, Section 10).</li>
+<li>Writes one systemd service for the node, with <code>--validator</code> for a producer, <code>--state-pruning archive --blocks-pruning archive</code> for an archive node, and public RPC flags (<code>--rpc-external --rpc-methods safe --rpc-cors all</code>, behind Caddy with an automatic TLS certificate) for an RPC endpoint.</li>
+<li>Waits for sync, then per role: creates session keys with an ownership proof (producer); installs the validator software and the models the operator picks, within its memory (SN0 validator); prints the calls the operator signs in its own wallet: <code>bond</code>, <code>session.set_keys</code>, <code>validate</code>, the SN0 registration, <code>endpoints.register</code>. No stash or coldkey ever touches the server.</li>
+<li>Installs the watchdog (<code>node_watchdog.py</code>) with an optional Healthchecks URL.</li>
+</ol>
+<h3 id="192-endpoint-register">19.2 Endpoint register<a class="anchor" href="#192-endpoint-register" aria-label="Link to this section">#</a></h3>
+<p>A new pallet, <code>endpoints</code>, holds <code>Endpoints: map EndpointId → { owner, kind: Rpc | Archive | Bootnode, url, region, deposit, registered_at, last_seen_ok }</code>.</p>
+<ul>
+<li><code>register(kind, url, region)</code>: anyone, with the deposit (100 ICT, <em>proposed</em>) held; at most 4 entries per account.</li>
+<li><code>update(id, url, region)</code> and <code>deregister(id)</code> by the owner; the deposit is released on deregistration.</li>
+<li><code>report(day, scores)</code>: SN0 validators and block producers probe registered endpoints during the day and, the next day, report each endpoint's share of passed probes (0–100), once per reporter per day. The reference validator probes every RPC and archive entry every 30 minutes: a probe passes when the endpoint returns the same hash for a recent finalized block as the validator's own node, and, for an archive node, <code>System::Number</code> at a block about 100,000 blocks back (a pruned node no longer has that state). Bootnodes are not probed. An entry that scores below 50 for 7 days in a row is marked inactive and drops out of what clients use, with no slashing.</li>
+<li>Clients (web pages, the miner app, wallets) ship with a few seed endpoints, read the register through them, measure latency, and use the fastest healthy endpoints, falling back to others on failure. The light client (smoldot) can later replace the seeds.</li>
+</ul>
+<p><strong>Rewards (decided 27 Nov 2026).</strong> <code>ict-emission</code> sends <code>EndpointShare</code> (5 % of issuance, from the fund's 10 %) to the endpoint pot each block. Once a day the pallet pays the pot to active entries:</p>
+<ul>
+<li>A day's score for an entry is the stake-weighted median of the reports, and counts only when reporters holding more than half of all reporter stake (block producers and SN0 validators) reported on it.</li>
+<li>An entry's daily score is its share of passed probes (0–1); entries below 0.9 get nothing that day. Weight: <code>Rpc</code> 1, <code>Archive</code> 2 (an archive node also serves RPC).</li>
+<li>Payout per entry = pot × weight × score ÷ Σ(weight × score), capped per owner account at <code>MaxPerOperator</code> (<em>proposed</em>: 10 % of the pot). One owner may hold at most 4 entries, and a URL can be registered only once. The chain cannot see IP addresses; probes may report entries that resolve to the same server, and the reporting rules for that are open.</li>
+<li>Whatever is not paid out (no entries, low scores, caps) goes back to the fund, so 5 % is a ceiling.</li>
+<li><code>set_endpoint_share</code>, the deposit, the caps and the 0.9 threshold are on the Parameters track.</li>
+</ul>
+<p>Until the pallet and the probes run on mainnet, <code>EndpointShare</code> is 0 and the fund keeps its 8 %.</p>
+<h3 id="193-work-items">19.3 Work items<a class="anchor" href="#193-work-items" aria-label="Link to this section">#</a></h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+<th>Where</th>
+<th>Depends on</th>
+<th>Status (27 Nov 2026)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>install-operator.sh</code> with the four roles; testnet first</td>
+<td><code>scripts/</code></td>
+<td>–</td>
+<td>Done; tested with a testnet archive node beside a mainnet node</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Signing on the Validators page: <code>bond</code>, <code>nominate</code>, <code>set_keys</code> with proof, <code>validate</code>, <code>chill</code>, <code>unbond</code></td>
+<td><code>site/validators/</code></td>
+<td>Runtime 12</td>
+<td>Done</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>endpoints</code> pallet with tests and benchmarks</td>
+<td><code>pallets/endpoints</code>, runtime</td>
+<td>–</td>
+<td>Done; benchmarks open</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Clients read the register: shared RPC picker in the web pages, the miner app and the explorer</td>
+<td><code>site/</code>, <code>neuron/</code>, <code>explorer/</code></td>
+<td>3</td>
+<td>Done (web pages, miner)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Open model list, validator model declarations and the three-validator rule</td>
+<td><code>subnet-registry</code>, <code>neuron/</code></td>
+<td>–</td>
+<td>Done in code; testnet rehearsal open</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Endpoint probes in the validator software; <code>report</code></td>
+<td><code>neuron/</code></td>
+<td>3</td>
+<td>Done in code; testnet rehearsal open. Block producers report with their stash account, which never sits on a server, so their probes need a separate reporter key (open)</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>EndpointShare</code> in <code>ict-emission</code> and the daily payout in <code>endpoints</code>; switched on by a Parameters-track vote after the testnet rehearsal</td>
+<td><code>ict-emission</code>, <code>pallets/endpoints</code></td>
+<td>3, 6</td>
+<td>Done in code; switched on by vote</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Explorer that can index from any registered archive node</td>
+<td><code>explorer/</code></td>
+<td>3, 4</td>
+<td>Open</td>
+</tr>
+</tbody>
+</table></div>
   </article>
 </div>
 <!-- ic:footer -->
 <style>
 /* Incentium footer: the same on every incentium.org page. Edit site/partials/footer.html, then run
-   python3 scripts/sync_topbar.py. */
+   python3 scripts/sync_topbar.py. Its columns follow the six tabs of the top bar. */
 .ic-foot { border-top: 1px solid #2f3749; background: #161b26; color: #97a1b4; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-.ic-foot .ic-in { max-width: 1280px; margin: 0 auto; padding: 28px 24px 36px; display: flex; flex-wrap: wrap; gap: 18px 40px; align-items: flex-start; }
+.ic-foot .ic-in { max-width: 1280px; margin: 0 auto; padding: 28px 24px 36px; display: flex; flex-wrap: wrap; gap: 22px 40px; align-items: flex-start; }
 .ic-foot .ic-fbrand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; font: 600 17px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
 .ic-foot .ic-fbrand img { width: 24px; height: 22px; }
-.ic-foot nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.ic-foot nav { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(120px, 1fr)); gap: 18px 24px; }
+.ic-foot nav div { display: flex; flex-direction: column; gap: 4px; }
+.ic-foot nav h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8a93a6; }
 .ic-foot nav a { color: #c3cad8; text-decoration: none; }
 .ic-foot nav a:hover { color: #e8a33d; }
 .ic-foot p { flex-basis: 100%; margin: 0; max-width: 60em; font-size: 13px; }
+.ic-foot p a { color: #8a93a6; }
+@media (max-width: 900px) { .ic-foot nav { grid-template-columns: repeat(3, minmax(120px, 1fr)); } }
+@media (max-width: 480px) { .ic-foot nav { grid-template-columns: repeat(2, minmax(120px, 1fr)); } }
 </style>
 <footer class="ic-foot">
   <div class="ic-in">
     <a class="ic-fbrand" href="https://incentium.org/"><img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="24" height="22">Incentium</a>
     <nav aria-label="Incentium sites">
-      <a href="https://incentium.org/">Home</a>
-      <a href="https://incentium.org/mine/">Mine ICT</a>
-      <a href="https://chat.incentium.org/">Chat</a>
-      <a href="https://explorer.incentium.org/">Explorer</a>
-      <a href="https://incentium.org/subnets/">Subnets</a>
-      <a href="https://incentium.org/pools/">Subnet-pools</a>
-      <a href="https://incentium.org/validators/">Validators</a>
-      <a href="https://incentium.org/governance/">Governance</a>
-      <a href="https://faucet.incentium.org/">Faucet</a>
-      <a href="https://incentium.org/whitepaper/">Whitepaper</a>
-      <a href="https://incentium.org/spec/">Technical specification</a>
-      <a href="https://incentium.org/events/">Events &amp; Presentations</a>
-      <a href="https://git.incentium.org/incentium/incentium-chain">Source code</a>
-      <a href="https://auth.incentium.org/admin">Admin</a>
+      <div><h4>Use</h4>
+        <a href="https://chat.incentium.org/">Chat</a>
+        <a href="https://trade.incentium.org/">Trade</a>
+        <a href="https://faucet.incentium.org/">Faucet</a>
+      </div>
+      <div><h4>Earn</h4>
+        <a href="https://incentium.org/mine/">Mine ICT</a>
+        <a href="https://incentium.org/subnets/">Subnets</a>
+        <a href="https://incentium.org/pools/">Subnet-pools</a>
+      </div>
+      <div><h4>Network</h4>
+        <a href="https://explorer.incentium.org/">Explorer</a>
+        <a href="https://incentium.org/validators/">Validators</a>
+        <a href="https://incentium.org/#network">Network info</a>
+      </div>
+      <div><h4>Govern</h4>
+        <a href="https://incentium.org/governance/">Referenda</a>
+        <a href="https://incentium.org/subnets/#criteria">SN1 unlock progress</a>
+      </div>
+      <div><h4>Learn</h4>
+        <a href="https://incentium.org/whitepaper/">Whitepaper</a>
+        <a href="https://incentium.org/spec/">Technical specification</a>
+        <a href="https://git.incentium.org/incentium/incentium-chain">Source code</a>
+      </div>
+      <div><h4>About</h4>
+        <a href="https://incentium.org/events/">Events &amp; Presentations</a>
+        <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg">Brand kit</a>
+        <a href="mailto:mail@incentium.org">Contact</a>
+      </div>
     </nav>
-    <p>Incentium is open-source software, published and run by no company or foundation. Nothing here is an offer to sell or a solicitation to buy anything. Test ICT has no value.</p>
+    <p>Incentium is open-source software, published and run by no company or foundation. Nothing here is an offer to sell or a solicitation to buy anything. Test ICT has no value. · <a href="https://auth.incentium.org/admin">Admin</a></p>
   </div>
 </footer>
 <!-- /ic:footer -->

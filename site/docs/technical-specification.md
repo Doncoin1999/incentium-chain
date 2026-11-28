@@ -1,6 +1,6 @@
 # Incentium Technical Specification v0.2
 
-Nov 25, 2026 · **Ichiro Pakeshi Miyamoto**
+Nov 28, 2026 · **Eyesee Tee**
 
 ## 1. Scope and conventions
 
@@ -91,7 +91,7 @@ Issues ICT every block and splits it between the development fund and subnets; t
 
 1. Reward r = R₀ / 2^k, with R₀ = 1 ICT (*protected*).
 2. Next threshold T = 21,000,000 × (1 − 2^−(k+1)). If `TotalIssued` + r would pass T, issue only up to T and increment k; the rest of the block uses the new reward.
-3. 10% of r goes to `FundAccount` (*proposed*); 90% goes to the subnet pot for `utility-metrics` to allocate.
+3. 10% of r goes to `FundAccount` (*proposed*); 90% goes to the subnet pot for `utility-metrics` to allocate. From runtime 12, `ValidatorShare` (20,000 ppm = 2%) of r goes to the block producers' reward pot instead of the fund, so the fund gets 8% and the subnet pot is unchanged (Section 17). With the `endpoints` pallet, `EndpointShare` (50,000 ppm = 5%, *decided* 27 Nov 2026) of r goes to the endpoint reward pot as well, so the fund gets 3% plus whatever that pot does not pay out (Section 19.2).
 4. In Phase 1 the subnet pot goes entirely to SN0.
 
 **Invariants**
@@ -99,7 +99,7 @@ Issues ICT every block and splits it between the development fund and subnets; t
 - `TotalIssued` ≤ 21,000,000 ICT at all times (*protected*).
 - No call can mint ICT outside this module.
 
-**Calls:** none for users. Governance can change the fund share and the fund account.
+**Calls:** none for users. Governance can change the fund share and the fund account; `set_fund_share` and `set_validator_share` are also open to the Parameters track.
 
 ## 4. Module `subnet-registry`
 
@@ -116,7 +116,7 @@ Sells subnet slots by Dutch auction once registration has unlocked, registers mi
 | `MaxSubnets` | u16 | 8 until governance raises it; SN0 does not count |
 | `MinSpacing` | u32 | 60 days from a sale to the next auction; governance may lower it to 30 |
 | `MinerHistory`, `MinerDay` | 30 daily averages, running tally | Active SN0 miners for the unlock criterion |
-| `SwapAttested` | contract, audit hash | Governance's attestation of the audited, immutable Base swap contract |
+| `SwapAttested` | contract, report hash | Governance's confirmation of the official Base swap contract: no owner, no pause key. The hash may point to a review report, or be zero |
 | `Neurons` | map (netuid, uid) → hotkey | Registered miners and validators |
 
 **Unlock.** Registration unlocks by itself in the first daily check (every 7,200 blocks) where all of these hold; anyone may also call `try_unlock`:
@@ -124,11 +124,12 @@ Sells subnet slots by Dutch auction once registration has unlocked, registers mi
 1. Day 180 after genesis (block 1,296,000; mainnet: 17 May 2027).
 2. At least 300 active SN0 miners as a 30-day average. An active miner is one paid in an epoch: not penalised by a failed spot check and not banned.
 3. Sudo removed and at least 3 approved referenda.
-4. `attest_swap` passed by referendum: the Base swap contract is audited and has no pause guardian.
+4. `attest_swap` passed by referendum: governance names the official Base swap contract and confirms it has no owner and no pause guardian, so nobody can change or stop it (decided 28 Nov 2026: an external audit is not a condition; the hash may point to a review or be zero).
+5. The Alpha module is installed (`alpha_installed`, true from the runtime that contains `subnet-pools`), so every subnet sold gets its Alpha and pool (Section 7).
 
 **Auction price.** The slot on sale is priced start × 0.75^(blocks since start / 7,200), smoothly per block, never below its floor. SN1 starts at 50,000 ICT; every later slot at 4 × the previous sale price. Floors by sale number: 1st 1,000 ICT, 2nd–4th 500, 5th–8th 300, 9th and later 200. The first buyer at the current price wins.
 
-**Payment.** Not refunded, not even on deregistration: 50 % to the treasury, 50 % burned. When `alpha-assets` and `amm` arrive, the split becomes 50 % pool seed, 25 % treasury, 25 % burned.
+**Payment.** Not refunded, not even on deregistration: 50 % burned, and 50 % held in the subnet's pool account as `reserved_ict` until the pool opens, when the part the pool can match becomes its ICT reserve and the rest goes to the treasury (Section 7).
 
 **Pace.** One slot at a time. After a sale the next auction starts `MinSpacing` later, and only while fewer than `MaxSubnets` exist. A full cap does not push anyone out: the auction waits until a slot frees up or the cap rises, and a waiting auction then starts at once.
 
@@ -186,37 +187,44 @@ The controller (owner key, multisig, or the DAO by vote) sets the subnet's setti
 
 Credits SN0 miners for verified work units, slashes failed spot checks and pays pool sub-workers on-chain.
 
-**Work units:** W = T × Q × A × G per miner per epoch, where T is accepted tokens from all verified tasks, whatever their source (output tokens count in full; input and embedding tokens at a lower factor, to be set on testnet), Q the quality factor (0–1), A availability (0–1; for real-time tiers it may include latency) and G the tier weight. Tasks are assigned at random in proportion to each miner's measured capacity (see Task sources below), so throughput counts within a tier and equal capacity earns equal W. The reference validator today gives every miner the same number of tasks per epoch (8 tasks of at most 32 tokens) and must be changed. A key's credited W per epoch is capped at 2% of the SN0 total (*proposed*).
+**Work units:** W = T × Q × A × G per miner per epoch, where T is accepted tokens from all verified tasks, whatever their source (output tokens count in full; input and embedding tokens at a lower factor, to be set on testnet), Q the quality factor (0–1), A availability (0–1; for real-time work it may include latency) and G the value factor of the model the miner ran (see the open model list below). Tasks are assigned at random in proportion to each miner's measured capacity (see Task sources below), so throughput counts within a model and equal capacity earns equal W. The reference validator today gives every miner the same number of tasks per epoch (8 tasks of at most 32 tokens) and must be changed. A key's credited W per epoch is capped at 2% of the SN0 total (*proposed*).
 
-**Task tiers (proposed, to be calibrated on testnet)**
+**Open model list (decided 27 Nov 2026; replaces the fixed tiers).** SN0 has no single model. A list on chain (`Models` in the subnet registry, replacing the tier table with the same ids) holds the approved models, and each miner chooses one that its machine can run. A better model earns more per verified token, so miners who offer the network more AI capacity get more ICT. The protocol is model-neutral: any open-weight model whose licence allows the use can be listed; Qwen3.5 is only the starting point. There is no reward without verified work: a miner that runs no model earns nothing, and a holder who wants a share without running anything stakes ICT with a validator.
 
-| Tier | Recommended model (Apache 2.0) | Typical hardware | Inference engine | Weight G |
-| --- | --- | --- | --- | --- |
-| 0 | Qwen3.5-4B, 4-bit quantized (entry tier; the only tier in the launch period), plus a small embedding model to be pinned on testnet | Ordinary PC with 16 GB memory or CPU server, no GPU | llama.cpp | 0.15 |
-| 1 | Qwen3.5-9B, 4-bit quantized | Gaming GPU or Apple Silicon laptop | llama.cpp | 1.0 |
-| 2 | Qwen3.5-27B | One 48–80 GB data-center GPU | vLLM | about 3 |
-| 3 | Qwen3.5-122B-A10B | Multi-GPU server | vLLM | about 5 |
+Each entry holds: an id, the model's name, the hash of its weight file, the inference engine and version, the memory it needs with its context (two slots of 4,096 tokens), its value factor G, the spot-check tolerance, and a status (`Proposed`, `Open`, `Retiring`, `Closed`).
 
-One model family across all tiers keeps the tokenizer and output format identical, which simplifies spot checks. Tiers 0, 1 and 2 use dense models, whose outputs vary less between machines than mixture-of-experts models; tier 3 gets a wider tolerance. The exact weight files are pinned by hash at genesis, together with the inference engine version. Alternative if a non-Qwen family is preferred: gpt-oss-20b (fits in 16 GB) and gpt-oss-120b (one 80 GB GPU), also Apache 2.0. *Decided 14 Nov 2026.*
+**Starting list (proposed; G to be calibrated on testnet)**
 
-G values are relative starting points set by governance. They are calibrated from the measured cost per token on each tier (hardware depreciation, power and what the machine could earn elsewhere) plus a premium for larger tiers, so that running a larger, more useful model earns somewhat more per unit of cost. Governance recalibrates G every quarter, with a limit on each step (*proposed*: ±25%). An optional demand adjustment, up to +20% for a tier with unserved tasks, can be added later. Model names and versions are fixed at genesis and changed only by governance.
+| Model, 4-bit | Download | Memory with context | Smallest machine (25 % rule) | Quality index | G | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| Qwen3.5-0.8B | ~0.5 GB | ~1 GB | 4 GB | 9 | 0.05 | Proposed |
+| Qwen3.5-2B | ~1.3 GB | ~1.8 GB | 8 GB | 16 | 0.10 | Open (the only model in the launch period) |
+| Qwen3.5-4B | ~2.7 GB | ~3.3 GB | 16 GB | 27 | 0.20 | Proposed |
+| Qwen3.5-9B | ~5.5 GB | ~6.7 GB | 32 GB, or an 8 GB graphics card | 32 | 1.0 | Proposed |
+| Qwen3.5-27B | ~16 GB | | A 24 GB graphics card or a data-center GPU | | about 3 | Later |
 
-**Tier 0 and the launch period.** During the 90-day launch period SN0 runs only tier 0, which runs on ordinary CPU servers and keeps launch costs low. Tier 0 moves from Qwen3.5-2B to Qwen3.5-4B (*proposed* 20 Nov 2026): the 4B model scores 27 against 16 for the 2B on the Artificial Analysis index and still fits an ordinary PC. The switch is a governance call on the tier table after a test on testnet with mixed Intel, AMD and Apple processors. Tier 1 (Qwen3.5-9B) is enabled by a governance vote at a time the launch operator chooses, preferably a few weeks before day 90, so the switch is tested before outside miners join. After that, tier 0 remains the entry tier for miners without a GPU.
+Quality index: Artificial Analysis Intelligence Index for the reasoning variants (March 2026). All are Apache 2.0. Dense models are preferred, since their outputs vary less between machines than mixture-of-experts models; a mixture-of-experts model gets a wider tolerance.
 
-**At most a quarter of memory (decided 25 Nov 2026).** The miner software picks the largest open tier whose model, with its context (two slots of 4,096 tokens), takes at most 25% of the system or Apple unified memory, or fits entirely in a separate NVIDIA graphics card, which the miner uses alone. Memory a tier then needs: tier 0 (2B) 8 GB; tier 1 (9B) 32 GB, or an 8 GB card; tier 2 (27B) 96 GB, or a 24 GB card. Without a card a machine runs tier 0 only, since larger models are too slow on a processor for the validators' deadlines. The Mac and Windows node and the Linux installer (`setup_miner choose`, Vulkan build of llama.cpp on NVIDIA) apply the same rule, and the miner declares its tier on chain.
+**Value factor G.** A miner's work units become W × G for the model it ran. G starts from the model's quality and its measured cost per token (hardware, power and what the machine could earn elsewhere), so a larger, better model pays somewhat more per unit of cost. The Parameters track sets G when a model opens and recalibrates it every quarter, at most ±25 % per step (*proposed*). Throughput still counts: tasks are assigned in proportion to measured capacity, so within one model a faster machine earns more, and two machines with equal capacity earn the same.
 
-**Declared tier and verification.** Each miner declares its tier on chain when it registers. Validators keep a reference model for every enabled tier and spot-check each miner against the model of its declared tier. A miner that declares tier 1 but runs the 4B model fails the check, because the two models' top-k logits differ, and is reported and slashed as described under Spot checks below.
+**Choosing a model.** The miner software lists the open models whose memory need fits within a quarter of the system or Apple unified memory, or entirely in a separate NVIDIA graphics card that the miner uses alone (*decided 25 Nov 2026*), and suggests the one with the highest G. Without a card, models above 4B are too slow on a processor for the validators' deadlines and are not offered. The miner declares its model on chain; a change takes effect from the next epoch. The Mac and Windows node and the Linux installer (`setup_miner choose`, Vulkan build of llama.cpp on NVIDIA) apply the same rule.
 
-**Adding or switching a model.** A governance call adds a tier (model name, weight hash, engine version, G and tolerance). A new tier runs alongside existing ones for a transition window (proposed: 14 days) so miners can upgrade without losing rewards.
+**Adding a model.** Anyone can propose a model with a deposit: name, weight-file hash, engine version, memory need, proposed G and tolerance. It opens when both hold: at least three validators with SN0 validator stake have declared on chain that they hold it (`declare_validator_models`), and a Parameters-track referendum has approved its G and tolerance and pinned its hash (`set_model`). The deposit (100 ICT, *proposed*) is returned when the model opens or the proposer withdraws it before then (`withdraw_model`), and burned if governance closes it without opening it. A newer size or version of a model family the software already runs therefore needs no new software: miners download it, check its hash and switch. A new generation with a new architecture, such as a small open Qwen4 model once released, first needs a software release with an inference engine that supports it; that release's hash is approved in the same proposal (whitepaper, Section 10, Updating models and software).
+
+**Retiring a model.** A model being replaced goes to `Retiring` for a transition window (*proposed*: 14 days), in which both it and its successor are paid; the miner software suggests the switch and downloads the new file by itself. A model with fewer than three declaring validators gets no new tasks until it has three again.
+
+**Launch period.** During the 90-day launch period only Qwen3.5-2B is open, which runs on ordinary CPU servers and keeps launch costs low. Qwen3.5-4B and 9B open by Parameters-track votes a few weeks before day 90, after a testnet run on mixed Intel, AMD and Apple processors, so the change is tested before outside miners join.
+
+**Declared model and verification.** Validators spot-check each miner against the model it declared. A miner that declares 9B but runs 4B fails the check, because the two models' top-k logits differ, and is reported and slashed as described under Spot checks below. Tasks for a model are assigned and checked only by validators that hold it.
 
 **Spot checks**
 
 1. Each epoch, validators pick 1–5% of requests at random, seeded by the drand beacon so miners cannot predict which.
-2. The validator scores the miner's output with the reference model in one forward pass over prompt and output (prefill) and compares the top-k logits at every position; a check passes if the distance is within the tier's tolerance. Prefill is many times cheaper than generation, so checking 5% of tasks needs well under 1% of the tier's capacity. The reference validator still regenerates answers and must be changed; vLLM returns prompt log-probabilities directly, and the method for llama.cpp on tier 0 is still to be settled.
+2. The validator scores the miner's output with the reference model in one forward pass over prompt and output (prefill) and compares the top-k logits at every position; a check passes if the distance is within the model's tolerance. Prefill is many times cheaper than generation, so checking 5% of tasks needs well under 1% of the model's capacity. The reference validator still regenerates answers and must be changed; vLLM returns prompt log-probabilities directly, and the method for llama.cpp is still to be settled.
 3. When reporters with at least half of the active validator stake (stake whose weights counted in the last settled epoch) report the same failed check, the miner's W for the epoch is zeroed. When they hold at least 2/3, 10% of the miner's bond (or, for a pool, the pool's bond) is also slashed. Three penalties in 30 days ban the key. *Thresholds decided 25 Nov 2026 (previously 1/3 for both).*
 4. Slashed ICT: 50% burned, 50% to the insurance fund.
 
-**Validator tiers (proposed).** Each validator declares on chain which tiers it checks and must hold the pinned model for each (new storage in `subnet-registry`). A tier opens only when at least three validators have declared it. Later, a piece of work can be sent to two miners of the same tier, and the validator checks only when their answers disagree.
+**Validator model declarations.** Each validator declares on chain which models it checks and must hold the pinned file for each (`ValidatorModels` in the subnet registry; the reference validator declares its model when it starts). A model other than the launch model gets no tasks while fewer than three validators declare it; the launch model (Qwen3.5-2B) is exempt, so the network keeps running with fewer validators in the launch period. Later, a piece of work can be sent to two miners of the same model, and the validator checks only when their answers disagree.
 
 **Task sources (proposed).** Validators fill miners' capacity from three sources in fixed priority:
 
@@ -224,7 +232,7 @@ G values are relative starting points set by governance. They are calibrated fro
 2. An open public-goods queue, for example structuring and translating public texts, synthetic training data for small models and embeddings of public archives; results are published openly.
 3. Hidden control tasks with known answers, indistinguishable from the others.
 
-**Assignment.** All three sources count in W in the same way. Tasks are assigned by the protocol, not chosen by a gateway or a miner: each piece goes to a miner drawn at random among the eligible miners of its tier, weighted by measured capacity, with the draw seeded by the drand beacon so anyone can check it. Real-time jobs may be limited to miners within a latency bound, with the draw random inside that set. The public-goods queue fills whatever capacity paid jobs leave, so W reflects capacity made available rather than demand a miner happened to receive. Equal capacity, quality and availability therefore give equal ICT; within one epoch the draw causes small differences that even out within days. Tasks for open tiers carry no sensitive data.
+**Assignment.** All three sources count in W in the same way. Tasks are assigned by the protocol, not chosen by a gateway or a miner: each piece goes to a miner drawn at random among the eligible miners of its model, weighted by measured capacity, with the draw seeded by the drand beacon so anyone can check it. Real-time jobs may be limited to miners within a latency bound, with the draw random inside that set. The public-goods queue fills whatever capacity paid jobs leave, so W reflects capacity made available rather than demand a miner happened to receive. Equal capacity, quality and availability therefore give equal ICT; within one epoch the draw causes small differences that even out within days. Tasks for open tiers carry no sensitive data.
 
 **Pools**
 
@@ -277,11 +285,13 @@ The development fund takes its share of each block first (10 %); the rest goes t
 | SN0 split | Miners 66.7 %, validators 33.3 % of SN0's slice (60 % / 30 % of issuance) | Miners 50 / 88, validators 38 / 88 of SN0's slice; SN0 has no owner |
 | SN1 and later split | – | Miners 50 %, validators 38 %, owner 12 % of the subnet's slice |
 
+**Bootstrap of a new subnet (runtime 12).** Until any Alpha is staked in a subnet (`AlphaHooks::total_alpha_stake` = 0), every validator of that subnet counts with equal weight in consensus, so the subnet pays from its first epoch. From the first staked Alpha, a validator's weight follows the Alpha staked with it. SN0 is unaffected.
+
 Settlement is spread over the epoch: the epoch's first block shares the pot and settles SN0, and each following block settles one further subnet (an epoch has 360 blocks, so 256 subnets fit). Validators of SN1 and later stake on their own subnet (`stake_subnet`, `unstake_subnet`; same minimum and unbonding as SN0). From the Alpha upgrade, staking on these subnets means buying Alpha in their pool, and the ICT in the pool is their stake (Section 7). Closing a subnet moves its stake to the unbonding queue. A subnet with no usable weights in an epoch is not paid; its slice stays in the pot. Spot checks (`work-verify`) penalise SN0 miners only; other subnets verify work with their own incentive mechanism. The 50 % floor for SN0 holds through 2028 and can only be changed by a runtime upgrade.
 
 ## 7. Modules `alpha-assets`, `amm` and `dividends`
 
-*Rules decided 25 and 26 Nov 2026; not in runtime 10. Simulated in `sim/alpha_valuation.py` and `sim/alpha_decided.py` (results in `sim/VALUATION.md`, `sim/DECIDED.md`).* Each subnet other than SN0 has one Alpha asset with ICT's tokenomics and one pool in which staking and trading are the same thing. Alpha pays its holders ICT; neither issuance nor revenue buys Alpha back.
+*Rules decided 25 and 26 Nov 2026. Built as one pallet, `subnet-pools` (Alpha, pool and dividends), connected to `subnet-registry` and `ict-consensus`; runtime 12 on the testnet since 26 Nov 2026. Simulated in `sim/alpha_valuation.py` and `sim/alpha_decided.py` (results in `sim/VALUATION.md`, `sim/DECIDED.md`).* Each subnet other than SN0 has one Alpha asset with ICT's tokenomics and one pool in which staking and trading are the same thing. Alpha pays its holders ICT; neither issuance nor revenue buys Alpha back.
 
 **Alpha asset (`alpha-assets`)**
 
@@ -372,7 +382,7 @@ Then floors (1% for a subnet's first 30 days) and the cap (18%) are applied, and
 
 | Switch | Turns on | Requires |
 | --- | --- | --- |
-| `Phase2` | `register_subnet`, Alpha, AMM | `register_subnet`: the four unlock criteria of Section 4, checked on chain, no vote needed. Alpha and AMM: installed by a runtime upgrade passed by referendum after an audit, no earlier than the unlock |
+| `Phase2` | `register_subnet`, Alpha, AMM | `register_subnet`: the five unlock criteria of Section 4, checked on chain, no vote needed. Alpha and AMM: installed by a runtime upgrade after an audit, before the unlock (criterion 5) |
 | `Phase3` | Phase 3 allocation formula, revenue paid out | Gate 2 criteria (whitepaper Section 11) and a passed referendum |
 
 Switches can only move forward. Each switch takes effect at the start of the epoch after a 14-day enactment delay.
@@ -386,7 +396,7 @@ Switches can only move forward. Each switch takes effect at the start of the epo
 - [x] Decided: Alpha is a transferable token traded in canonical pools through a marketplace (Section 10).
 - [x] Decided: the chain is built on the Polkadot SDK solochain template.
 - [x] Decided: no legal entity or chosen jurisdiction; the protocol, the marketplace front end and the reference software are open source and run by no one in particular. The development fund is an on-chain treasury governed by vote from genesis.
-- [x] Decided: SN0 uses the Qwen3.5 family (Section 5).
+- [x] Decided: SN0 uses an open list of models, starting with the Qwen3.5 family; miners choose, and better models earn more per token (Section 5, 27 Nov 2026).
 - [x] Decided: the network is named Incentium (incentium.org) and its coin ICT; both documents use these names.
 - [x] Done: whitepaper references to a foundation are replaced with core contributors and on-chain governance.
 
@@ -395,7 +405,7 @@ Switches can only move forward. Each switch takes effect at the start of the epo
 - The recommended Phase 3 setup (geometric-mean L, weights 0.45 / 0.45 / 0.10, net-flow fee metric) has not been simulated as a whole yet; Section 2 tested its parts separately.
 - Add an ICT price model and miner/validator selling pressure.
 - Stress tests: a market crash (inflow drops 90%), a bank run on one subnet, and 32 subnets instead of 12.
-- Calibrate SN0 tier weights against real hardware costs once testnet data exists.
+- Calibrate the value factor G of each model against real hardware costs once testnet data exists.
 
 Simulate the revenue cap (Section 8) with self-paid revenue at several sizes, and calibrate f, k and the pooled SN0 payment pot before Phase 3 is switched on.
 
@@ -523,7 +533,7 @@ Accounts collect their unlocked share with `claim_launch_rewards`. The schedule 
 | Item | Module | Rule |
 | --- | --- | --- |
 | `BootstrapUntil`, `BootstrapOperator` | `subnet-registry` | Set in genesis: 648,000 blocks and the launch operator |
-| `register_neuron` | `subnet-registry` | In the launch period only the launch operator registers, without fee |
+| `register_neuron` | `subnet-registry` | Anyone registers on any subnet (decided 27 Nov 2026). The fee follows demand: it doubles after a 2-hour interval with more than 3 registrations and falls 10 % after one with fewer, never below the subnet's base fee or above 1,000 ICT. A full subnet (1,024 slots) gives the uid of the neuron with the lowest earnings score (7/8 kept per epoch, payouts added) that is past its 7-day immunity and holds no validator stake to the newcomer; nobody is paid for that uid in the epoch it changed hands. In the launch period the launch operator still registers without a fee, for the free registration service |
 | `end_bootstrap` | `subnet-registry` | Ends the launch period early; it cannot be extended or restarted |
 | `stake` | `ict-consensus` | No minimum stake in the launch period |
 | Launch vault, `LaunchLocked`, `claim_launch_rewards` | `ict-consensus` | Pays 25% of launch-period rewards at once (LaunchImmediatePpm = 250,000) and locks 75%; 2-month lock, then 10% every 2 months |
@@ -543,7 +553,7 @@ A runtime test runs the whole period: registration and stake from the 100 ICT al
 | Item | Rule |
 | --- | --- |
 | Development fund | `pallet-treasury` on the fund account; spends paid once a day; unspent funds are not burned |
-| Referendum tracks | Root (runtime changes and all protocol settings: 75 % approval at the end of a 7-day vote, 7 days before it takes effect), Treasurer (large spends), Small spender (up to 1,000 ICT), Emergency (runtime 11, installed on the testnet by referendum as a rehearsal without sudo, then on mainnet before day 90: authorizes a runtime upgrade only; 1,000 ICT decision deposit, 1 h prepare, up to 2 days deciding, 3 h confirm, 1 h before it takes effect; approval 100 % falling to 90 %, support 50 % falling to 20 %; about 5 hours with broad, fast support) |
+| Referendum tracks | Root (runtime changes and all protocol settings: 75 % approval at the end of a 7-day vote, 7 days before it takes effect), Treasurer (large spends), Small spender (up to 1,000 ICT), Parameters (runtime 12: a fixed list of calls — `set_fund_share`, `set_validator_share`, `set_endpoint_share` (with the `endpoints` pallet), `set_min_spacing`, `set_max_subnets`, `set_tier`, the staking calls `set_validator_count`, `increase_validator_count`, `scale_validator_count`, `set_staking_configs`, and `set_required_return`, `set_next_bonus_ppm` — each within its pallet's bounds; 50 ICT decision deposit, 1 day prepare, 7-day vote, 1 day confirm, 1 day before it takes effect; approval 100 % falling to 60 %, support 30 % falling to 3 %), Emergency (runtime 11, installed on the testnet by referendum as a rehearsal without sudo, then on mainnet before day 90: authorizes a runtime upgrade only; 1,000 ICT decision deposit, 1 h prepare, up to 2 days deciding, 3 h confirm, 1 h before it takes effect; approval 100 % falling to 90 %, support 50 % falling to 20 %; about 5 hours with broad, fast support) |
 | Runtime upgrades | Decided by hash: a referendum on `authorize_upgrade(blake2_256(wasm))` (Root or Emergency track) needs no preimage. Once enacted, anyone uploads the code with `system.apply_authorized_upgrade`; the chain takes it only if the hash matches, the spec name is unchanged and the spec version is higher, and charges no fee. Tool: `scripts/governance.py` (propose-upgrade, vote, status, apply-upgrade) |
 | Voting | Conviction voting; vote locking period 7 days; submission deposit 1 ICT; undecided proposals time out after 14 days |
 | Turnout | Counts only ICT that can vote; the launch vault, the fund, the subnet pot and stake and work accounts are left out |
@@ -559,7 +569,7 @@ A new miner should earn their first ICT within 15 minutes, without opening ports
 | Entry point | For | How it works |
 | --- | --- | --- |
 | Pool | Anyone, no hardware | A web page: connect a wallet and stake ICT in a pool run by a professional miner; payout is pro rata (pools in `work-verify`, Section 5). |
-| Incentium Miner app | Mac or Windows PC with a GPU or Apple Silicon | Install and press Start. The app detects the hardware and picks the tier (2B, 9B, 27B or 122B), downloads the pinned model and checks its hash, creates a wallet with a recovery phrase, registers the miner and shows earnings. |
+| Incentium Miner app | Mac or Windows PC with a GPU or Apple Silicon | Install and press Start. The app lists the open models the machine can run within a quarter of its memory and suggests the best, downloads the pinned file and checks its hash, creates a wallet with a recovery phrase, registers the miner and shows earnings. |
 | One-line install | GPU servers and cloud | `install.sh` or a Docker image (`incentium-miner start`); ready-made templates on GPU rental services. |
 
 ### 12.2 Technical requirements
@@ -580,7 +590,7 @@ A new miner should earn their first ICT within 15 minutes, without opening ports
 | 5 | Pool web page over the existing pallets | Day 90 of mainnet |
 | 6 | Onboarding test with outside users (a mainnet readiness criterion) | Before mainnet |
 
-During the 90-day launch period only the launch operator registers miners, so the app and the pool page must be ready when registration opens on day 90.
+Registration is open to anyone (decided 27 Nov 2026); in the 90-day launch period the launch operator's free registration service registers new miners without a fee.
 
 ## 13. Public access and stake-for-access
 
@@ -588,7 +598,7 @@ The public reaches the network's models through a gateway, not through individua
 
 ### 13.1 Request path
 
-A user or app calls the gateway's OpenAI-compatible API (for example `chat.incentium.org`). The protocol's draw picks a miner of the requested tier (Section 5, Assignment), limited to miners within the latency bound, and the gateway returns the answer. Validators spot-check a share of gateway traffic in the same way as their own tasks. Miners see the content of requests, so the terms state that sensitive data must not be sent; trusted execution (TEE) can remove this limit later.
+A user or app calls the gateway's OpenAI-compatible API (for example `chat.incentium.org`). The protocol's draw picks a miner of the requested model (Section 5, Assignment), limited to miners within the latency bound, and the gateway returns the answer. Validators spot-check a share of gateway traffic in the same way as their own tasks. Miners see the content of requests, so the terms state that sensitive data must not be sent; trusted execution (TEE) can remove this limit later.
 
 **Streaming, failover and batch (*proposed*).** Miners keep an outbound WebSocket open to the gateway, so answers stream token by token without inbound ports; if a miner drops mid-answer, the gateway continues on another miner. Checks run after delivery. Besides real-time chat the gateway offers a batch API: jobs that can wait up to 24 hours are split into pieces of one to two minutes and served by tier-0 PCs at a lower price. A paid tier (per million tokens) sits beside stake-for-access, the API is listed on OpenRouter, and a private tier routes confidential work only to approved operators or TEE machines.
 
@@ -612,7 +622,7 @@ Sign-in uses a signed message (no transaction, no fee): the gateway checks the s
 
 - **Gateway traffic** counts towards miner rewards like any other task, because the protocol, not the gateway, assigns it (Section 5, Assignment): a gateway operator cannot route traffic to its own miners, and payments are pooled per epoch (Section 8).
 - **Abuse protection:** per-user and per-IP limits, a bot check (for example Cloudflare Turnstile) in front of the free tier, and a queue with a clear message when capacity is full.
-- **Timing:** the gateway is built and tested against the devnet now. The public demo opens when Tier 1 (Qwen3.5-9B on GPU) is enabled, before day 90, because the CPU-only 2B model is too slow for a public showcase. Holder and Developer tiers open once ICT can be traded, since almost all ICT issued before day 90 sits in the launch vault.
+- **Timing:** the gateway is built and tested against the devnet now. The public demo opens when Qwen3.5-9B (on GPU) is open, before day 90, because the CPU-only 2B model is too slow for a public showcase. Holder and Developer tiers open once ICT can be traded, since almost all ICT issued before day 90 sits in the launch vault.
 - **Legal:** terms of use, AI disclosure and data retention (preferably none) are set before the public opening; how stake-for-access affects the token's assessment under MiCA is part of the pre-launch legal review.
 
 ## 14. EVM compatibility and bridge to Base
@@ -664,28 +674,133 @@ A seventh, open category covers anything else and uses the generic receipt forma
 
 ## 16. Implementation status and required changes
 
-On 25 November 2026 the testnet runs runtime 10 (subnet registration and issuance sharing), and a referendum is installing runtime 11 (Emergency track) on it without sudo. Mainnet runs the Phase 1 core and gets runtimes 10 and 11 before day 90, once the testnet rehearsal is complete. Most changes from the SN0 review are in the reference neuron, not the runtime. The table lists, per area, what the code does today, what has to change, where, and what kind of step it is.
+On 26 November 2026 the testnet runs runtime 12 (subnet registration and issuance sharing, open block production, the Parameters track and Alpha), installed by sudo from runtime 10, and a referendum installing runtime 11's Emergency track without sudo takes effect about 4 December. A full rehearsal of Alpha with a bought SN1 runs on it now. Mainnet runs the Phase 1 core (runtime 8 with the swap) and gets runtimes 10, 11 and 12 before day 90, aimed at 1 February 2027. Most changes from the SN0 review are in the reference neuron, not the runtime. The table lists, per area, what the code does today, what has to change, where, and what kind of step it is.
 
 | Area | In the code today | Change or action | Where | Kind of step |
 | --- | --- | --- | --- | --- |
 | Issuance | Done; mainnet since 18 Nov 2026 | None | `ict-emission` | – |
 | Launch period and vault | Done; 25% paid, 75% locked, release from day 150 to day 690 | None | `subnet-registry`, `ict-consensus` | – |
-| Governance | Done: treasury, bounties, multisig, referenda, conviction voting, launch-end hook; Emergency track and upgrades by hash (runtime 11); `scripts/governance.py` | Rehearse on the testnet without sudo; a parameter track; a governance web page | runtime `governance` | Referendum on testnet, runtime upgrade |
-| Subnets (Phase 2) | Runtime 10 on the testnet: automatic unlock, Dutch auction, issuance sharing, staking per subnet, subnet control and DAO, penalties, dead-subnet removal, cap ladder, spread settlement, `SubnetRegistryApi`; incentium.org/subnets | Mainnet upgrade before day 90; a miner bond per subnet | `subnet-registry`, `ict-consensus` | Runtime upgrade |
-| Tier table | Four tiers on chain; tier 0 (Qwen3.5-2B) open, tiers 1–3 closed | Tier 0 to Qwen3.5-4B with pinned file hash; embedding job type; validator tier declarations; three-validator rule for opening a tier | `subnet-registry` | Runtime upgrade, then governance call |
+| Governance | Done: treasury, bounties, multisig, referenda, conviction voting, launch-end hook; Emergency track and upgrades by hash (runtime 11); Parameters track (runtime 12); `scripts/governance.py`; incentium.org/governance with voting and deposits from one's own wallet | Finish the referendum rehearsal on the testnet; sudo in a 2-of-3 multisig until day 90; simulate turnout against the Root and Parameters thresholds | runtime `governance` | Referendum on testnet, runtime upgrade |
+| Block production | Mainnet: Aura and GRANDPA with four genesis keys on two servers; a third full node serves as bootnode and rpc2. Runtime 12: `pallet-block-producers` with staking, session, offences and bags list (Section 17); on the testnet since 26 Nov 2026; incentium.org/validators reads the set from the chain | Rehearsal with outside candidates on the testnet; bond, nominate, set keys and validate from the Validators page; benchmarked weights; mainnet with runtime 12; recruit at least 7 independent producers | `pallets/block-producers`, runtime | Runtime upgrade, recruitment |
+| Subnets (Phase 2) | Runtime 10 on the testnet (now inside runtime 12): automatic unlock with five criteria, Dutch auction, issuance sharing, staking per subnet, subnet control and DAO, penalties, dead-subnet removal, cap ladder, spread settlement, `SubnetRegistryApi`; incentium.org/subnets | Mainnet upgrade before day 90; a miner bond per subnet | `subnet-registry`, `ict-consensus` | Runtime upgrade |
+| Model list | Four fixed tiers on chain; tier 0 (Qwen3.5-2B) open, tiers 1–3 closed. The open model list is built (branch `feat/models`, not yet on any chain) | Replace the tiers with the open model list (Section 5, 27 Nov 2026): `Models` storage with hash, memory need, G, tolerance and status; `set_model` on the Parameters track; validator model declarations and the three-validator rule; miners declare and change their model; transition window; embedding job type | `work-verify`, `subnet-registry`, `neuron/` | Runtime upgrade, software release, governance call |
 | Task source | Synthetic prompts (`SN0 task <epoch>:<uid>:<i>: <nonce>`), 8 per miner per epoch, at most 32 tokens | Public-goods queue and hidden control tasks; later paid jobs from the gateway | `neuron/validator.py` | Software release |
-| Task fetching | Miner polls validators every 5 s and gets a fixed task count | Protocol assignment by capacity with a drand-seeded draw; WebSocket streaming for real-time tiers | `neuron/miner.py`, `tasks.py` | Software release |
-| Work units | W = T × Q × A × G; T = output tokens capped at the task's limit | T by token type; G from measured cost per token, quarterly recalibration | `neuron/scoring.py`, tier table | Software release, governance |
+| Task fetching | Miner polls validators every 5 s and gets a fixed task count | Protocol assignment by capacity with a drand-seeded draw; WebSocket streaming for real-time models | `neuron/miner.py`, `tasks.py` | Software release |
+| Work units | W = T × Q × A × G; T = output tokens capped at the task's limit | T by token type; G per model from quality and measured cost per token, quarterly recalibration | `neuron/scoring.py`, model list | Software release, governance |
 | Spot checks | Regenerates the answer; default share 25% (devnet value); local random draw | Prefill scoring; 1–5% on mainnet; drand-seeded draw | `neuron/validator.py`, `scoring.py` | Software release |
 | Slashing and pools | Done: quorum reports, 10% slash, three-strike ban, pool bonds and pro-rata payouts | None | `work-verify` | – |
 | Weights | Hash commit-reveal per epoch | drand time-lock (Section 6) | `weights` | Runtime upgrade |
 | Consensus | Yuma-lite computed on chain for SN0 | Proof-based Yuma when subnets outgrow on-chain computation (Section 6) | `ict-consensus` | Runtime upgrade |
-| ICT⇄USDC swap | Pallet `ict-swap` (index 15) on testnet since 20 Nov 2026; `IncentiumSwap` at 0x24836E90fEA706DA855D0f3cD7772D7282fD962D on Base Sepolia; keeper and trading page on testnet; 19 pallet, 16 contract and 4 keeper end-to-end tests pass | Full testnet run including failure paths; benchmarked weights; replace `ValidateUnsigned` before April 2027; external audit; mainnet upgrade and Base mainnet contract | `pallets/ict-swap`, `swap/` | Audit, runtime upgrade, contract deployment |
+| ICT⇄USDC swap | Version 1 on mainnet since 24 Nov 2026 (runtime 8; contract 0x118B45764555B57c0886D53978de4aa0D0D32e55 on Base, with a 0.1 % fee and a pause guardian held by the launch operator, free reservations). Version 2 (Section 18) on branch `feat/swap-v2`, 26 Nov 2026: no fee, no pause, no arbiter, deposits half returned and half burned, deadlines extended by downtime; 25 pallet, 21 contract and 6 keeper end-to-end tests pass; still to be merged into the mainnet line of runtime 12 (`feat/npos`) | Testnet runtime with version 2 and a Base Sepolia contract, full run including failure paths; benchmarked weights; replace `ValidateUnsigned` before April 2027; audit together with Alpha; Base mainnet contract, then pause version 1; trading page reading both chains directly | `pallets/ict-swap`, `swap/` | Audit, runtime upgrade, contract deployment |
 | Explorer | Live at explorer.incentium.org; swap events classified in code but not yet deployed | Deploy swap events; from Phase 2 show allocation inputs per subnet and epoch | `explorer/` | Software release |
-| Alpha and Phase 3 economics | Alpha rules decided 25–26 Nov 2026 and simulated (`sim/DECIDED.md`); first module on `feat/alpha-pools` | Rebuild `amm` to the 26 Nov rules (real reserves, opening after 10 days, hold-back, price limits), build `dividends`, connect to the registry and consensus, then `utility-metrics`, `payments`; add the revenue cap and the pooled SN0 payment pot; simulate the Phase 3 setup as a whole | New pallets | Build, simulation, audit, referendum |
+| Alpha and Phase 3 economics | Alpha rules decided 25–26 Nov 2026 and simulated (`sim/DECIDED.md`); `subnet-pools` built to them (real reserves, opening after 10 days, hold-back, price limits, dividends and take), connected to the registry and consensus with the bootstrap rule; 23 pallet tests; in runtime 12 on the testnet, where SN1 was bought on 26 Nov 2026 and its pool opens 10 days later; incentium.org/pools stakes from one's own wallet | Finish the rehearsal (opening, staking, a crash test, dividends, take); audit; then `utility-metrics`, `payments`; add the revenue cap and the pooled SN0 payment pot; simulate the Phase 3 setup as a whole | `pallets/subnet-pools`, new pallets | Rehearsal, audit, runtime upgrade |
 | Gateway and access | Not built | Gateway with streaming, failover, batch and payment receipts; `access` module (Section 13) | New service, new pallet | Build, legal review |
-| Miner onboarding | Pull-based miner; node for Mac and Windows; `install-miner.sh` picks the tier on Linux; the model takes at most a quarter of memory | Test the Linux installer on an NVIDIA machine; pool web page, Docker image (Section 12) | `neuron/`, `scripts/` | Software release |
+| Miner onboarding | Pull-based miner; node for Mac and Windows; `install-miner.sh` picks the model on Linux; the model takes at most a quarter of memory | Model picker in the app listing every open model the machine can run; test the Linux installer on an NVIDIA machine; pool web page, Docker image (Section 12) | `neuron/`, `scripts/` | Software release |
 | EVM and bridge | Not in the runtime | Frontier and Hyperlane route (Section 14), or rely on the atomic swap until a bridge is audited | Runtime, contracts | Decision, then build and audit |
 | Legal | No legal entity | Review of the contracting party for paid users, GDPR for the gateway, MiCA for trading and marketing, EU AI Act Article 50 | – | External advice |
 
 None of the proposed changes touches protected parameters (maximum supply and halving, for ICT and every Alpha token). The 50% issuance-funded buyback floor was dropped on 25 Nov 2026, before any Alpha module was built.
+
+## 17. Open block production (runtime 12)
+
+*Decided 26 Nov 2026.* Anyone can stand as a block producer or back one with ICT, and the chain elects the set every day. Aura stays the block engine and GRANDPA gives finality; the election is nominated Proof of Stake. Block producers and subnet validators are separate roles.
+
+| Item | Value |
+| --- | --- |
+| Session | 1,800 blocks (6 h) |
+| Era | 4 sessions = 7,200 blocks (1 day) |
+| Elected seats | 20 while the genesis keys keep their reserve seats, then 24; the Parameters or Root track may change it (at most 100) |
+| Candidate minimum bond | 100 ICT |
+| Nominator minimum bond | 10 ICT, up to 16 candidates each |
+| Election | On chain, sequential Phragmén, up to 1,000 voters ordered by stake (bags list) |
+| Unbonding | 7 eras |
+| Slash deferral | 6 eras; a Root or Emergency referendum can cancel a deferred slash |
+| Payout history | 84 eras |
+
+**Pallets.** `pallet_authorship` (era points), `pallet_staking` (bonding, nominating, exposures, rewards, slashing), `pallet_session` with `historical` (the producer set and session keys; Aura and GRANDPA keys rotate through it), `pallet_offences` (GRANDPA equivocation reports), `pallet_bags_list`, and `pallet-block-producers` (this repository: the genesis keys' reserve, the offline rule and the reward pot).
+
+**Rewards.** `ict-emission` sends `ValidatorShare` (2 % of issuance) to the reward pot instead of the fund, and transaction fees, burned before, go to the same pot. At the end of each era the pot's balance is burned and reported as the era's payout; `payout_stakers` mints it again to producers and nominators by era points, after each producer's commission. Supply is unchanged, except that rewards nobody claims within 84 eras stay burned.
+
+**Slashing and offline.** A GRANDPA equivocation can be reported by anyone with a membership proof; the slash is at least 10 % of the offender's and its nominators' exposure, deferred 6 eras, then burned, and the offender is disabled for the rest of the era. A producer elected for an era that writes no block in it gets no reward and is removed as a candidate at the start of the next era; it can stand again with `validate`. Going offline is not slashed.
+
+**The genesis keys' reserve.** The four genesis authorities are stored in `GenesisValidators`. While `ReserveActive`, the session manager adds them to every elected set. At each new era the pallet counts elected producers that are not genesis keys; when that count has been at least 7 in each of 30 consecutive eras, `ReserveActive` turns off for good, the seat count rises by 4, and the genesis keys leave at the next era. They may still stand as ordinary candidates. Root may end the reserve earlier, never restart it.
+
+**Migration of a live chain.** Session storage is seeded from the current Aura and GRANDPA authorities, paired by index; staking starts empty with the minimum bonds and 20 seats. Until candidates exist the election returns nothing and the genesis keys keep producing. The genesis keys need no funds and have no exposure, so they are never slashed. On the testnet the switch ran on 26 Nov 2026 without a stop in block production or finality.
+
+**Open.** `session.set_keys` needs an ownership proof signed by the new keys, so the Validators page and installer must create the keys and proof on the node and submit them with `bond` and `validate`; benchmarked weights; a testnet rehearsal with outside candidates.
+
+## 18. ICT⇄USDC atomic swap, version 2
+
+*Decided 26 Nov 2026; replaces the first mainnet deployment.* An order on one chain is filled against a hash-locked payment on the other: Incentium's `ict-swap` pallet holds the ICT side and the `IncentiumSwap` contract on Base the USDC side. No bridge and no third party holds funds. Version 2 removes every privileged address: after deployment no one has rights over the contract or the pallet that any other address does not have.
+
+| Item | Version 1 (mainnet since 24 Nov 2026) | Version 2 |
+| --- | --- | --- |
+| Fee | 0.1 % of the USDC side, to a fixed address | None |
+| Pause | A pause guardian held by the launch operator | None |
+| Reservations | Free; anyone could reserve fills and let them expire, blocking orders | Deposit of 2 % of the fill, at least 2 ICT or 0.5 USDC; one open reservation per recipient per order |
+| Deposit on a completed trade | – | Returned in full |
+| Deposit on an expired reservation | – | Half returned to its payer, half burned; no arbiter |
+| Incentium halts | Reservation deadlines pass during the halt | Deadlines are extended by the chain's downtime |
+| Order size | 100 ICT until day 90, 1,000 ICT until day 120, 5,000 ICT after, by block height | Unchanged |
+
+**Why half is burned.** The two chains cannot see each other, so an expiry cannot tell whether the taker never locked (blocking an order) or the maker never confirmed. Burning half makes blocking cost 1 % of the fill, and nobody, maker included, gains from a failed trade, so there is no reason to let one fail on purpose. An honest taker whose maker never confirmed also loses 1 %; the taker's own funds on the other chain are refunded as before. Every case can be classified afterwards from the two chains' public data.
+
+**Base contract.** Constructor `(usdc, genesisTime)` only. A burned half stays in the contract for good (`burnedDeposits`); no call can move it, and it is not sent to a dead address, so a USDC blacklist of that address cannot block an expiry. A deposit refund that USDC refuses, for example to a blacklisted address, is recorded in `owed` and paid later by `claimOwed(address)`, which anyone may call; it never blocks a claim or an expiry. Removed from version 1: `withdrawFees`, `setPaused`, `returnDeposit`, `payDepositToMaker`.
+
+**Incentium pallet.** On `expire_reservation` (unsigned, callable by anyone after the deadline) half the held deposit is released and half burned with `burn_held`, reducing total issuance; event `DepositHalfBurned`. Removed: `DepositArbiter`, `set_deposit_arbiter`, `return_deposit`, `pay_deposit_to_maker`, `DepositDisputeWindow`.
+
+**Rollout.** A testnet runtime with the version 2 pallet and a contract on Base Sepolia; a full run including a maker who never confirms, a taker who never locks, and a node halt during an open reservation; an audit together with Alpha; then the Base mainnet contract, the pallet with mainnet runtime 12, and a last use of version 1's pause guardian to stop new orders there (claims and refunds keep working). Governance then confirms the contract (`attest_swap`), unlock criterion 4; an external audit is advised before order caps rise, but is not a condition for it.
+
+## 19. Network operators (*proposed* 27 Nov 2026)
+
+Incentium has two layers of participants: miners (Section 5) and network operators. A network operator runs a full node and takes one or more of four roles. The roles stay separate on chain because their stakes, rewards and penalties differ; one installer sets up a server for any combination.
+
+| Role | On chain | Stake | Reward | Hardware, on top of the node |
+| --- | --- | --- | --- | --- |
+| Block producer | `staking.validate` with session keys (Section 17) | Bond ≥ 100 ICT | 2 % of issuance and all fees, by era points | – |
+| SN0 validator | Registered in SN0 with a validator permit; declares the models it checks | ≥ 1,000 ICT from day 90 | Validators' share of SN0 issuance | The declared models (2B: ~2 GB of memory; 9B: an 8 GB graphics card) |
+| Public RPC | Entry in `Endpoints` (kind `Rpc`) | Deposit 100 ICT (*proposed*) | Up to 5 % of issuance, shared by availability score (weight 1) | Open port 443 with TLS; 2 cores and 4 GB of memory more for traffic |
+| Archive | Entry in `Endpoints` (kind `Archive`) | Deposit 100 ICT (*proposed*) | Same share, weight 2 | Archive pruning; disk grows with the chain (about 200 GB the first year, *estimate*) |
+
+Node baseline: Ubuntu or Debian, 4 cores, 8 GB of memory, 200 GB SSD, a public IP with port 30333 open.
+
+### 19.1 Installer
+
+`install-operator.sh <mainnet|testnet> [--producer <stash>] [--sn0-validator <hotkey>] [--rpc <domain>] [--archive] [--name <name>]` replaces `install-validator.sh`:
+
+1. Builds the node from source at a commit pinned in the script (no binaries), checking the result against the release hash approved on chain once the software register exists (whitepaper, Section 10).
+2. Writes one systemd service for the node, with `--validator` for a producer, `--state-pruning archive --blocks-pruning archive` for an archive node, and public RPC flags (`--rpc-external --rpc-methods safe --rpc-cors all`, behind Caddy with an automatic TLS certificate) for an RPC endpoint.
+3. Waits for sync, then per role: creates session keys with an ownership proof (producer); installs the validator software and the models the operator picks, within its memory (SN0 validator); prints the calls the operator signs in its own wallet: `bond`, `session.set_keys`, `validate`, the SN0 registration, `endpoints.register`. No stash or coldkey ever touches the server.
+4. Installs the watchdog (`node_watchdog.py`) with an optional Healthchecks URL.
+
+### 19.2 Endpoint register
+
+A new pallet, `endpoints`, holds `Endpoints: map EndpointId → { owner, kind: Rpc | Archive | Bootnode, url, region, deposit, registered_at, last_seen_ok }`.
+
+- `register(kind, url, region)`: anyone, with the deposit (100 ICT, *proposed*) held; at most 4 entries per account.
+- `update(id, url, region)` and `deregister(id)` by the owner; the deposit is released on deregistration.
+- `report(day, scores)`: SN0 validators and block producers probe registered endpoints during the day and, the next day, report each endpoint's share of passed probes (0–100), once per reporter per day. The reference validator probes every RPC and archive entry every 30 minutes: a probe passes when the endpoint returns the same hash for a recent finalized block as the validator's own node, and, for an archive node, `System::Number` at a block about 100,000 blocks back (a pruned node no longer has that state). Bootnodes are not probed. An entry that scores below 50 for 7 days in a row is marked inactive and drops out of what clients use, with no slashing.
+- Clients (web pages, the miner app, wallets) ship with a few seed endpoints, read the register through them, measure latency, and use the fastest healthy endpoints, falling back to others on failure. The light client (smoldot) can later replace the seeds.
+
+**Rewards (decided 27 Nov 2026).** `ict-emission` sends `EndpointShare` (5 % of issuance, from the fund's 10 %) to the endpoint pot each block. Once a day the pallet pays the pot to active entries:
+
+- A day's score for an entry is the stake-weighted median of the reports, and counts only when reporters holding more than half of all reporter stake (block producers and SN0 validators) reported on it.
+- An entry's daily score is its share of passed probes (0–1); entries below 0.9 get nothing that day. Weight: `Rpc` 1, `Archive` 2 (an archive node also serves RPC).
+- Payout per entry = pot × weight × score ÷ Σ(weight × score), capped per owner account at `MaxPerOperator` (*proposed*: 10 % of the pot). One owner may hold at most 4 entries, and a URL can be registered only once. The chain cannot see IP addresses; probes may report entries that resolve to the same server, and the reporting rules for that are open.
+- Whatever is not paid out (no entries, low scores, caps) goes back to the fund, so 5 % is a ceiling.
+- `set_endpoint_share`, the deposit, the caps and the 0.9 threshold are on the Parameters track.
+
+Until the pallet and the probes run on mainnet, `EndpointShare` is 0 and the fund keeps its 8 %.
+
+### 19.3 Work items
+
+| # | Item | Where | Depends on | Status (27 Nov 2026) |
+| --- | --- | --- | --- | --- |
+| 1 | `install-operator.sh` with the four roles; testnet first | `scripts/` | – | Done; tested with a testnet archive node beside a mainnet node |
+| 2 | Signing on the Validators page: `bond`, `nominate`, `set_keys` with proof, `validate`, `chill`, `unbond` | `site/validators/` | Runtime 12 | Done |
+| 3 | `endpoints` pallet with tests and benchmarks | `pallets/endpoints`, runtime | – | Done; benchmarks open |
+| 4 | Clients read the register: shared RPC picker in the web pages, the miner app and the explorer | `site/`, `neuron/`, `explorer/` | 3 | Done (web pages, miner) |
+| 5 | Open model list, validator model declarations and the three-validator rule | `subnet-registry`, `neuron/` | – | Done in code; testnet rehearsal open |
+| 6 | Endpoint probes in the validator software; `report` | `neuron/` | 3 | Done in code; testnet rehearsal open. Block producers report with their stash account, which never sits on a server, so their probes need a separate reporter key (open) |
+| 7 | `EndpointShare` in `ict-emission` and the daily payout in `endpoints`; switched on by a Parameters-track vote after the testnet rehearsal | `ict-emission`, `pallets/endpoints` | 3, 6 | Done in code; switched on by vote |
+| 8 | Explorer that can index from any registered archive node | `explorer/` | 3, 4 | Open |
