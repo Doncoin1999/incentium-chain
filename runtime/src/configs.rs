@@ -335,6 +335,25 @@ impl pallet_ict_swap::Config for Runtime {
     type ReservationDepositPpm = SwapReservationDepositPpm;
     type MinReservationDeposit = SwapMinReservationDeposit;
     type MaxBlockGap = SwapMaxBlockGap;
+    type RetireKeys = SwapRetireKeys;
+}
+
+/// Accounts that may close the swap for good with `swap.retire` (decided 29 Nov 2026), each
+/// on its own. Testnet: the testnet operator. Mainnet: the launch operator and the curator
+/// multisig. Only a runtime upgrade changes the list.
+pub struct SwapRetireKeys;
+impl frame_support::traits::Get<alloc::vec::Vec<AccountId>> for SwapRetireKeys {
+    fn get() -> alloc::vec::Vec<AccountId> {
+        let keys: [[u8; 32]; 1] = [
+            // 5FXH5ZVTSPdvGfKrrnCx5Kh7qBTKJwY8FsrTMua8zA1qKv9e (testnet operator)
+            [
+                0x98, 0xf8, 0xea, 0xc2, 0xe6, 0xf4, 0x8e, 0x86, 0x49, 0x8c, 0xb2, 0xee, 0xc3, 0x91,
+                0x0b, 0xbe, 0xb6, 0xf9, 0x23, 0x75, 0x54, 0xde, 0x59, 0x3b, 0x6f, 0xfc, 0xa0, 0xce,
+                0x16, 0xd0, 0x39, 0x78,
+            ],
+        ];
+        keys.into_iter().map(AccountId::from).collect()
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

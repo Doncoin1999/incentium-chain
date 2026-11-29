@@ -114,6 +114,11 @@ pub mod pallet {
         /// Gaps between blocks longer than this many seconds count as downtime (120 s).
         #[pallet::constant]
         type MaxBlockGap: Get<u64>;
+        /// Accounts that may close the swap for good with `retire` (decided 29 Nov 2026: the
+        /// launch operator and the curator multisig on mainnet). Any one of them can do it,
+        /// without anyone's approval; Root (governance) can as well. Only a runtime upgrade
+        /// changes the list.
+        type RetireKeys: Get<alloc::vec::Vec<Self::AccountId>>;
     }
 
     #[derive(Encode, Decode, MaxEncodedLen, TypeInfo, Clone, Copy, PartialEq, Eq, Debug)]
@@ -234,9 +239,18 @@ pub mod pallet {
     #[pallet::storage]
     pub type LastBlockTime<T> = StorageValue<_, u64, ValueQuery>;
 
+    /// Set once by `retire`: no new sell orders, reservations or locks, ever. Everything already
+    /// open can still be claimed, cancelled, expired or refunded.
+    #[pallet::storage]
+    pub type Retired<T> = StorageValue<_, bool, ValueQuery>;
+
     #[pallet::event]
     #[pallet::generate_deposit(pub(super) fn deposit_event)]
     pub enum Event<T: Config> {
+        /// The swap was closed for good. `by` is the retire key that did it, `None` for Root.
+        SwapRetired {
+            by: Option<T::AccountId>,
+        },
         SellPlaced {
             order: H256,
             maker: T::AccountId,
@@ -326,6 +340,10 @@ pub mod pallet {
         UnknownItem,
         /// The recipient already has an open reservation on this order.
         RecipientHasOpenReservation,
+        /// The swap has been retired: no new orders, reservations or locks.
+        SwapRetired,
+        /// Only a retire key or Root may retire the swap.
+        NotRetireKey,
     }
 
     // ------------------------------------------------------------------ hooks
@@ -359,6 +377,7 @@ pub mod pallet {
             expiry: u64,
             hashes: alloc::boxed::Box<[H256; MAX_FILLS]>,
         ) -> DispatchResult {
+            ensure!(!Retired::<T>::get(), Error::<T>::SwapRetired);
             let maker = ensure_signed(origin)?;
             let now = Self::now();
             ensure!(
@@ -438,6 +457,7 @@ pub mod pallet {
             qty: u128,
             recipient: T::AccountId,
         ) -> DispatchResult {
+            ensure!(!Retired::<T>::get(), Error::<T>::SwapRetired);
             let depositor = ensure_signed(origin)?;
             let now = Self::now();
             let mut o = SellOrders::<T>::get(order).ok_or(Error::<T>::UnknownItem)?;
@@ -610,6 +630,7 @@ pub mod pallet {
             qty: u128,
             expiry: u64,
         ) -> DispatchResult {
+            ensure!(!Retired::<T>::get(), Error::<T>::SwapRetired);
             let taker = ensure_signed(origin)?;
             let now = Self::now();
             ensure!(
@@ -674,6 +695,28 @@ pub mod pallet {
         }
 
         /// After the deadline the ICT is released back to the seller.
+        /// Close the swap for good (a retire key or Root). Only stops new sell orders,
+        /// reservations and locks; it cannot be undone and moves nobody's funds.
+        #[pallet::call_index(12)]
+        #[pallet::weight(T::DbWeight::get().reads_writes(1, 1))]
+        pub fn retire(origin: OriginFor<T>) -> DispatchResult {
+            let by = match origin.into() {
+                Ok(frame_system::RawOrigin::Root) => None,
+                Ok(frame_system::RawOrigin::Signed(who)) => {
+                    ensure!(
+                        T::RetireKeys::get().contains(&who),
+                        Error::<T>::NotRetireKey
+                    );
+                    Some(who)
+                }
+                _ => return Err(DispatchError::BadOrigin),
+            };
+            ensure!(!Retired::<T>::get(), Error::<T>::SwapRetired);
+            Retired::<T>::put(true);
+            Self::deposit_event(Event::SwapRetired { by });
+            Ok(())
+        }
+
         #[pallet::call_index(8)]
         #[pallet::weight(T::WeightInfo::expire())]
         pub fn refund_lock(origin: OriginFor<T>, lock: H256) -> DispatchResult {

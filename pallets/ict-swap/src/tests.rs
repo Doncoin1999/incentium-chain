@@ -1,7 +1,7 @@
 #![allow(deprecated)] // ValidateUnsigned, see lib.rs
 use crate::{
-    mock::*, DepositState, Downtime, Error, HoldReason, LastBlockTime, Locks,
-    Reservations, SellOrders, State, Terms, MAX_FILLS,
+    mock::*, DepositState, Downtime, Error, HoldReason, LastBlockTime, Locks, Reservations,
+    Retired, SellOrders, State, Terms, MAX_FILLS,
 };
 use polkadot_sdk::frame_support::pallet_prelude::ValidateUnsigned;
 use polkadot_sdk::frame_support::{
@@ -719,5 +719,93 @@ fn h2_half_burned_also_when_the_order_has_ended() {
         assert_eq!(Balances::total_balance(&BUYER), 10_000 * ICT - ICT);
         assert_eq!(Balances::total_balance(&SELLER), 10_000 * ICT); // all 100 ICT back to the maker
         assert_eq!(held(SELLER), 0);
+    });
+}
+
+#[test]
+fn a_retire_key_closes_the_swap_for_good_and_moves_no_funds() {
+    new_test_ext().execute_with(|| {
+        // Open business before the swap is retired.
+        let order = place(100 * ICT);
+        assert_ok!(Swap::reserve(
+            RuntimeOrigin::signed(KEEPER),
+            order,
+            3,
+            60 * ICT,
+            BUYER
+        ));
+        let lock = lock_for(12 * 3600);
+
+        // Only a retire key (77 or 78 in the mock) or Root may retire it.
+        assert_noop!(
+            Swap::retire(RuntimeOrigin::signed(SELLER)),
+            Error::<Test>::NotRetireKey
+        );
+        assert_noop!(
+            Swap::retire(RuntimeOrigin::none()),
+            polkadot_sdk::sp_runtime::DispatchError::BadOrigin
+        );
+        let seller_total = Balances::total_balance(&SELLER);
+        assert_ok!(Swap::retire(RuntimeOrigin::signed(78)));
+        assert!(Retired::<Test>::get());
+        // Retiring moved nobody's funds.
+        assert_eq!(Balances::total_balance(&SELLER), seller_total);
+        // Once only; it cannot be undone.
+        assert_noop!(
+            Swap::retire(RuntimeOrigin::root()),
+            Error::<Test>::SwapRetired
+        );
+
+        // Nothing new: no sell order, reservation or lock.
+        assert_noop!(
+            Swap::place_sell(
+                RuntimeOrigin::signed(SELLER),
+                2,
+                10 * ICT,
+                PRICE,
+                BASE_RECIPIENT,
+                T0 + DAY,
+                hashes()
+            ),
+            Error::<Test>::SwapRetired
+        );
+        assert_noop!(
+            Swap::reserve(RuntimeOrigin::signed(KEEPER), order, 4, 10 * ICT, BUYER),
+            Error::<Test>::SwapRetired
+        );
+        assert_noop!(
+            Swap::lock(
+                RuntimeOrigin::signed(SELLER),
+                H256([0xcd; 32]),
+                1,
+                Swap::hash_of(&secret(1)),
+                BUYER,
+                10 * ICT,
+                T0 + 3600
+            ),
+            Error::<Test>::SwapRetired
+        );
+
+        // What was open still settles: the reservation is claimed, the lock refunded after
+        // expiry, the rest of the order cancelled.
+        assert_ok!(Swap::claim_reservation(
+            RuntimeOrigin::none(),
+            order,
+            3,
+            secret(3)
+        ));
+        assert_eq!(Balances::total_balance(&BUYER), 10_060 * ICT);
+        advance(12 * 3600);
+        assert_ok!(Swap::refund_lock(RuntimeOrigin::none(), lock));
+        assert_ok!(Swap::cancel_sell(RuntimeOrigin::signed(SELLER), order));
+        assert_eq!(held(SELLER), 0);
+    });
+}
+
+#[test]
+fn root_can_retire_the_swap_too() {
+    new_test_ext().execute_with(|| {
+        assert_ok!(Swap::retire(RuntimeOrigin::root()));
+        assert!(Retired::<Test>::get());
     });
 }

@@ -1023,3 +1023,14 @@ fn parameters_track_may_set_models_but_not_attest_the_swap() {
     });
     assert!(!crate::governance::ParameterCalls::contains(&attest));
 }
+
+#[test]
+fn the_swap_retire_keys_are_the_published_accounts() {
+    use frame_support::traits::Get;
+    use sp_core::crypto::Ss58Codec;
+    let keys: Vec<String> = configs::SwapRetireKeys::get()
+        .iter()
+        .map(|k| k.to_ss58check())
+        .collect();
+    assert_eq!(keys, vec!["5FXH5ZVTSPdvGfKrrnCx5Kh7qBTKJwY8FsrTMua8zA1qKv9e".to_string()]);
+}
