@@ -564,7 +564,7 @@
 </ul>
 <p><strong>Calls:</strong> none for users. Governance can change the fund share and the fund account; <code>set_fund_share</code> and <code>set_validator_share</code> are also open to the Parameters track.</p>
 <h2 id="4-module-subnet-registry">4. Module <code>subnet-registry</code><a class="anchor" href="#4-module-subnet-registry" aria-label="Link to this section">#</a></h2>
-<p>Sells subnet slots by Dutch auction once registration has unlocked, registers miner and validator keys, and closes subnets. Rules decided 25 Nov 2026 (subnet registration specification); runtime 10, on the testnet since 25 Nov 2026 and planned on mainnet with runtime 16 (before 1 January 2027, or by referendum after).</p>
+<p>Sells subnet slots by Dutch auction once registration has unlocked, registers miner and validator keys, and closes subnets. Rules decided 25 Nov 2026 (subnet registration specification); runtime 10, on the testnet since 25 Nov 2026 and planned on mainnet with runtime 17 (before 1 January 2027, or by referendum after).</p>
 <p><strong>State</strong></p>
 <div class="tbl"><table>
 <thead>
@@ -613,7 +613,7 @@
 <tr>
 <td><code>SwapAttested</code></td>
 <td>contract, report hash</td>
-<td>Governance's confirmation of the official Base swap contract: no owner, no pause key. The hash may point to a review report, or be zero</td>
+<td>Governance's confirmation of the official Base swap contract: no owner, no pause key. The hash may point to a review report, or be zero. Informational from runtime 17</td>
 </tr>
 <tr>
 <td><code>Neurons</code></td>
@@ -627,9 +627,9 @@
 <li>Day 180 after genesis (block 1,296,000; mainnet: 17 May 2027).</li>
 <li>At least 300 active SN0 miners as a 30-day average. An active miner is one paid in an epoch: not penalised by a failed spot check and not banned.</li>
 <li>Sudo removed and at least 3 approved referenda.</li>
-<li><code>attest_swap</code> passed by referendum: governance names the official Base swap contract and confirms it has no owner and no pause guardian, so nobody can change or stop it (decided 28 Nov 2026: an external audit is not a condition; the hash may point to a review or be zero).</li>
 <li>The Alpha module is installed (<code>alpha_installed</code>, true from the runtime that contains <code>subnet-pools</code>), so every subnet sold gets its Alpha and pool (Section 7).</li>
 </ol>
+<p>Until runtime 17 <code>attest_swap</code> was a fifth criterion; it was dropped on 29 Nov 2026 because the swap is only a market until ICT is listed. <code>SwapAttested</code> and <code>attest_swap</code> remain and are still shown in <code>unlock_status</code>, but no longer gate the unlock.</p>
 <p><strong>Auction price.</strong> The slot on sale is priced start × 0.75^(blocks since start / 7,200), smoothly per block, never below its floor. SN1 starts at 50,000 ICT; every later slot at 4 × the previous sale price. Floors by sale number: 1st 1,000 ICT, 2nd–4th 500, 5th–8th 300, 9th and later 200. The first buyer at the current price wins.</p>
 <p><strong>Payment.</strong> Not refunded, not even on deregistration: 50 % burned, and 50 % held in the subnet's pool account as <code>reserved_ict</code> until the pool opens, when the part the pool can match becomes its ICT reserve and the rest goes to the treasury (Section 7).</p>
 <p><strong>Pace.</strong> One slot at a time. After a sale the next auction starts <code>MinSpacing</code> later, and only while fewer than <code>MaxSubnets</code> exist. A full cap does not push anyone out: the auction waits until a slot frees up or the cap rises, and a waiting auction then starts at once.</p>
@@ -673,7 +673,7 @@
 <tr>
 <td><code>attest_swap(contract, audit_hash)</code></td>
 <td>Governance, once</td>
-<td>Unlock criterion 4</td>
+<td>Records the official Base swap contract (no longer an unlock criterion from runtime 17)</td>
 </tr>
 <tr>
 <td><code>set_min_spacing(blocks)</code>, <code>set_max_subnets(max)</code></td>
@@ -1481,7 +1481,7 @@
 </tr>
 <tr>
 <td>Referendum tracks</td>
-<td>Root (runtime changes and all protocol settings: 75 % approval at the end of a 7-day vote, 7 days before it takes effect), Treasurer (large spends), Small spender (up to 1,000 ICT), Parameters (runtime 12: a fixed list of calls — <code>set_fund_share</code>, <code>set_validator_share</code>, <code>set_endpoint_share</code> (with the <code>endpoints</code> pallet), <code>set_min_spacing</code>, <code>set_max_subnets</code>, <code>set_tier</code>, the staking calls <code>set_validator_count</code>, <code>increase_validator_count</code>, <code>scale_validator_count</code>, <code>set_staking_configs</code>, and <code>set_required_return</code>, <code>set_next_bonus_ppm</code> — each within its pallet's bounds; 50 ICT decision deposit, 1 day prepare, 7-day vote, 1 day confirm, 1 day before it takes effect; approval 100 % falling to 60 %, support 30 % falling to 3 %), Emergency (runtime 11, installed on the testnet by referendum as a rehearsal without sudo, then on mainnet with runtime 16: authorizes a runtime upgrade only; 1,000 ICT decision deposit, 1 h prepare, up to 2 days deciding, 3 h confirm, 1 h before it takes effect; approval 100 % falling to 90 %, support 50 % falling to 20 %; about 5 hours with broad, fast support), Protected (runtime 16: protected parameters only, today <code>set_sn0_floor</code>; 100 ICT decision deposit, 1 day prepare, 7-day vote, 1 day confirm, at least 30 days before it takes effect; approval 100 % falling to 75 %, support 50 % falling to 5 %)</td>
+<td>Root (runtime changes and all protocol settings: 75 % approval at the end of a 7-day vote, 7 days before it takes effect), Treasurer (large spends), Small spender (up to 1,000 ICT), Parameters (runtime 12: a fixed list of calls — <code>set_fund_share</code>, <code>set_validator_share</code>, <code>set_endpoint_share</code> (with the <code>endpoints</code> pallet), <code>set_min_spacing</code>, <code>set_max_subnets</code>, <code>set_tier</code>, the staking calls <code>set_validator_count</code>, <code>increase_validator_count</code>, <code>scale_validator_count</code>, <code>set_staking_configs</code>, and <code>set_required_return</code>, <code>set_next_bonus_ppm</code> — each within its pallet's bounds; 50 ICT decision deposit, 1 day prepare, 7-day vote, 1 day confirm, 1 day before it takes effect; approval 100 % falling to 60 %, support 30 % falling to 3 %), Emergency (runtime 11, installed on the testnet by referendum as a rehearsal without sudo, then on mainnet with runtime 17: authorizes a runtime upgrade only; 1,000 ICT decision deposit, 1 h prepare, up to 2 days deciding, 3 h confirm, 1 h before it takes effect; approval 100 % falling to 90 %, support 50 % falling to 20 %; about 5 hours with broad, fast support), Protected (runtime 16: protected parameters only, today <code>set_sn0_floor</code>; 100 ICT decision deposit, 1 day prepare, 7-day vote, 1 day confirm, at least 30 days before it takes effect; approval 100 % falling to 75 %, support 50 % falling to 5 %)</td>
 </tr>
 <tr>
 <td>Runtime upgrades</td>
@@ -1738,7 +1738,7 @@
 </table></div>
 <p>A seventh, open category covers anything else and uses the generic receipt format of Section 8. A subnet declares its category in <code>set_subnet_identity</code>; the category selects the metering unit its gateway receipts must use. Order: category 2 runs today as SN0; category 1 comes next because it reuses SN0 hardware; categories 3–6 open to outside teams with Phase 2.</p>
 <h2 id="16-implementation-status-and-required-changes">16. Implementation status and required changes<a class="anchor" href="#16-implementation-status-and-required-changes" aria-label="Link to this section">#</a></h2>
-<p>On 26 November 2026 the testnet runs runtime 12 (subnet registration and issuance sharing, open block production, the Parameters track and Alpha), installed by sudo from runtime 10, and a referendum installing runtime 11's Emergency track without sudo takes effect about 4 December. A full rehearsal of Alpha with a bought SN1 runs on it now. Mainnet runs the Phase 1 core (runtime 8 with the swap) and gets runtime 16 (which includes 10–15) with sudo before the launch period ends on 1 January 2027 if possible, otherwise by referendum. Most changes from the SN0 review are in the reference neuron, not the runtime. The table lists, per area, what the code does today, what has to change, where, and what kind of step it is.</p>
+<p>On 26 November 2026 the testnet runs runtime 12 (subnet registration and issuance sharing, open block production, the Parameters track and Alpha), installed by sudo from runtime 10, and a referendum installing runtime 11's Emergency track without sudo takes effect about 4 December. A full rehearsal of Alpha with a bought SN1 runs on it now. Mainnet runs the Phase 1 core (runtime 8 with the swap) and gets runtime 17 (which includes 10–16, without the EVM) with sudo before the launch period ends on 1 January 2027 if possible, otherwise by referendum. Most changes from the SN0 review are in the reference neuron, not the runtime. The table lists, per area, what the code does today, what has to change, where, and what kind of step it is.</p>
 <div class="tbl"><table>
 <thead>
 <tr>
@@ -1753,21 +1753,21 @@
 <tr>
 <td>Issuance</td>
 <td>Done; mainnet since 18 Nov 2026. Runtime 16 (built 29 Nov 2026, tested): the fund's, block producers' and endpoints' shares come out of SN0's part only (<code>SubnetsShare</code>)</td>
-<td>Mainnet upgrade with runtime 16</td>
+<td>Mainnet upgrade with runtime 17</td>
 <td><code>ict-emission</code>, <code>ict-consensus</code></td>
 <td>Runtime upgrade</td>
 </tr>
 <tr>
 <td>Launch period and vault</td>
 <td>Done; runtime 16 ends the period on 1 January 2027 (<code>LaunchEndsAt</code>); 25% paid, 75% locked, released from 2 months to 20 months after the end</td>
-<td>Mainnet upgrade with runtime 16 before 1 January 2027; otherwise sudo <code>end_bootstrap</code> on 1 January 2027 gives the same end</td>
+<td>Mainnet upgrade with runtime 17 before 1 January 2027; otherwise sudo <code>end_bootstrap</code> on 1 January 2027 gives the same end</td>
 <td>runtime <code>governance</code>, <code>subnet-registry</code>, <code>ict-consensus</code></td>
 <td>Runtime upgrade</td>
 </tr>
 <tr>
 <td>SN0's floor</td>
 <td>Runtime 16: <code>Sn0FloorPpm</code> (50 %) in <code>ict-consensus</code>, changed only by <code>set_sn0_floor</code> on the Protected track (75 %, 30-day time-lock)</td>
-<td>Mainnet upgrade with runtime 16</td>
+<td>Mainnet upgrade with runtime 17</td>
 <td><code>ict-consensus</code>, runtime <code>governance</code></td>
 <td>Runtime upgrade</td>
 </tr>
@@ -1787,8 +1787,8 @@
 </tr>
 <tr>
 <td>Subnets (Phase 2)</td>
-<td>Runtime 10 on the testnet (now inside runtime 12): automatic unlock with five criteria, Dutch auction, issuance sharing, staking per subnet, subnet control and DAO, penalties, dead-subnet removal, cap ladder, spread settlement, <code>SubnetRegistryApi</code>; incentium.org/subnets</td>
-<td>Mainnet upgrade with runtime 16 (before 1 January 2027, or by referendum after); a miner bond per subnet</td>
+<td>Runtime 10 on the testnet (now inside runtime 12): automatic unlock (four criteria from runtime 17), Dutch auction, issuance sharing, staking per subnet, subnet control and DAO, penalties, dead-subnet removal, cap ladder, spread settlement, <code>SubnetRegistryApi</code>; incentium.org/subnets</td>
+<td>Mainnet upgrade with runtime 17 (before 1 January 2027, or by referendum after); a miner bond per subnet</td>
 <td><code>subnet-registry</code>, <code>ict-consensus</code></td>
 <td>Runtime upgrade</td>
 </tr>
@@ -1850,7 +1850,7 @@
 </tr>
 <tr>
 <td>ICT⇄USDC swap</td>
-<td>Version 1 on mainnet since 24 Nov 2026 (runtime 8; contract 0x118B45764555B57c0886D53978de4aa0D0D32e55 on Base, with a 0.1 % fee and a pause guardian held by the launch operator, free reservations). Version 2 (Section 18) on branch <code>feat/swap-v2</code>, 26 Nov 2026: no fee, no pause, no arbiter, deposits half returned and half burned, deadlines extended by downtime; 25 pallet, 21 contract and 6 keeper end-to-end tests pass; still to be merged into the mainnet line of runtime 12 (<code>feat/npos</code>)</td>
+<td>Version 1 on mainnet since 24 Nov 2026 (runtime 8; contract 0x118B45764555B57c0886D53978de4aa0D0D32e55 on Base, with a 0.1 % fee and a pause guardian held by the launch operator, free reservations). Version 2 (Section 18) on branch <code>feat/swap-v2</code>, 26 Nov 2026: no fee, no pause, no arbiter, deposits half returned and half burned, deadlines extended by downtime; 25 pallet, 21 contract and 6 keeper end-to-end tests pass; in mainnet runtime 17 (branch <code>mainnet-spec17</code>, 29 Nov 2026) with retire keys and the <code>SwapTermsToV2</code> migration; version 1 paused on Base 29 Nov 2026</td>
 <td>Testnet runtime with version 2 and a Base Sepolia contract, full run including failure paths; benchmarked weights; replace <code>ValidateUnsigned</code> before April 2027; audit together with Alpha; Base mainnet contract, then pause version 1; trading page reading both chains directly</td>
 <td><code>pallets/ict-swap</code>, <code>swap/</code></td>
 <td>Audit, runtime upgrade, contract deployment</td>
@@ -1955,7 +1955,8 @@
 <p><strong>Migration of a live chain.</strong> Session storage is seeded from the current Aura and GRANDPA authorities, paired by index; staking starts empty with the minimum bonds and 20 seats. Until candidates exist the election returns nothing and the genesis keys keep producing. The genesis keys need no funds and have no exposure, so they are never slashed. On the testnet the switch ran on 26 Nov 2026 without a stop in block production or finality.</p>
 <p><strong>Open.</strong> <code>session.set_keys</code> needs an ownership proof signed by the new keys, so the Validators page and installer must create the keys and proof on the node and submit them with <code>bond</code> and <code>validate</code>; benchmarked weights; a testnet rehearsal with outside candidates.</p>
 <h2 id="18-ictusdc-atomic-swap-version-2">18. ICT⇄USDC atomic swap, version 2<a class="anchor" href="#18-ictusdc-atomic-swap-version-2" aria-label="Link to this section">#</a></h2>
-<p><em>Decided 26 Nov 2026; replaces the first mainnet deployment.</em> An order on one chain is filled against a hash-locked payment on the other: Incentium's <code>ict-swap</code> pallet holds the ICT side and the <code>IncentiumSwap</code> contract on Base the USDC side. No bridge and no third party holds funds. Version 2 removes every privileged address: after deployment no one has rights over the contract or the pallet that any other address does not have.</p>
+<p><em>Decided 26 Nov 2026; replaces the first mainnet deployment.</em> An order on one chain is filled against a hash-locked payment on the other: Incentium's <code>ict-swap</code> pallet holds the ICT side and the <code>IncentiumSwap</code> contract on Base the USDC side. No bridge and no third party holds funds. Version 2 removes every privileged address from the Base contract. The pallet has one, added in runtime 17 (below): the retire keys, which can only close the swap for good.</p>
+<p>The swap is a temporary market until ICT is listed on a recognised crypto exchange; its trading page is marked as an external provider (decided 29 Nov 2026).</p>
 <div class="tbl"><table>
 <thead>
 <tr>
@@ -2005,7 +2006,9 @@
 <p><strong>Why half is burned.</strong> The two chains cannot see each other, so an expiry cannot tell whether the taker never locked (blocking an order) or the maker never confirmed. Burning half makes blocking cost 1 % of the fill, and nobody, maker included, gains from a failed trade, so there is no reason to let one fail on purpose. An honest taker whose maker never confirmed also loses 1 %; the taker's own funds on the other chain are refunded as before. Every case can be classified afterwards from the two chains' public data.</p>
 <p><strong>Base contract.</strong> Constructor <code>(usdc, genesisTime)</code> only. A burned half stays in the contract for good (<code>burnedDeposits</code>); no call can move it, and it is not sent to a dead address, so a USDC blacklist of that address cannot block an expiry. A deposit refund that USDC refuses, for example to a blacklisted address, is recorded in <code>owed</code> and paid later by <code>claimOwed(address)</code>, which anyone may call; it never blocks a claim or an expiry. Removed from version 1: <code>withdrawFees</code>, <code>setPaused</code>, <code>returnDeposit</code>, <code>payDepositToMaker</code>.</p>
 <p><strong>Incentium pallet.</strong> On <code>expire_reservation</code> (unsigned, callable by anyone after the deadline) half the held deposit is released and half burned with <code>burn_held</code>, reducing total issuance; event <code>DepositHalfBurned</code>. Removed: <code>DepositArbiter</code>, <code>set_deposit_arbiter</code>, <code>return_deposit</code>, <code>pay_deposit_to_maker</code>, <code>DepositDisputeWindow</code>.</p>
-<p><strong>Rollout.</strong> A testnet runtime with the version 2 pallet and a contract on Base Sepolia; a full run including a maker who never confirms, a taker who never locks, and a node halt during an open reservation; an audit together with Alpha; then the Base mainnet contract, the pallet with mainnet runtime 12, and a last use of version 1's pause guardian to stop new orders there (claims and refunds keep working). Governance then confirms the contract (<code>attest_swap</code>), unlock criterion 4; an external audit is advised before order caps rise, but is not a condition for it.</p>
+<p><strong>Rollout.</strong> A testnet runtime with the version 2 pallet and a contract on Base Sepolia; a full run including a maker who never confirms, a taker who never locks, and a node halt during an open reservation; an audit together with Alpha; then the Base mainnet contract, the pallet with mainnet runtime 12, and a last use of version 1's pause guardian to stop new orders there (claims and refunds keep working). Governance may record the contract with <code>attest_swap</code>; from runtime 17 that is no longer an unlock criterion. An external audit is advised before order caps rise.</p>
+<p><strong>Retire keys (runtime 17, decided 29 Nov 2026).</strong> <code>retire()</code> (call index 12) closes the swap for good: <code>place_sell</code>, <code>reserve</code> and <code>lock</code> fail with <code>SwapRetired</code> from then on, while <code>claim_reservation</code>, <code>expire_reservation</code>, <code>cancel_sell</code>, <code>refund_expired</code>, <code>claim_lock</code> and <code>refund_lock</code> keep working, so everything already open completes or is refunded. It can be called by any account in <code>RetireKeys</code> (a runtime constant) or by Root (governance). Mainnet: the launch operator <code>5Ck6msNWmNV9KaBid1HfNVguhitpaeqzms4AzetL4uW1btR1</code> and the curator multisig <code>5C6GAaKeEgn7t37UxgUJmvdA15Me65Kjv6F3UnwLVVQwBSEd</code>, each on its own; testnet: the testnet operator. The power is one-way: it cannot reopen or pause the swap and moves no funds. It is disclosed to be used only once ICT is listed; the chain cannot check that. Only a runtime upgrade changes the list. Event <code>SwapRetired { by }</code>.</p>
+<p><strong>Mainnet upgrade from version 1 (runtime 17).</strong> Version 1 is paused on Base first (29 Nov 2026), so no new trades start. The migration <code>SwapTermsToV2</code> rewrites any reservation terms left from runtime 9's deposit arbiter: open deposits stay held, deposits waiting for the arbiter are returned in full to their payers, settled ones are marked returned, <code>DepositArbiter</code> is removed, and the pallet's storage version becomes 2. Mainnet runtime 17 has no EVM (<code>pallet-revive</code> stays on the testnet).</p>
 <h2 id="19-network-operators-proposed-27-nov-2026">19. Network operators (<em>proposed</em> 27 Nov 2026)<a class="anchor" href="#19-network-operators-proposed-27-nov-2026" aria-label="Link to this section">#</a></h2>
 <p>Incentium has two layers of participants: miners (Section 5) and network operators. A network operator runs a full node and takes one or more of four roles. The roles stay separate on chain because their stakes, rewards and penalties differ; one installer sets up a server for any combination.</p>
 <div class="tbl"><table>
