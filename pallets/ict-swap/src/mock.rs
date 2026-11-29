@@ -1,3 +1,4 @@
+extern crate alloc;
 use crate as pallet_ict_swap;
 use polkadot_sdk::frame_support::{derive_impl, parameter_types, traits::ConstU64};
 use polkadot_sdk::sp_runtime::BuildStorage;
@@ -46,6 +47,7 @@ parameter_types! {
     pub const ReservationDepositPpm: u32 = 20_000;
     pub const MinReservationDeposit: u128 = 2 * ICT;
     pub const MaxBlockGap: u64 = 120;
+    pub RetireKeys: alloc::vec::Vec<u64> = alloc::vec![77, 78];
 }
 
 impl pallet_ict_swap::Config for Test {
@@ -64,6 +66,7 @@ impl pallet_ict_swap::Config for Test {
     type ReservationDepositPpm = ReservationDepositPpm;
     type MinReservationDeposit = MinReservationDeposit;
     type MaxBlockGap = MaxBlockGap;
+    type RetireKeys = RetireKeys;
 }
 
 pub const ICT: u128 = 1_000_000_000;

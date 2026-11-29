@@ -88,8 +88,13 @@ fn all_criteria_but(skip: u8) {
 }
 
 #[test]
-fn unlock_needs_all_five_criteria() {
-    for skip in 1..=6u8 {
+fn unlock_needs_all_four_criteria_and_no_longer_the_swap() {
+    // Skip 5 (the swap attestation) is no longer a criterion (decided 29 Nov 2026).
+    new_test_ext(false).execute_with(|| {
+        all_criteria_but(5);
+        assert_ok!(Registry::try_unlock(RuntimeOrigin::signed(ALICE)));
+    });
+    for skip in [1u8, 2, 3, 4, 6] {
         new_test_ext(false).execute_with(|| {
             all_criteria_but(skip);
             assert_noop!(

@@ -1,10 +1,11 @@
 //! # Subnet registry pallet (spec Section 4, subnet registration specification of 25 Nov 2026)
 //!
 //! - SN0 exists from genesis and has no owner.
-//! - Subnet registration unlocks by itself, in the first daily check where all five criteria
+//! - Subnet registration unlocks by itself, in the first daily check where all four criteria
 //!   hold: day 180, at least 300 active SN0 miners as a 30-day average, sudo removed with at
-//!   least 3 approved referenda, the Base swap contract attested by governance as audited
-//!   and immutable, and the Alpha module installed. Nobody switches it on.
+//!   least 3 approved referenda, and the Alpha module installed. Nobody switches it on. (The
+//!   swap attestation was a fifth criterion until 29 Nov 2026; it is still recorded and shown,
+//!   but no longer required: the swap is a temporary market until ICT is listed.)
 //! - Slots are sold by Dutch auction (see `ict_economics::registry`): SN1 starts at
 //!   50,000 ICT, later slots at 4 x the previous sale price, falling 25 % a day to a floor.
 //!   The buyer publishes name, description and the hash of the incentive code in the same call.
@@ -2230,7 +2231,6 @@ pub mod pallet {
                 && s.miners_avg.map_or(false, |m| m >= s.min_miners)
                 && s.sudo_removed
                 && s.approved_referenda >= s.min_referenda
-                && s.swap_attested
                 && s.alpha_installed
         }
 
