@@ -1,12 +1,12 @@
 # Incentium Technical Specification v0.2
 
-Nov 28, 2026 · **Eyesee Tee**
+Nov 29, 2026 · **Eyesee Tee**
 
 ## 1. Scope and conventions
 
 Incentium (incentium.org) is the name of the network; its native coin is ICT. This specification turns the Incentium whitepaper (v0.2) into rules precise enough to build and test. It is the output of step 1 of the build plan and the input to step 2 (the chain). It defines each on-chain module's state, calls and rules, and records what the economic simulation says about the proposed parameters.
 
-- **Status:** Draft. Parameters marked *proposed* may change after further simulation; parameters marked *protected* can only be changed by a 75% supermajority and a 30-day time-lock.
+- **Status:** Draft. Parameters marked *proposed* may change after further simulation; parameters marked *protected* can only be changed by a 75% supermajority and a 30-day time-lock. SN0's floor (Section 6) is enforced this way on the Protected track (runtime 16); the other protected parameters are runtime constants that only a runtime upgrade can change.
 - **Units:** ICT and Alpha amounts are fixed-point integers with 9 decimals (1 ICT = 10⁹ base units). All percentages are stored as parts per million. Addresses use the standard Substrate SS58 format (prefix 42), so they start with 5.
 - **Time:** Blocks are 12 seconds; 1 day = 7,200 blocks; an epoch is 360 blocks (72 minutes).
 - **Rounding:** Every division rounds down; the remainder stays with the protocol and is burned at the end of the epoch, so issuance never exceeds the schedule.
@@ -91,7 +91,7 @@ Issues ICT every block and splits it between the development fund and subnets; t
 
 1. Reward r = R₀ / 2^k, with R₀ = 1 ICT (*protected*).
 2. Next threshold T = 21,000,000 × (1 − 2^−(k+1)). If `TotalIssued` + r would pass T, issue only up to T and increment k; the rest of the block uses the new reward.
-3. 10% of r goes to `FundAccount` (*proposed*); 90% goes to the subnet pot for `utility-metrics` to allocate. From runtime 12, `ValidatorShare` (20,000 ppm = 2%) of r goes to the block producers' reward pot instead of the fund, so the fund gets 8% and the subnet pot is unchanged (Section 17). With the `endpoints` pallet, `EndpointShare` (50,000 ppm = 5%, *decided* 27 Nov 2026) of r goes to the endpoint reward pot as well, so the fund gets 3% plus whatever that pot does not pay out (Section 19.2).
+3. 10% of r goes to `FundAccount` (*proposed*); 90% goes to the subnet pot for `utility-metrics` to allocate. From runtime 12, `ValidatorShare` (20,000 ppm = 2%) of r goes to the block producers' reward pot instead of the fund, so the fund gets 8% and the subnet pot is unchanged (Section 17). With the `endpoints` pallet, `EndpointShare` (50,000 ppm = 5%, *decided* 27 Nov 2026) of r goes to the endpoint reward pot as well, so the fund gets 3% plus whatever that pot does not pay out (Section 19.2). From runtime 16 (decided 29 Nov 2026) all three shares are taken from SN0's part of issuance only: with `SubnetsShare` s (the share of issuance that SN1 and later receive this epoch, set by `ict-consensus` when an epoch is settled), the fund, block producers and endpoints receive `FundShare` × (1 − s), `ValidatorShare` × (1 − s) and `EndpointShare` × (1 − s) of r, and the rest goes to the subnet pot. Before the SN1 unlock s = 0, so nothing changes until then.
 4. In Phase 1 the subnet pot goes entirely to SN0.
 
 **Invariants**
@@ -103,7 +103,7 @@ Issues ICT every block and splits it between the development fund and subnets; t
 
 ## 4. Module `subnet-registry`
 
-Sells subnet slots by Dutch auction once registration has unlocked, registers miner and validator keys, and closes subnets. Rules decided 25 Nov 2026 (subnet registration specification); runtime 10, on the testnet since 25 Nov 2026 and planned on mainnet before day 90.
+Sells subnet slots by Dutch auction once registration has unlocked, registers miner and validator keys, and closes subnets. Rules decided 25 Nov 2026 (subnet registration specification); runtime 10, on the testnet since 25 Nov 2026 and planned on mainnet with runtime 16 (before 1 January 2027, or by referendum after).
 
 **State**
 
@@ -213,7 +213,7 @@ Quality index: Artificial Analysis Intelligence Index for the reasoning variants
 
 **Retiring a model.** A model being replaced goes to `Retiring` for a transition window (*proposed*: 14 days), in which both it and its successor are paid; the miner software suggests the switch and downloads the new file by itself. A model with fewer than three declaring validators gets no new tasks until it has three again.
 
-**Launch period.** During the 90-day launch period only Qwen3.5-2B is open, which runs on ordinary CPU servers and keeps launch costs low. Qwen3.5-4B and 9B open by Parameters-track votes a few weeks before day 90, after a testnet run on mixed Intel, AMD and Apple processors, so the change is tested before outside miners join.
+**Launch period.** During the launch period (until 1 January 2027) only Qwen3.5-2B is open, which runs on ordinary CPU servers and keeps launch costs low. Qwen3.5-4B and 9B open by Parameters-track votes, after a testnet run on mixed Intel, AMD and Apple processors, so the change is tested before outside miners join.
 
 **Declared model and verification.** Validators spot-check each miner against the model it declared. A miner that declares 9B but runs 4B fails the check, because the two models' top-k logits differ, and is reported and slashed as described under Spot checks below. Tasks for a model are assigned and checked only by validators that hold it.
 
@@ -274,20 +274,24 @@ Anyone may run a prover; the first valid proof earns a small fee from the epoch'
 
 **Audits:** Each epoch a drand-seeded draw picks validators whose published evaluations (prompts, outputs, scores on IPFS or Celestia) are re-scored by other validators. A score deviation beyond the subnet's tolerance counts as a failed audit.
 
-**Sharing issuance between subnets (decided 25 Nov 2026; runtime 10, on the testnet since 25 Nov 2026, on mainnet before day 90)**
+**Sharing issuance between subnets (decided 25 Nov 2026, floor and deductions 29 Nov 2026; runtime 10, on the testnet since 25 Nov 2026; runtime 16 for the floor and deductions)**
 
-The development fund takes its share of each block first (10 %); the rest goes to the subnet pot, which consensus shares out every epoch.
+SN1 and later receive their share of all issuance undiminished. The development fund's 10 % (including the block producers' 2 % and the endpoints' up to 5 %) is taken from SN0's part only (Section 3); the rest goes to the subnet pot, which consensus shares out every epoch.
 
 | | Before the SN1 unlock | After the SN1 unlock |
 | --- | --- | --- |
-| Pot to SN0 | 100 % | At least 50 % of all issuance (0.5 / (1 − fund share) of the pot: 55.6 % at a 10 % fund) |
-| Pot to SN1 and later | 0 % | Rises linearly from 0 to the rest over 180 days, shared by the ICT staked on each subnet; a subnet without stake gets nothing |
-| SN0 split | Miners 66.7 %, validators 33.3 % of SN0's slice (60 % / 30 % of issuance) | Miners 50 / 88, validators 38 / 88 of SN0's slice; SN0 has no owner |
+| SN0's part of issuance | 100 % | At least `Sn0FloorPpm` of all issuance (500,000 ppm = 50 %, *protected*), the fund's, block producers' and endpoints' shares included |
+| SN1 and later | 0 % | Rises linearly from 0 to the rest (50 % of issuance) over 180 days, shared by the ICT staked on each subnet; a subnet without stake gets nothing |
+| SN0 split | Miners 66.7 %, validators 33.3 % of SN0's slice (60 % / 30 % of issuance) | Miners 50 / 88, validators 38 / 88 of SN0's slice after the fund's 10 % of SN0's part; SN0 has no owner |
 | SN1 and later split | – | Miners 50 %, validators 38 %, owner 12 % of the subnet's slice |
+
+**How the pot is shared (runtime 16).** Let d be the fund share (`Sn0DeductionPpm`, 10 %), m the subnets' share of issuance in force while the pot filled (`SubnetsShare`) and s their share now (the ramp, at most 1 − `Sn0FloorPpm`). The pot holds 1 − d (1 − m) of issuance, so SN1 and later together get s / (1 − d (1 − m)) of it and SN0 the rest. At the end of each settlement `SubnetsShare` is set to s for the next epoch, or to 0 if no subnet has stake. Example at the floor: of 7,200 ICT a day, SN1 and later get 3,600; SN0's part is 3,600, of which 360 go to the fund, block producers and endpoints (108 to the fund, 72 to block producers and up to 180 to endpoints) and 3,240 to SN0's miners and validators.
+
+**SN0's floor is a protected parameter (decided 29 Nov 2026).** `Sn0FloorPpm` is stored in `ict-consensus` (default 500,000) and changed only by `set_sn0_floor(ppm)` from the Protected track (Section 11): approval at least 75 %, falling from 100 % over a 7-day vote, and at least 30 days between approval and effect. Root, sudo and the Parameters track cannot call it. A runtime upgrade can still change any rule, including this one, which is why upgrades themselves need a Root-track referendum.
 
 **Bootstrap of a new subnet (runtime 12).** Until any Alpha is staked in a subnet (`AlphaHooks::total_alpha_stake` = 0), every validator of that subnet counts with equal weight in consensus, so the subnet pays from its first epoch. From the first staked Alpha, a validator's weight follows the Alpha staked with it. SN0 is unaffected.
 
-Settlement is spread over the epoch: the epoch's first block shares the pot and settles SN0, and each following block settles one further subnet (an epoch has 360 blocks, so 256 subnets fit). Validators of SN1 and later stake on their own subnet (`stake_subnet`, `unstake_subnet`; same minimum and unbonding as SN0). From the Alpha upgrade, staking on these subnets means buying Alpha in their pool, and the ICT in the pool is their stake (Section 7). Closing a subnet moves its stake to the unbonding queue. A subnet with no usable weights in an epoch is not paid; its slice stays in the pot. Spot checks (`work-verify`) penalise SN0 miners only; other subnets verify work with their own incentive mechanism. The 50 % floor for SN0 holds through 2028 and can only be changed by a runtime upgrade.
+Settlement is spread over the epoch: the epoch's first block shares the pot and settles SN0, and each following block settles one further subnet (an epoch has 360 blocks, so 256 subnets fit). Validators of SN1 and later stake on their own subnet (`stake_subnet`, `unstake_subnet`; same minimum and unbonding as SN0). From the Alpha upgrade, staking on these subnets means buying Alpha in their pool, and the ICT in the pool is their stake (Section 7). Closing a subnet moves its stake to the unbonding queue. A subnet with no usable weights in an epoch is not paid; its slice stays in the pot. Spot checks (`work-verify`) penalise SN0 miners only; other subnets verify work with their own incentive mechanism. The 50 % floor for SN0 has no end date; it changes only through the Protected track (above).
 
 ## 7. Modules `alpha-assets`, `amm` and `dividends`
 
@@ -433,7 +437,7 @@ Simulate the revenue cap (Section 8) with self-paid revenue at several sizes, an
 | Governance (treasury, bounties, child bounties, multisig, referenda, conviction voting, launch-end hook) | Done | Runtime tests, including that the launch vault and the fund cannot vote |
 | Mainnet scripts (keys, genesis, node, SN0, miner, watchdog, runtime upgrade) and runbook docs/MAINNET.md | Done | Used for the 18 Nov 2026 launch |
 
-Mainnet has run since the evening of 18 November 2026, which started the 90-day launch period. Not yet in the runtime: Frontier EVM and the Hyperlane bridge (Section 14), the `access` module (Section 13) and the Phase 2–3 modules (`amm`, `buyback`, `alpha-assets`, `utility-metrics`, `payments`).
+Mainnet has run since the evening of 18 November 2026, which started the launch period; it ends on 1 January 2027 (runtime 16). Not yet in the runtime: Frontier EVM and the Hyperlane bridge (Section 14), the `access` module (Section 13) and the Phase 2–3 modules (`amm`, `buyback`, `alpha-assets`, `utility-metrics`, `payments`).
 
 The status on 20 Nov 2026 and the changes that follow from the SN0 review are in Section 16.
 
@@ -499,40 +503,41 @@ An owner acting alone (7.5% capture) lost money in almost every case; the larges
 - Trading on outside venues (other DEXs, exchanges) once Alpha is transferable. The metrics read only canonical pools, and arbitrage should keep prices aligned, but this is not simulated.
 - Regulation: a marketplace front end for trading tokens may count as a crypto-asset service under MiCA, even if the pools themselves are non-custodial protocol code. This needs legal review before the marketplace opens.
 
-## 11. Launch period (decided 14 Nov 2026, reward split updated 19 Nov 2026)
+## 11. Launch period (decided 14 Nov 2026, reward split updated 19 Nov 2026, end date 29 Nov 2026)
 
-The first 90 days of mainnet are a launch period in which the network can be built up quickly. Mainnet started on 18 November 2026; the period ends automatically at block 648,000. The participation rules designed for a mature, open network with many independent operators — registration fees, minimum validator stake and the per-key work cap — take effect after 90 days, so they do not slow down the start. In return, only 25% of the ICT the network pays out for work done in the launch period is paid at once; the other 75% is locked and released gradually.
+The first weeks of mainnet are a launch period in which the network can be built up quickly. Mainnet started on 18 November 2026; the period ends automatically on 1 January 2027 (decided 29 Nov 2026; it was first set at 90 days, ending at block 648,000). From then on Incentium is fully open to everyone on the same terms. The participation rules designed for a mature, open network with many independent operators — registration fees, minimum validator stake and the per-key work cap — take effect when the period ends, so they do not slow down the start. In return, only 25% of the ICT the network pays out for work done in the launch period is paid at once; the other 75% is locked and released gradually.
 
 **What applies in the launch period**
 
-| Item | Launch period (first 90 days) | From day 90 |
+| Item | Launch period (until 1 January 2027) | From 1 January 2027 |
 | --- | --- | --- |
 | Registration of miners and validators | By the launch operator, who builds up SN0's first capacity; no fee | Open to everyone, with the normal fee |
 | Validator minimum stake | None | 1,000 ICT |
 | Genesis allocation | 100 ICT to the launch operator for transaction fees and first stake, counted in the 21M cap | – |
 | Rewards | 25% paid at once; 75% locked per account in an on-chain launch vault | Paid directly |
-| End | Automatic at block 648,000; can be ended earlier, never extended | – |
+| End | Automatic in the first block whose parent's timestamp is at or after 1 January 2027 00:00 UTC (`LaunchEndsAt` = 1,798,761,600,000 ms), at the latest at block 648,000; can be ended earlier, never extended | – |
 
 **Lock on launch-period rewards**
 
-For work done in an epoch that started during the launch period, 25% of each reward is paid at once and 75% goes to the launch vault, recorded per account. The locked part is released as follows, counted from the end of the launch period (day 90):
+For work done in an epoch that started during the launch period, 25% of each reward is paid at once and 75% goes to the launch vault, recorded per account. The locked part is released as follows, counted in blocks from the end of the launch period (1 January 2027; dates assume 12-second blocks):
 
-| Time after day 90 | Day | Share of the locked part unlocked |
+| Time after the end | About | Share of the locked part unlocked |
 | --- | --- | --- |
-| 0–2 months | 90–149 | 0% |
-| 2 months | 150 | 10% |
+| 0–2 months | 1 Jan – 1 Mar 2027 | 0% |
+| 2 months (60 days) | 2 Mar 2027 | 10% |
 | Every further 2 months | +60 days | +10% |
-| 20 months | 690 | 100% |
+| 20 months (600 days) | 23 Aug 2028 | 100% |
 
 Accounts collect their unlocked share with `claim_launch_rewards`. The schedule is enforced by the runtime; nobody can release vault funds faster. The development fund's 10% share of issuance is not locked: it sits in the on-chain treasury and can only be spent by governance vote.
 
-**Expected amounts:** 648,000 ICT are issued in the launch period. Miners and validators earn about 583,200 ICT: about 145,800 are paid during the period and about 437,400 (2.1% of maximum supply) go into the launch vault. The other 64,800 ICT go to the development fund.
+**Expected amounts:** the period lasts about 43 days, so about 310,000 ICT are issued in it (the exact figure depends on block times). Miners and validators earn about 279,000 ICT: about 70,000 are paid during the period and about 209,000 (1.0% of maximum supply) go into the launch vault. The other roughly 31,000 ICT go to the development fund.
 
 **Implementation (in `incentium-chain`, tested):**
 
 | Item | Module | Rule |
 | --- | --- | --- |
-| `BootstrapUntil`, `BootstrapOperator` | `subnet-registry` | Set in genesis: 648,000 blocks and the launch operator |
+| `BootstrapUntil`, `BootstrapOperator` | `subnet-registry` | Set in genesis: 648,000 blocks and the launch operator; `BootstrapUntil` is moved to the end block when the end date is reached |
+| `LaunchEndsAt` | runtime, `governance` | 1 January 2027 00:00 UTC (runtime 16). In each block's `on_initialize`, if the period is still running and the parent block's timestamp has reached the date, the period ends in that block (event `LaunchEndDateReached`). It can only shorten the period |
 | `register_neuron` | `subnet-registry` | Anyone registers on any subnet (decided 27 Nov 2026). The fee follows demand: it doubles after a 2-hour interval with more than 3 registrations and falls 10 % after one with fewer, never below the subnet's base fee or above 1,000 ICT. A full subnet (1,024 slots) gives the uid of the neuron with the lowest earnings score (7/8 kept per epoch, payouts added) that is past its 7-day immunity and holds no validator stake to the newcomer; nobody is paid for that uid in the epoch it changed hands. In the launch period the launch operator still registers without a fee, for the free registration service |
 | `end_bootstrap` | `subnet-registry` | Ends the launch period early; it cannot be extended or restarted |
 | `stake` | `ict-consensus` | No minimum stake in the launch period |
@@ -540,12 +545,12 @@ Accounts collect their unlocked share with `claim_launch_rewards`. The schedule 
 | `pre_issued` | `ict-emission` | The 100 ICT genesis allocation counts against the 21M cap |
 | `bootstrap` preset, `make_bootstrap_spec.py` | runtime, scripts | Mainnet template; the script inserts the real keys and rejects development keys |
 
-A runtime test runs the whole period: registration and stake from the 100 ICT allocation, payouts into the vault, open registration at block 648,000, 25% paid at once, nothing of the locked part claimable before day 150, 10% on day 150 and everything on day 690.
+A runtime test runs the whole period: registration and stake from the 100 ICT allocation, payouts into the vault, open registration at the end, 25% paid at once, nothing of the locked part claimable before 2 months after the end, 10% at 2 months and everything at 20 months. A second test checks that the period ends by itself in the first block after 1 January 2027, removes sudo, creates the bounties and never moves the end again.
 
 **End of the launch period (runtime, `governance`):** in the block where the launch period ends, the runtime itself carries out three disclosed steps. Nobody has to act.
 
 1. It removes the sudo key; from then on every change goes through on-chain governance.
-2. It creates and approves two bounties from the development fund: 25,000 ICT for marketing (curated bounties) and up to 50,000 ICT for listing ICT on a recognised exchange. The fund holds about 64,800 ICT at day 90, so the marketing bounty is funded at once and the listing bounty around day 104.
+2. It creates and approves two bounties from the development fund: 25,000 ICT for marketing (curated bounties) and up to 50,000 ICT for listing ICT on a recognised exchange. The fund holds about 31,000 ICT on 1 January 2027, so the marketing bounty is funded at once and the listing bounty when the fund has grown enough, between about March and July 2027 depending on how much of the fund's share goes to block producers and endpoints by then.
 3. It appoints the curator: a 2-of-3 multisig created at genesis from three separately stored keys, held at first by the launch operator. Governance can replace the curator at any time.
 
 **Governance from genesis:**
@@ -553,7 +558,7 @@ A runtime test runs the whole period: registration and stake from the 100 ICT al
 | Item | Rule |
 | --- | --- |
 | Development fund | `pallet-treasury` on the fund account; spends paid once a day; unspent funds are not burned |
-| Referendum tracks | Root (runtime changes and all protocol settings: 75 % approval at the end of a 7-day vote, 7 days before it takes effect), Treasurer (large spends), Small spender (up to 1,000 ICT), Parameters (runtime 12: a fixed list of calls — `set_fund_share`, `set_validator_share`, `set_endpoint_share` (with the `endpoints` pallet), `set_min_spacing`, `set_max_subnets`, `set_tier`, the staking calls `set_validator_count`, `increase_validator_count`, `scale_validator_count`, `set_staking_configs`, and `set_required_return`, `set_next_bonus_ppm` — each within its pallet's bounds; 50 ICT decision deposit, 1 day prepare, 7-day vote, 1 day confirm, 1 day before it takes effect; approval 100 % falling to 60 %, support 30 % falling to 3 %), Emergency (runtime 11, installed on the testnet by referendum as a rehearsal without sudo, then on mainnet before day 90: authorizes a runtime upgrade only; 1,000 ICT decision deposit, 1 h prepare, up to 2 days deciding, 3 h confirm, 1 h before it takes effect; approval 100 % falling to 90 %, support 50 % falling to 20 %; about 5 hours with broad, fast support) |
+| Referendum tracks | Root (runtime changes and all protocol settings: 75 % approval at the end of a 7-day vote, 7 days before it takes effect), Treasurer (large spends), Small spender (up to 1,000 ICT), Parameters (runtime 12: a fixed list of calls — `set_fund_share`, `set_validator_share`, `set_endpoint_share` (with the `endpoints` pallet), `set_min_spacing`, `set_max_subnets`, `set_tier`, the staking calls `set_validator_count`, `increase_validator_count`, `scale_validator_count`, `set_staking_configs`, and `set_required_return`, `set_next_bonus_ppm` — each within its pallet's bounds; 50 ICT decision deposit, 1 day prepare, 7-day vote, 1 day confirm, 1 day before it takes effect; approval 100 % falling to 60 %, support 30 % falling to 3 %), Emergency (runtime 11, installed on the testnet by referendum as a rehearsal without sudo, then on mainnet with runtime 16: authorizes a runtime upgrade only; 1,000 ICT decision deposit, 1 h prepare, up to 2 days deciding, 3 h confirm, 1 h before it takes effect; approval 100 % falling to 90 %, support 50 % falling to 20 %; about 5 hours with broad, fast support), Protected (runtime 16: protected parameters only, today `set_sn0_floor`; 100 ICT decision deposit, 1 day prepare, 7-day vote, 1 day confirm, at least 30 days before it takes effect; approval 100 % falling to 75 %, support 50 % falling to 5 %) |
 | Runtime upgrades | Decided by hash: a referendum on `authorize_upgrade(blake2_256(wasm))` (Root or Emergency track) needs no preimage. Once enacted, anyone uploads the code with `system.apply_authorized_upgrade`; the chain takes it only if the hash matches, the spec name is unchanged and the spec version is higher, and charges no fee. Tool: `scripts/governance.py` (propose-upgrade, vote, status, apply-upgrade) |
 | Voting | Conviction voting; vote locking period 7 days; submission deposit 1 ICT; undecided proposals time out after 14 days |
 | Turnout | Counts only ICT that can vote; the launch vault, the fund, the subnet pot and stake and work accounts are left out |
@@ -590,7 +595,7 @@ A new miner should earn their first ICT within 15 minutes, without opening ports
 | 5 | Pool web page over the existing pallets | Day 90 of mainnet |
 | 6 | Onboarding test with outside users (a mainnet readiness criterion) | Before mainnet |
 
-Registration is open to anyone (decided 27 Nov 2026); in the 90-day launch period the launch operator's free registration service registers new miners without a fee.
+Registration is open to anyone (decided 27 Nov 2026); in the launch period (until 1 January 2027) the launch operator's free registration service registers new miners without a fee.
 
 ## 13. Public access and stake-for-access
 
@@ -622,7 +627,7 @@ Sign-in uses a signed message (no transaction, no fee): the gateway checks the s
 
 - **Gateway traffic** counts towards miner rewards like any other task, because the protocol, not the gateway, assigns it (Section 5, Assignment): a gateway operator cannot route traffic to its own miners, and payments are pooled per epoch (Section 8).
 - **Abuse protection:** per-user and per-IP limits, a bot check (for example Cloudflare Turnstile) in front of the free tier, and a queue with a clear message when capacity is full.
-- **Timing:** the gateway is built and tested against the devnet now. The public demo opens when Qwen3.5-9B (on GPU) is open, before day 90, because the CPU-only 2B model is too slow for a public showcase. Holder and Developer tiers open once ICT can be traded, since almost all ICT issued before day 90 sits in the launch vault.
+- **Timing:** the gateway is built and tested against the devnet now. The public demo opens when Qwen3.5-9B (on GPU) is open, about day 90 after genesis (mid-February 2027), because the CPU-only 2B model is too slow for a public showcase. Holder and Developer tiers open once ICT can be traded, since almost all ICT issued before day 90 sits in the launch vault.
 - **Legal:** terms of use, AI disclosure and data retention (preferably none) are set before the public opening; how stake-for-access affects the token's assessment under MiCA is part of the pre-launch legal review.
 
 ## 14. EVM compatibility and bridge to Base
@@ -653,9 +658,9 @@ An ICT/USDC pool on a Base DEX is needed before trading can start. If the develo
 | --- | --- | --- |
 | 1 | Frontier EVM in the runtime, address mapping and decimals | Testnet |
 | 2 | Hyperlane core and Warp Route against Base Sepolia | Testnet |
-| 3 | Bridge page with Talisman and MetaMask | Before day 90 |
-| 4 | External audit; validator keys in HSMs | Before day 90 |
-| 5 | Mainnet route with caps; DEX pool | Switched on at day 90 |
+| 3 | Bridge page with Talisman and MetaMask | Before day 90 after genesis (about 16 Feb 2027) |
+| 4 | External audit; validator keys in HSMs | Before day 90 after genesis |
+| 5 | Mainnet route with caps; DEX pool | Switched on about day 90 after genesis, by referendum |
 
 ## 15. Subnet categories (*proposed* 20 Nov 2026)
 
@@ -674,15 +679,16 @@ A seventh, open category covers anything else and uses the generic receipt forma
 
 ## 16. Implementation status and required changes
 
-On 26 November 2026 the testnet runs runtime 12 (subnet registration and issuance sharing, open block production, the Parameters track and Alpha), installed by sudo from runtime 10, and a referendum installing runtime 11's Emergency track without sudo takes effect about 4 December. A full rehearsal of Alpha with a bought SN1 runs on it now. Mainnet runs the Phase 1 core (runtime 8 with the swap) and gets runtimes 10, 11 and 12 before day 90, aimed at 1 February 2027. Most changes from the SN0 review are in the reference neuron, not the runtime. The table lists, per area, what the code does today, what has to change, where, and what kind of step it is.
+On 26 November 2026 the testnet runs runtime 12 (subnet registration and issuance sharing, open block production, the Parameters track and Alpha), installed by sudo from runtime 10, and a referendum installing runtime 11's Emergency track without sudo takes effect about 4 December. A full rehearsal of Alpha with a bought SN1 runs on it now. Mainnet runs the Phase 1 core (runtime 8 with the swap) and gets runtime 16 (which includes 10–15) with sudo before the launch period ends on 1 January 2027 if possible, otherwise by referendum. Most changes from the SN0 review are in the reference neuron, not the runtime. The table lists, per area, what the code does today, what has to change, where, and what kind of step it is.
 
 | Area | In the code today | Change or action | Where | Kind of step |
 | --- | --- | --- | --- | --- |
-| Issuance | Done; mainnet since 18 Nov 2026 | None | `ict-emission` | – |
-| Launch period and vault | Done; 25% paid, 75% locked, release from day 150 to day 690 | None | `subnet-registry`, `ict-consensus` | – |
-| Governance | Done: treasury, bounties, multisig, referenda, conviction voting, launch-end hook; Emergency track and upgrades by hash (runtime 11); Parameters track (runtime 12); `scripts/governance.py`; incentium.org/governance with voting and deposits from one's own wallet | Finish the referendum rehearsal on the testnet; sudo in a 2-of-3 multisig until day 90; simulate turnout against the Root and Parameters thresholds | runtime `governance` | Referendum on testnet, runtime upgrade |
+| Issuance | Done; mainnet since 18 Nov 2026. Runtime 16 (built 29 Nov 2026, tested): the fund's, block producers' and endpoints' shares come out of SN0's part only (`SubnetsShare`) | Mainnet upgrade with runtime 16 | `ict-emission`, `ict-consensus` | Runtime upgrade |
+| Launch period and vault | Done; runtime 16 ends the period on 1 January 2027 (`LaunchEndsAt`); 25% paid, 75% locked, released from 2 months to 20 months after the end | Mainnet upgrade with runtime 16 before 1 January 2027; otherwise sudo `end_bootstrap` on 1 January 2027 gives the same end | runtime `governance`, `subnet-registry`, `ict-consensus` | Runtime upgrade |
+| SN0's floor | Runtime 16: `Sn0FloorPpm` (50 %) in `ict-consensus`, changed only by `set_sn0_floor` on the Protected track (75 %, 30-day time-lock) | Mainnet upgrade with runtime 16 | `ict-consensus`, runtime `governance` | Runtime upgrade |
+| Governance | Done: treasury, bounties, multisig, referenda, conviction voting, launch-end hook; Emergency track and upgrades by hash (runtime 11); Parameters track (runtime 12); `scripts/governance.py`; incentium.org/governance with voting and deposits from one's own wallet | Finish the referendum rehearsal on the testnet; sudo in a 2-of-3 multisig until 1 January 2027; simulate turnout against the Root and Parameters thresholds | runtime `governance` | Referendum on testnet, runtime upgrade |
 | Block production | Mainnet: Aura and GRANDPA with four genesis keys on two servers; a third full node serves as bootnode and rpc2. Runtime 12: `pallet-block-producers` with staking, session, offences and bags list (Section 17); on the testnet since 26 Nov 2026; incentium.org/validators reads the set from the chain | Rehearsal with outside candidates on the testnet; bond, nominate, set keys and validate from the Validators page; benchmarked weights; mainnet with runtime 12; recruit at least 7 independent producers | `pallets/block-producers`, runtime | Runtime upgrade, recruitment |
-| Subnets (Phase 2) | Runtime 10 on the testnet (now inside runtime 12): automatic unlock with five criteria, Dutch auction, issuance sharing, staking per subnet, subnet control and DAO, penalties, dead-subnet removal, cap ladder, spread settlement, `SubnetRegistryApi`; incentium.org/subnets | Mainnet upgrade before day 90; a miner bond per subnet | `subnet-registry`, `ict-consensus` | Runtime upgrade |
+| Subnets (Phase 2) | Runtime 10 on the testnet (now inside runtime 12): automatic unlock with five criteria, Dutch auction, issuance sharing, staking per subnet, subnet control and DAO, penalties, dead-subnet removal, cap ladder, spread settlement, `SubnetRegistryApi`; incentium.org/subnets | Mainnet upgrade with runtime 16 (before 1 January 2027, or by referendum after); a miner bond per subnet | `subnet-registry`, `ict-consensus` | Runtime upgrade |
 | Model list | Four fixed tiers on chain; tier 0 (Qwen3.5-2B) open, tiers 1–3 closed. The open model list is built (branch `feat/models`, not yet on any chain) | Replace the tiers with the open model list (Section 5, 27 Nov 2026): `Models` storage with hash, memory need, G, tolerance and status; `set_model` on the Parameters track; validator model declarations and the three-validator rule; miners declare and change their model; transition window; embedding job type | `work-verify`, `subnet-registry`, `neuron/` | Runtime upgrade, software release, governance call |
 | Task source | Synthetic prompts (`SN0 task <epoch>:<uid>:<i>: <nonce>`), 8 per miner per epoch, at most 32 tokens | Public-goods queue and hidden control tasks; later paid jobs from the gateway | `neuron/validator.py` | Software release |
 | Task fetching | Miner polls validators every 5 s and gets a fixed task count | Protocol assignment by capacity with a drand-seeded draw; WebSocket streaming for real-time models | `neuron/miner.py`, `tasks.py` | Software release |
@@ -741,7 +747,7 @@ None of the proposed changes touches protected parameters (maximum supply and ha
 | Deposit on a completed trade | – | Returned in full |
 | Deposit on an expired reservation | – | Half returned to its payer, half burned; no arbiter |
 | Incentium halts | Reservation deadlines pass during the halt | Deadlines are extended by the chain's downtime |
-| Order size | 100 ICT until day 90, 1,000 ICT until day 120, 5,000 ICT after, by block height | Unchanged |
+| Order size | 100 ICT until day 90, 1,000 ICT until day 120, 5,000 ICT after, by block height after genesis (day 90 = about 16 Feb 2027; not tied to the launch period) | Unchanged |
 
 **Why half is burned.** The two chains cannot see each other, so an expiry cannot tell whether the taker never locked (blocking an order) or the maker never confirmed. Burning half makes blocking cost 1 % of the fill, and nobody, maker included, gains from a failed trade, so there is no reason to let one fail on purpose. An honest taker whose maker never confirmed also loses 1 %; the taker's own funds on the other chain are refunded as before. Every case can be classified afterwards from the two chains' public data.
 
@@ -758,7 +764,7 @@ Incentium has two layers of participants: miners (Section 5) and network operato
 | Role | On chain | Stake | Reward | Hardware, on top of the node |
 | --- | --- | --- | --- | --- |
 | Block producer | `staking.validate` with session keys (Section 17) | Bond ≥ 100 ICT | 2 % of issuance and all fees, by era points | – |
-| SN0 validator | Registered in SN0 with a validator permit; declares the models it checks | ≥ 1,000 ICT from day 90 | Validators' share of SN0 issuance | The declared models (2B: ~2 GB of memory; 9B: an 8 GB graphics card) |
+| SN0 validator | Registered in SN0 with a validator permit; declares the models it checks | ≥ 1,000 ICT from 1 January 2027 | Validators' share of SN0 issuance | The declared models (2B: ~2 GB of memory; 9B: an 8 GB graphics card) |
 | Public RPC | Entry in `Endpoints` (kind `Rpc`) | Deposit 100 ICT (*proposed*) | Up to 5 % of issuance, shared by availability score (weight 1) | Open port 443 with TLS; 2 cores and 4 GB of memory more for traffic |
 | Archive | Entry in `Endpoints` (kind `Archive`) | Deposit 100 ICT (*proposed*) | Same share, weight 2 | Archive pruning; disk grows with the chain (about 200 GB the first year, *estimate*) |
 
