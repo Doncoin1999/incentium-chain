@@ -63,7 +63,11 @@ pub mod pallet {
     use scale_info::TypeInfo;
     extern crate alloc;
 
+    /// 2: swap version 2 (no deposit arbiter; `DepositState` without `Disputable`).
+    const STORAGE_VERSION: StorageVersion = StorageVersion::new(2);
+
     #[pallet::pallet]
+    #[pallet::storage_version(STORAGE_VERSION)]
     pub struct Pallet<T>(_);
 
     #[pallet::composite_enum]
