@@ -438,7 +438,7 @@ Simulate the revenue cap (Section 8) with self-paid revenue at several sizes, an
 | Governance (treasury, bounties, child bounties, multisig, referenda, conviction voting, launch-end hook) | Done | Runtime tests, including that the launch vault and the fund cannot vote |
 | Mainnet scripts (keys, genesis, node, SN0, miner, watchdog, runtime upgrade) and runbook docs/MAINNET.md | Done | Used for the 18 Nov 2026 launch |
 
-Mainnet has run since the evening of 18 November 2026, which started the launch period; it ends on 1 January 2027 (runtime 16). Not yet in the runtime: Frontier EVM and the Hyperlane bridge (Section 14), the `access` module (Section 13) and the Phase 2–3 modules (`amm`, `buyback`, `alpha-assets`, `utility-metrics`, `payments`).
+Mainnet has run since the evening of 18 November 2026, which started the launch period; it ends on 1 January 2027 (runtime 16). Not yet in the mainnet runtime: the EVM (`pallet-revive`, on the testnet since 22 Nov 2026; mainnet chain ID 428428 applied for) and the Hyperlane bridge (Section 14), the `access` module (Section 13) and the Phase 2–3 modules (`amm`, `buyback`, `alpha-assets`, `utility-metrics`, `payments`).
 
 The status on 20 Nov 2026 and the changes that follow from the SN0 review are in Section 16.
 
@@ -637,7 +637,7 @@ ICT reaches EVM wallets and exchanges through a Hyperlane Warp Route between the
 
 ### 14.1 Design
 
-1. **EVM on the Incentium chain.** The runtime adds Frontier (`pallet-evm`, `pallet-ethereum`), so MetaMask and Solidity contracts work directly on the chain. Each EVM address maps to a native account; ICT keeps 9 decimals natively and is shown with 18 decimals in the EVM through Frontier's balance adapter.
+1. **EVM on the Incentium chain.** The runtime adds `pallet-revive` (REVM backend, pallet index 30), so MetaMask and Solidity contracts work directly on the chain; Ethereum JSON-RPC comes from Parity's `eth-rpc` server beside a node. (Frontier was planned first but has no release for the SDK version the chain runs.) Each EVM address maps to a native account; ICT keeps 9 decimals natively and is shown with 18 decimals in the EVM. **Status (29 Nov 2026):** on the testnet since 22 Nov 2026 (RPC `https://evm-testnet.incentium.org`, chain ID 20261118); planned for mainnet and technically prepared, chain ID 428428. Both IDs applied for in ethereum-lists/chains on 29 Nov 2026 (mainnet with status *incubating* until its EVM runs).
 2. **Hyperlane core** contracts are deployed on the Incentium EVM with Hyperlane's own tooling (`hyperlane core deploy`). They are Hyperlane's standard, widely used contracts; no bridge code is written in-house.
 3. **Warp Route Incentium ↔ Base** (`hyperlane warp deploy`): native ICT is locked as collateral on the Incentium chain, and an equal amount of ICT is minted as an ERC-20 on Base. Moving back burns the ERC-20 and releases the locked ICT. Locked ICT always equals the ERC-20 supply, so the 21,000,000 cap is unchanged.
 4. **Agents run by the project:** Hyperlane validators sign outgoing messages, and a relayer delivers them. The interchain security module (ISM) is a multisig of these validators (proposed: 5 of 7).
@@ -657,7 +657,7 @@ An ICT/USDC pool on a Base DEX is needed before trading can start. If the develo
 
 | Step | Deliverable | Ready by |
 | --- | --- | --- |
-| 1 | Frontier EVM in the runtime, address mapping and decimals | Testnet |
+| 1 | EVM (`pallet-revive`) in the runtime, address mapping and decimals | Testnet: done 22 Nov 2026. Mainnet: chain ID 428428 applied for; after benchmarking on the mainnet servers |
 | 2 | Hyperlane core and Warp Route against Base Sepolia | Testnet |
 | 3 | Bridge page with Talisman and MetaMask | Before day 90 after genesis (about 16 Feb 2027) |
 | 4 | External audit; validator keys in HSMs | Before day 90 after genesis |
@@ -703,7 +703,7 @@ On 26 November 2026 the testnet runs runtime 12 (subnet registration and issuanc
 | Alpha and Phase 3 economics | Alpha rules decided 25–26 Nov 2026 and simulated (`sim/DECIDED.md`); `subnet-pools` built to them (real reserves, opening after 10 days, hold-back, price limits, dividends and take), connected to the registry and consensus with the bootstrap rule; 23 pallet tests; in runtime 12 on the testnet, where SN1 was bought on 26 Nov 2026 and its pool opens 10 days later; incentium.org/pools stakes from one's own wallet | Finish the rehearsal (opening, staking, a crash test, dividends, take); audit; then `utility-metrics`, `payments`; add the revenue cap and the pooled SN0 payment pot; simulate the Phase 3 setup as a whole | `pallets/subnet-pools`, new pallets | Rehearsal, audit, runtime upgrade |
 | Gateway and access | Not built | Gateway with streaming, failover, batch and payment receipts; `access` module (Section 13) | New service, new pallet | Build, legal review |
 | Miner onboarding | Pull-based miner; node for Mac and Windows; `install-miner.sh` picks the model on Linux; the model takes at most a quarter of memory | Model picker in the app listing every open model the machine can run; test the Linux installer on an NVIDIA machine; pool web page, Docker image (Section 12) | `neuron/`, `scripts/` | Software release |
-| EVM and bridge | Not in the runtime | Frontier and Hyperlane route (Section 14), or rely on the atomic swap until a bridge is audited | Runtime, contracts | Decision, then build and audit |
+| EVM and bridge | Testnet: `pallet-revive` since 22 Nov 2026, Hyperlane test route. Mainnet: not yet; chain IDs 20261118 (testnet) and 428428 (mainnet) applied for 29 Nov 2026 | Benchmark `pallet-revive` on mainnet hardware, then the mainnet upgrade; bridge after an audit | Runtime, contracts | Decision, then build and audit |
 | Legal | No legal entity | Review of the contracting party for paid users, GDPR for the gateway, MiCA for trading and marketing, EU AI Act Article 50 | – | External advice |
 
 None of the proposed changes touches protected parameters (maximum supply and halving, for ICT and every Alpha token). The 50% issuance-funded buyback floor was dropped on 25 Nov 2026, before any Alpha module was built.

@@ -1201,7 +1201,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>Mainnet has run since the evening of 18 November 2026, which started the launch period; it ends on 1 January 2027 (runtime 16). Not yet in the runtime: Frontier EVM and the Hyperlane bridge (Section 14), the <code>access</code> module (Section 13) and the Phase 2–3 modules (<code>amm</code>, <code>buyback</code>, <code>alpha-assets</code>, <code>utility-metrics</code>, <code>payments</code>).</p>
+<p>Mainnet has run since the evening of 18 November 2026, which started the launch period; it ends on 1 January 2027 (runtime 16). Not yet in the mainnet runtime: the EVM (<code>pallet-revive</code>, on the testnet since 22 Nov 2026; mainnet chain ID 428428 applied for) and the Hyperlane bridge (Section 14), the <code>access</code> module (Section 13) and the Phase 2–3 modules (<code>amm</code>, <code>buyback</code>, <code>alpha-assets</code>, <code>utility-metrics</code>, <code>payments</code>).</p>
 <p>The status on 20 Nov 2026 and the changes that follow from the SN0 review are in Section 16.</p>
 <p>One finding from the Rust port: price-aware injection keeps the Alpha side of a pool level, so the ICT side grows by the buyback budget and the Alpha price rises over time. This matches the simulation and is the intended effect: price-aware injection prevents dilution; it does not hold the price constant.</p>
 <h2 id="10-alpha-marketplace-simulation-round-2">10. Alpha marketplace (simulation round 2)<a class="anchor" href="#10-alpha-marketplace-simulation-round-2" aria-label="Link to this section">#</a></h2>
@@ -1634,7 +1634,7 @@
 <p>ICT reaches EVM wallets and exchanges through a Hyperlane Warp Route between the Incentium chain and Base, which the project deploys and operates itself without anyone's permission. The bridge is built and tested on testnet ahead of time, but is not switched on for mainnet until day 90; it then opens with caps.</p>
 <h3 id="141-design">14.1 Design<a class="anchor" href="#141-design" aria-label="Link to this section">#</a></h3>
 <ol>
-<li><strong>EVM on the Incentium chain.</strong> The runtime adds Frontier (<code>pallet-evm</code>, <code>pallet-ethereum</code>), so MetaMask and Solidity contracts work directly on the chain. Each EVM address maps to a native account; ICT keeps 9 decimals natively and is shown with 18 decimals in the EVM through Frontier's balance adapter.</li>
+<li><strong>EVM on the Incentium chain.</strong> The runtime adds <code>pallet-revive</code> (REVM backend, pallet index 30), so MetaMask and Solidity contracts work directly on the chain; Ethereum JSON-RPC comes from Parity's <code>eth-rpc</code> server beside a node. (Frontier was planned first but has no release for the SDK version the chain runs.) Each EVM address maps to a native account; ICT keeps 9 decimals natively and is shown with 18 decimals in the EVM. <strong>Status (29 Nov 2026):</strong> on the testnet since 22 Nov 2026 (RPC <code>https://evm-testnet.incentium.org</code>, chain ID 20261118); planned for mainnet and technically prepared, chain ID 428428. Both IDs applied for in ethereum-lists/chains on 29 Nov 2026 (mainnet with status <em>incubating</em> until its EVM runs).</li>
 <li><strong>Hyperlane core</strong> contracts are deployed on the Incentium EVM with Hyperlane's own tooling (<code>hyperlane core deploy</code>). They are Hyperlane's standard, widely used contracts; no bridge code is written in-house.</li>
 <li><strong>Warp Route Incentium ↔ Base</strong> (<code>hyperlane warp deploy</code>): native ICT is locked as collateral on the Incentium chain, and an equal amount of ICT is minted as an ERC-20 on Base. Moving back burns the ERC-20 and releases the locked ICT. Locked ICT always equals the ERC-20 supply, so the 21,000,000 cap is unchanged.</li>
 <li><strong>Agents run by the project:</strong> Hyperlane validators sign outgoing messages, and a relayer delivers them. The interchain security module (ISM) is a multisig of these validators (proposed: 5 of 7).</li>
@@ -1661,8 +1661,8 @@
 <tbody>
 <tr>
 <td>1</td>
-<td>Frontier EVM in the runtime, address mapping and decimals</td>
-<td>Testnet</td>
+<td>EVM (<code>pallet-revive</code>) in the runtime, address mapping and decimals</td>
+<td>Testnet: done 22 Nov 2026. Mainnet: chain ID 428428 applied for; after benchmarking on the mainnet servers</td>
 </tr>
 <tr>
 <td>2</td>
@@ -1885,8 +1885,8 @@
 </tr>
 <tr>
 <td>EVM and bridge</td>
-<td>Not in the runtime</td>
-<td>Frontier and Hyperlane route (Section 14), or rely on the atomic swap until a bridge is audited</td>
+<td>Testnet: <code>pallet-revive</code> since 22 Nov 2026, Hyperlane test route. Mainnet: not yet; chain IDs 20261118 (testnet) and 428428 (mainnet) applied for 29 Nov 2026</td>
+<td>Benchmark <code>pallet-revive</code> on mainnet hardware, then the mainnet upgrade; bridge after an audit</td>
 <td>Runtime, contracts</td>
 <td>Decision, then build and audit</td>
 </tr>
