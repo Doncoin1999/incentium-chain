@@ -1,4 +1,4 @@
-use crate::{mock::*, Error, LastSettled, Stake};
+use crate::{mock::*, Error, LastSettled, Sn0FloorPpm, Stake, SubnetsShare};
 use polkadot_sdk::frame_support::{assert_noop, assert_ok, traits::Hooks};
 use polkadot_sdk::sp_core::H256;
 
@@ -238,6 +238,17 @@ fn before_the_unlock_sn0_gets_the_whole_pot() {
     });
 }
 
+/// What `ict-emission` leaves in the pot of 1,000,000 issued when the subnets get `share` of
+/// issuance: the fund's 10 % comes out of SN0's part only.
+fn pot_for(share: u128) -> u128 {
+    1_000_000 - 100_000 * (1_000_000 - share) / 1_000_000
+}
+
+/// Put the share in force for the epoch, as `begin_settle` does for the next one.
+fn sync_share() {
+    SubnetsShare::<Test>::put(Consensus::others_share_ppm() as u32);
+}
+
 #[test]
 fn other_subnets_ramp_in_over_180_days_by_stake_and_sn0_keeps_half_of_issuance() {
     new_test_ext().execute_with(|| {
@@ -247,27 +258,71 @@ fn other_subnets_ramp_in_over_180_days_by_stake_and_sn0_keeps_half_of_issuance()
         add_subnet(3); // no stake: no slice
         SubnetTotalStake::<Test>::insert(1, 3_000);
         SubnetTotalStake::<Test>::insert(2, 1_000);
-        let pot = 900_000u128; // 90 % of 1,000,000 issued; the fund took 100,000
-        assert_eq!(Consensus::allocation(pot), vec![(0, pot)]); // day 0
+        sync_share();
+        assert_eq!(Consensus::allocation(900_000), vec![(0, 900_000)]); // day 0
 
         System::set_block_number(1 + EMISSION_RAMP_BLOCKS as u64 / 2);
+        sync_share();
+        let pot = pot_for(250_000);
+        assert_eq!(pot, 925_000);
         let half = Consensus::allocation(pot);
         assert_eq!(half.iter().map(|(_, x)| x).sum::<u128>(), pot);
         assert_eq!(half.len(), 3);
-        // Half of the 444,444 ppm maximum.
+        // Half of the 500,000 maximum, undiminished by the fund.
         let others = half[1].1 + half[2].1;
-        assert!(close(others, 199_999), "{half:?}");
+        assert!(close(others, 250_000), "{half:?}");
         let of = |n: u16| half.iter().find(|(k, _)| *k == n).map(|x| x.1).unwrap();
         assert!(close(of(1), 3 * of(2)));
 
         for days in [180u64, 400, 2_000] {
             System::set_block_number(1 + days * 7_200);
+            sync_share();
+            let pot = pot_for(500_000);
             let full = Consensus::allocation(pot);
             assert_eq!(full[0].0, 0);
-            // SN0 keeps at least 500,000 of the 1,000,000 issued.
-            assert!(full[0].1 >= 500_000, "day {days}: {}", full[0].1);
-            assert!(close(full[0].1, 500_000));
+            // The subnets get exactly half of the 1,000,000 issued; SN0 keeps the other half:
+            // 450,000 in the pot plus the 50,000 minted to the fund out of its part.
+            let others: u128 = full[1..].iter().map(|x| x.1).sum();
+            assert!(close(others, 500_000), "day {days}: {full:?}");
+            assert!(close(full[0].1 + (1_000_000 - pot), 500_000));
         }
+    });
+}
+
+#[test]
+fn sn0_floor_is_a_protected_parameter() {
+    new_test_ext().execute_with(|| {
+        assert_eq!(Sn0FloorPpm::<Test>::get(), 500_000);
+        // Only the Protected origin (Root in this mock) may change it.
+        assert_noop!(
+            Consensus::set_sn0_floor(RuntimeOrigin::signed(5), 400_000),
+            polkadot_sdk::sp_runtime::DispatchError::BadOrigin
+        );
+        assert_noop!(
+            Consensus::set_sn0_floor(RuntimeOrigin::root(), 1_000_001),
+            Error::<Test>::ShareTooHigh
+        );
+        assert_ok!(Consensus::set_sn0_floor(RuntimeOrigin::root(), 700_000));
+        unlock_at(1);
+        add_subnet(1);
+        SubnetTotalStake::<Test>::insert(1, 1_000);
+        System::set_block_number(1 + 400 * 7_200);
+        assert_eq!(Consensus::others_share_ppm(), 300_000);
+    });
+}
+
+#[test]
+fn settling_sets_the_subnets_share_for_the_next_epoch() {
+    new_test_ext().execute_with(|| {
+        unlock_at(1);
+        add_subnet(1);
+        System::set_block_number(1 + 400 * 7_200);
+        // No subnet has stake: SN0 keeps everything, and the fund takes its full share.
+        Consensus::begin_settle(0);
+        assert_eq!(SubnetsShare::<Test>::get(), 0);
+        SubnetTotalStake::<Test>::insert(1, 1_000);
+        Consensus::begin_settle(1);
+        assert_eq!(SubnetsShare::<Test>::get(), 500_000);
     });
 }
 
@@ -313,7 +368,8 @@ fn subnet_pays_owner_12_miners_50_validators_38_percent() {
         }
         assert_ok!(Consensus::stake_subnet(RuntimeOrigin::signed(5), 1, 10_000));
         unlock_at(0);
-        // Well past the ramp: SN1 gets the full 444,444 ppm of the pot.
+        // Well past the ramp: SN1 gets half of the 1,000,000 issued (555,555 ppm of a pot that
+        // was minted with the fund's full 10 %).
         let b = 200 * 7_200u64;
         System::set_block_number(b);
         let epoch = Weights::current_epoch();
@@ -332,7 +388,7 @@ fn subnet_pays_owner_12_miners_50_validators_38_percent() {
             Balances::free_balance(5),
         );
         Consensus::settle(epoch);
-        let slice = 900_000u128 * 444_444 / 1_000_000; // 399,999
+        let slice = 900_000u128 * 555_555 / 1_000_000; // 499,999
         let got = |a: u64, before: u128| Balances::free_balance(a) - before;
         assert_eq!(got(OWNER, o), slice * 120_000 / 1_000_000);
         let miners = got(6, m6) + got(7, m7);
@@ -424,7 +480,7 @@ fn subnet_penalties_and_bans_cut_a_miner_out() {
         pallet_subnet_registry::WorkPenalized::<Test>::insert((1u16, b / 10, 1u16), ());
         let (g6, g7) = run(b);
         assert_eq!(g6, 0);
-        assert!(close(g7, 399_999 / 2), "{g7}");
+        assert!(close(g7, 499_999 / 2), "{g7}");
         // Miner 7 banned from SN1: no payout there, even with weight.
         pallet_subnet_registry::SubnetBanned::<Test>::insert(1u16, 7u64, ());
         let (g6, g7) = run(b + 100);
@@ -470,9 +526,9 @@ fn settlement_is_spread_one_subnet_per_block_after_sn0() {
         assert_eq!(PendingSettle::<Test>::get().unwrap().1.len(), 1);
         go_to(b + 22);
         assert!(PendingSettle::<Test>::get().is_none());
-        // Both owner shares paid: 12 % of 399,999, split 1:3 by stake.
+        // Both owner shares paid: 12 % of 499,999, split 1:3 by stake.
         let paid = Balances::free_balance(OWNER) - owner;
-        assert!(close(paid, 399_999 * 12 / 100), "{paid}");
+        assert!(close(paid, 499_999 * 12 / 100), "{paid}");
         assert_eq!(LastActiveStake::<Test>::get(1), 10_000);
         assert_eq!(LastActiveStake::<Test>::get(2), 30_000);
         // Two paid miners per subnet: not "healthy" (needs 3), so no healthy block yet.
@@ -525,6 +581,7 @@ fn with_alpha_the_pot_is_shared_by_the_ict_in_each_pool() {
             m.borrow_mut().insert(2, 1_000);
         });
         System::set_block_number(1 + 400 * 7_200);
+        sync_share();
         let a = Consensus::allocation(900_000);
         let of = |n: u16| a.iter().find(|(k, _)| *k == n).map(|x| x.1).unwrap();
         assert!(close(of(1), 3 * of(2)), "{a:?}");
@@ -552,7 +609,7 @@ fn with_alpha_validators_weigh_by_alpha_and_are_paid_through_the_pool() {
         assert_ok!(Balances::force_set_balance(RuntimeOrigin::root(), POT, 900_000));
         let (o, m6, v5) = (Balances::free_balance(OWNER), Balances::free_balance(6), Balances::free_balance(5));
         Consensus::settle(epoch);
-        let slice = 900_000u128 * 444_444 / 1_000_000;
+        let slice = 900_000u128 * 555_555 / 1_000_000;
         // owner 12 % and miners 50 % as before, in ICT
         assert_eq!(Balances::free_balance(OWNER) - o, slice * 120_000 / 1_000_000);
         assert!(Balances::free_balance(6) > m6);

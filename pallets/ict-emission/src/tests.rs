@@ -143,3 +143,20 @@ fn endpoint_share_starts_at_zero_and_is_carved_out_of_the_fund() {
         );
     });
 }
+
+#[test]
+fn deductions_come_from_sn0s_part_only() {
+    new_test_ext().execute_with(|| {
+        assert_ok!(Emission::set_endpoint_share(RuntimeOrigin::root(), 50_000));
+        // The other subnets get half of issuance this epoch.
+        SubnetsShare::set(500_000);
+        run_blocks(10);
+        // Of 10 ICT, SN0's part is 5: the fund takes 3 %, producers 2 % and endpoints 5 % of
+        // that, 0.5 ICT together; the pot holds the subnets' undiminished 5 and SN0's 4.5.
+        assert_eq!(Balances::free_balance(FUND), 15 * UNIT / 100);
+        assert_eq!(Balances::free_balance(VPOT), UNIT / 10);
+        assert_eq!(Balances::free_balance(EPOT), 25 * UNIT / 100);
+        assert_eq!(Balances::free_balance(POT), 95 * UNIT / 10);
+        SubnetsShare::set(0);
+    });
+}

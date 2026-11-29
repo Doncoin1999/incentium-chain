@@ -212,6 +212,15 @@ impl pallet_ict_emission::Config for Runtime {
     type SubnetPot = SubnetPot;
     type ValidatorPot = crate::block_production::ValidatorPot;
     type EndpointPot = EndpointPot;
+    type SubnetsShare = SubnetsShareNow;
+}
+
+/// Share of issuance that SN1 and later get this epoch (set by consensus at each settlement).
+pub struct SubnetsShareNow;
+impl frame_support::traits::Get<u32> for SubnetsShareNow {
+    fn get() -> u32 {
+        pallet_ict_consensus::SubnetsShare::<Runtime>::get()
+    }
 }
 
 impl pallet_subnet_registry::Config for Runtime {
@@ -258,17 +267,13 @@ impl pallet_work_verify::Config for Runtime {
     type MaxPayees = MaxPayees;
 }
 
-/// SN0 keeps at least 50 % of all issuance. The development fund takes its share before the
-/// pot, so as a share of the pot that is 0.5 / (1 - fund share): 555,556 ppm at 10 %.
-pub struct Sn0MinPotPpm;
-impl frame_support::traits::Get<u32> for Sn0MinPotPpm {
+/// What `ict-emission` takes out of SN0's part for the fund, the block producers and the
+/// endpoints together: the fund share (10 %). SN0 keeps at least `Sn0FloorPpm` (50 %) of all
+/// issuance, these included; the other subnets' part is never reduced by them (29 Nov 2026).
+pub struct Sn0DeductionPpm;
+impl frame_support::traits::Get<u32> for Sn0DeductionPpm {
     fn get() -> u32 {
-        const SN0_MIN_OF_ISSUANCE: u64 = 500_000;
-        let fund = pallet_ict_emission::FundShare::<Runtime>::get() as u64;
-        let pot = 1_000_000u64.saturating_sub(fund).max(1);
-        (SN0_MIN_OF_ISSUANCE * 1_000_000)
-            .div_ceil(pot)
-            .min(1_000_000) as u32
+        pallet_ict_emission::FundShare::<Runtime>::get()
     }
 }
 
@@ -281,7 +286,8 @@ impl pallet_ict_consensus::Config for Runtime {
     type SubnetPot = SubnetPot;
     type MinerSharePpm = MinerSharePpm;
     type Sn0MinerSharePpm = Sn0MinerSharePpm;
-    type Sn0MinPotPpm = Sn0MinPotPpm;
+    type Sn0DeductionPpm = Sn0DeductionPpm;
+    type ProtectedOrigin = crate::governance::EnsureProtected;
     type KappaPpm = KappaPpm;
     type MaxValidatorPpm = MaxValidatorPpm;
     type MinValidatorStake = MinValidatorStake;
@@ -421,15 +427,15 @@ parameter_types! {
 }
 
 /// What the start-price formula needs: the ICT a day the average subnet other than SN0
-/// receives (all issuance less the fund, less SN0's floor of half of all issuance, shared
-/// by the subnets) and the days until ICT's next halving.
+/// receives (all issuance less SN0's floor, shared by the subnets; the fund's share comes out
+/// of SN0's part) and the days until ICT's next halving.
 pub struct PoolIssuance;
 impl pallet_subnet_pools::IssuanceInfo for PoolIssuance {
     fn subnet_ict_per_day() -> u128 {
         let halvings = pallet_ict_emission::Halvings::<Runtime>::get();
         let per_day = ict_economics::emission::block_reward(halvings) * ict_economics::BLOCKS_PER_DAY as u128;
-        let fund = pallet_ict_emission::FundShare::<Runtime>::get() as u128;
-        let others_ppm = 1_000_000u128.saturating_sub(fund).saturating_sub(500_000);
+        let floor = pallet_ict_consensus::Sn0FloorPpm::<Runtime>::get() as u128;
+        let others_ppm = 1_000_000u128.saturating_sub(floor.min(1_000_000));
         let n = (pallet_subnet_registry::SubnetCount::<Runtime>::get() as u128).max(1);
         per_day * others_ppm / 1_000_000 / n
     }

@@ -36,6 +36,7 @@ parameter_types! {
     pub const SubnetPot: u64 = POT;
     pub const ValidatorPot: u64 = VPOT;
     pub const EndpointPot: u64 = EPOT;
+    pub static SubnetsShare: u32 = 0;
 }
 
 impl pallet_ict_emission::Config for Test {
@@ -46,6 +47,7 @@ impl pallet_ict_emission::Config for Test {
     type SubnetPot = SubnetPot;
     type ValidatorPot = ValidatorPot;
     type EndpointPot = EndpointPot;
+    type SubnetsShare = SubnetsShare;
 }
 
 pub fn new_test_ext() -> sp_io::TestExternalities {
