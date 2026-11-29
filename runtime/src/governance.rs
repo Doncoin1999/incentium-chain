@@ -65,6 +65,9 @@ pub mod pallet_custom_origins {
         Emergency,
         /// Changes protocol parameters from a fixed list only (runtime 12).
         Parameters,
+        /// Changes protected parameters only (SN0's floor): 75 % approval and a 30-day
+        /// time-lock (runtime 16).
+        Protected,
     }
 }
 
@@ -131,6 +134,25 @@ impl<O: Into<Result<CustomOrigin, O>> + From<CustomOrigin>> frame_support::trait
     #[cfg(feature = "runtime-benchmarks")]
     fn try_successful_origin() -> Result<O, ()> {
         Ok(O::from(CustomOrigin::Parameters))
+    }
+}
+
+/// The Protected track's origin: protected parameters only (SN0's floor), decided with 75 %
+/// approval and carried out 30 days after approval at the earliest.
+pub struct EnsureProtected;
+impl<O: Into<Result<CustomOrigin, O>> + From<CustomOrigin>> frame_support::traits::EnsureOrigin<O>
+    for EnsureProtected
+{
+    type Success = ();
+    fn try_origin(o: O) -> Result<(), O> {
+        o.into().and_then(|o| match o {
+            CustomOrigin::Protected => Ok(()),
+            other => Err(O::from(other)),
+        })
+    }
+    #[cfg(feature = "runtime-benchmarks")]
+    fn try_successful_origin() -> Result<O, ()> {
+        Ok(O::from(CustomOrigin::Protected))
     }
 }
 
@@ -348,6 +370,7 @@ pub const TRACK_TREASURER: u16 = 1;
 pub const TRACK_SMALL_SPENDER: u16 = 2;
 pub const TRACK_EMERGENCY: u16 = 3;
 pub const TRACK_PARAMETERS: u16 = 4;
+pub const TRACK_PROTECTED: u16 = 5;
 
 const fn pct(x: u32) -> Perbill {
     Perbill::from_percent(x)
@@ -363,7 +386,7 @@ const fn linear(floor: u32, ceil: u32) -> Curve {
     }
 }
 
-const TRACKS: [Track<u16, Balance, BlockNumber>; 5] = [
+const TRACKS: [Track<u16, Balance, BlockNumber>; 6] = [
     Track {
         id: TRACK_ROOT,
         info: TrackInfo {
@@ -439,6 +462,22 @@ const TRACKS: [Track<u16, Balance, BlockNumber>; 5] = [
             min_support: linear(3, 30),
         },
     },
+    // Protected parameters (SN0's floor of 50 % of issuance, decided 29 Nov 2026): at least
+    // 75 % approval and a 30-day time-lock between approval and effect.
+    Track {
+        id: TRACK_PROTECTED,
+        info: TrackInfo {
+            name: s("protected"),
+            max_deciding: 1,
+            decision_deposit: 100 * UNIT,
+            prepare_period: DAYS,
+            decision_period: 7 * DAYS,
+            confirm_period: DAYS,
+            min_enactment_period: 30 * DAYS,
+            min_approval: linear(75, 100),
+            min_support: linear(5, 50),
+        },
+    },
 ];
 
 pub struct TracksInfo;
@@ -459,6 +498,7 @@ impl pallet_referenda::TracksInfo<Balance, BlockNumber> for TracksInfo {
             Ok(CustomOrigin::SmallSpender) => Ok(TRACK_SMALL_SPENDER),
             Ok(CustomOrigin::Emergency) => Ok(TRACK_EMERGENCY),
             Ok(CustomOrigin::Parameters) => Ok(TRACK_PARAMETERS),
+            Ok(CustomOrigin::Protected) => Ok(TRACK_PROTECTED),
             Err(_) => Err(()),
         }
     }
@@ -523,7 +563,7 @@ pub mod pallet_launch {
     use polkadot_sdk::frame_support::pallet_prelude::*;
     use polkadot_sdk::frame_system::{pallet_prelude::*, RawOrigin};
     use polkadot_sdk::sp_runtime::traits::{SaturatedConversion, StaticLookup};
-    use polkadot_sdk::{pallet_bounties, pallet_sudo, pallet_treasury};
+    use polkadot_sdk::{pallet_bounties, pallet_sudo, pallet_timestamp, pallet_treasury};
 
     type BalanceOf<T> = pallet_treasury::BalanceOf<T>;
 
@@ -533,10 +573,16 @@ pub mod pallet_launch {
         + pallet_bounties::Config
         + pallet_sudo::Config
         + pallet_subnet_registry::Config
+        + pallet_timestamp::Config<Moment = u64>
     {
         #[allow(deprecated)]
         type RuntimeEvent: From<Event<Self>>
             + IsType<<Self as polkadot_sdk::frame_system::Config>::RuntimeEvent>;
+        /// The launch period ends in the first block whose parent has a timestamp at or after
+        /// this time (Unix milliseconds), even if its block count has not run out. 0 = no date.
+        /// It can only shorten the period, never extend it.
+        #[pallet::constant]
+        type LaunchEndsAt: Get<u64>;
     }
 
     #[pallet::pallet]
@@ -583,6 +629,10 @@ pub mod pallet_launch {
     #[pallet::event]
     #[pallet::generate_deposit(pub(super) fn deposit_event)]
     pub enum Event<T: Config> {
+        /// The fixed end date was reached: the launch period ends in this block.
+        LaunchEndDateReached {
+            block: u32,
+        },
         /// The launch period ended: bounties created, sudo removed.
         LaunchEnded {
             bounties: u32,
@@ -604,11 +654,25 @@ pub mod pallet_launch {
     #[pallet::hooks]
     impl<T: Config> Hooks<BlockNumberFor<T>> for Pallet<T> {
         fn on_initialize(n: BlockNumberFor<T>) -> Weight {
-            let until = pallet_subnet_registry::BootstrapUntil::<T>::get();
+            let mut until = pallet_subnet_registry::BootstrapUntil::<T>::get();
             let n: u32 = n.saturated_into();
-            if until == 0 || n < until || Done::<T>::get() {
+            if until == 0 || Done::<T>::get() {
                 return T::DbWeight::get().reads(2);
             }
+            if n < until {
+                // The end date (decided 29 Nov 2026: 1 January 2027) ends the period early.
+                // `Now` still holds the parent block's time here, so the period ends at most
+                // one block after the date.
+                let ends_at = T::LaunchEndsAt::get();
+                let now = pallet_timestamp::Now::<T>::get();
+                if ends_at == 0 || now < ends_at {
+                    return T::DbWeight::get().reads(3);
+                }
+                pallet_subnet_registry::BootstrapUntil::<T>::put(n);
+                until = n;
+                Self::deposit_event(Event::LaunchEndDateReached { block: n });
+            }
+            debug_assert!(n >= until);
             Self::end_launch();
             // A handful of bounty calls and one sudo call; well within a block.
             Weight::from_parts(500_000_000, 100_000)
@@ -683,8 +747,15 @@ pub mod pallet_launch {
     }
 }
 
+parameter_types! {
+    /// End of the launch period: 1 January 2027 00:00 UTC (decided 29 Nov 2026; it was 90 days
+    /// after genesis). From then on Incentium is open to everyone on the same terms.
+    pub const LaunchEndsAt: u64 = 1_798_761_600_000;
+}
+
 impl pallet_launch::Config for Runtime {
     type RuntimeEvent = RuntimeEvent;
+    type LaunchEndsAt = LaunchEndsAt;
 }
 
 // ---------------------------------------------------------------- emergency upgrades

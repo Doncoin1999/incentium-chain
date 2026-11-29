@@ -427,6 +427,46 @@ fn launch_end_creates_the_disclosed_bounties_and_removes_sudo() {
 }
 
 #[test]
+fn launch_period_ends_by_itself_on_1_january_2027() {
+    use genesis_config_presets::BOOTSTRAP_PRESET;
+    ext_from_preset(BOOTSTRAP_PRESET).execute_with(|| {
+        let ends_at = governance::LaunchEndsAt::get();
+        assert_eq!(ends_at, 1_798_761_600_000, "2027-01-01 00:00 UTC");
+        let full = pallet_subnet_registry::BootstrapUntil::<Runtime>::get();
+        assert!(full > 1_000, "the block-count end is still set");
+
+        // Before the date nothing happens, even late in the block count.
+        System::set_block_number(500);
+        pallet_timestamp::Now::<Runtime>::put(ends_at - 1);
+        Launch::on_initialize(500);
+        assert!(Registry::in_bootstrap());
+        assert!(!governance::pallet_launch::Done::<Runtime>::get());
+        assert!(pallet_sudo::Key::<Runtime>::get().is_some());
+
+        // The first block after the date ends the period: open registration, sudo gone,
+        // bounties created, rewards no longer locked, and the vault schedule counts from here.
+        System::set_block_number(501);
+        pallet_timestamp::Now::<Runtime>::put(ends_at);
+        Launch::on_initialize(501);
+        assert_eq!(
+            pallet_subnet_registry::BootstrapUntil::<Runtime>::get(),
+            501
+        );
+        assert!(!Registry::in_bootstrap());
+        assert!(governance::pallet_launch::Done::<Runtime>::get());
+        assert_eq!(pallet_sudo::Key::<Runtime>::get(), None);
+
+        // It runs once and never moves the end again.
+        System::set_block_number(502);
+        Launch::on_initialize(502);
+        assert_eq!(
+            pallet_subnet_registry::BootstrapUntil::<Runtime>::get(),
+            501
+        );
+    });
+}
+
+#[test]
 fn devnet_without_a_launch_period_never_runs_the_end_of_launch() {
     ext_from_preset(sp_genesis_builder::LOCAL_TESTNET_RUNTIME_PRESET).execute_with(|| {
         System::set_block_number(1_000_000);
@@ -552,16 +592,43 @@ fn subnet_unlock_sees_sudo_and_approved_referenda() {
 }
 
 #[test]
-fn sn0_keeps_half_of_all_issuance_whatever_the_fund_share() {
+fn sn0_floor_is_half_of_all_issuance_and_only_the_protected_track_changes_it() {
     use frame_support::traits::Get;
     ext_from_preset(sp_genesis_builder::DEV_RUNTIME_PRESET).execute_with(|| {
-        // 10 % fund: 0.5 / 0.9 of the pot.
-        assert_eq!(configs::Sn0MinPotPpm::get(), 555_556);
-        assert_ok!(Emission::set_fund_share(RuntimeOrigin::root(), 200_000));
-        assert_eq!(configs::Sn0MinPotPpm::get(), 625_000);
-        assert_ok!(Emission::set_fund_share(RuntimeOrigin::root(), 0));
-        assert_eq!(configs::Sn0MinPotPpm::get(), 500_000);
+        assert_eq!(pallet_ict_consensus::Sn0FloorPpm::<Runtime>::get(), 500_000);
+        // The fund's share comes out of SN0's part, whatever its size.
+        assert_eq!(
+            configs::Sn0DeductionPpm::get(),
+            pallet_ict_emission::FundShare::<Runtime>::get()
+        );
+        // Neither Root (sudo or the Root track) nor the Parameters track can change the floor.
+        assert!(Consensus::set_sn0_floor(RuntimeOrigin::root(), 400_000).is_err());
+        let params: RuntimeOrigin = governance::CustomOrigin::Parameters.into();
+        assert!(Consensus::set_sn0_floor(params, 400_000).is_err());
+        let protected: RuntimeOrigin = governance::CustomOrigin::Protected.into();
+        assert_ok!(Consensus::set_sn0_floor(protected, 600_000));
+        assert_eq!(pallet_ict_consensus::Sn0FloorPpm::<Runtime>::get(), 600_000);
     });
+}
+
+#[test]
+fn the_protected_track_needs_75_percent_and_a_30_day_time_lock() {
+    use pallet_referenda::TracksInfo as _;
+    let t = governance::TracksInfo::tracks()
+        .find(|t| t.id == governance::TRACK_PROTECTED)
+        .expect("protected track");
+    assert_eq!(t.info.min_enactment_period, 30 * DAYS);
+    match t.info.min_approval {
+        pallet_referenda::Curve::LinearDecreasing { floor, .. } => {
+            assert_eq!(floor, sp_runtime::Perbill::from_percent(75))
+        }
+        _ => panic!("unexpected curve"),
+    }
+    let o: OriginCaller = governance::CustomOrigin::Protected.into();
+    assert_eq!(
+        governance::TracksInfo::track_for(&o),
+        Ok(governance::TRACK_PROTECTED)
+    );
 }
 
 #[test]

@@ -55,6 +55,10 @@ pub mod pallet {
         /// returns what it does not pay to the fund (spec Section 19.2).
         #[pallet::constant]
         type EndpointPot: Get<Self::AccountId>;
+        /// Share of issuance that goes to SN1 and later subnets this epoch, in ppm (from
+        /// `ict-consensus`). The fund's, block producers' and endpoints' shares are taken from
+        /// the rest, SN0's part, only (decided 29 Nov 2026). `()` = 0: all issuance is SN0's.
+        type SubnetsShare: Get<u32>;
     }
 
     /// ICT issued since genesis, in base units (1 ICT = 10^9).
@@ -198,14 +202,19 @@ pub mod pallet {
             if issued == 0 {
                 return 0;
             }
-            let split = emission::split(issued, FundShare::<T>::get() as u128);
+            // The shares below are of SN0's part of issuance: the other subnets' part is
+            // never reduced by them.
+            let sn0_part = 1_000_000u128 - (T::SubnetsShare::get() as u128).min(1_000_000);
+            let of_sn0 =
+                |ppm: u32| issued.saturating_mul(ppm as u128) / 1_000_000 * sn0_part / 1_000_000;
+            let fund_total = of_sn0(FundShare::<T>::get());
+            let split = emission::Split {
+                fund: fund_total,
+                subnets: issued - fund_total,
+            };
             // Minting can only fail on overflow of total issuance, which the cap rules out.
-            let to_validators = (issued.saturating_mul(ValidatorShare::<T>::get() as u128)
-                / 1_000_000)
-                .min(split.fund);
-            let to_endpoints = (issued.saturating_mul(EndpointShare::<T>::get() as u128)
-                / 1_000_000)
-                .min(split.fund - to_validators);
+            let to_validators = of_sn0(ValidatorShare::<T>::get()).min(split.fund);
+            let to_endpoints = of_sn0(EndpointShare::<T>::get()).min(split.fund - to_validators);
             let _ = T::Currency::mint_into(
                 &T::FundAccount::get(),
                 split.fund - to_validators - to_endpoints,

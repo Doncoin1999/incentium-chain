@@ -64,7 +64,9 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     authoring_version: 1,
     // 9: pallet-revive (EVM). 10: subnet registration, issuance sharing, subnet control.
     // 11: Emergency track (authorize a runtime upgrade by hash).
-    spec_version: 15,
+    // 16: launch period ends on 1 January 2027; SN0's floor is a protected parameter; the
+    //     fund and the endpoints take their shares from SN0's part only.
+    spec_version: 16,
     impl_version: 1,
     apis: apis::RUNTIME_API_VERSIONS,
     // 2: the transaction extensions changed (EthSetOrigin added).

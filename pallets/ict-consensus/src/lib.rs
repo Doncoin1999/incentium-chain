@@ -10,7 +10,10 @@
 //!   - validators of SN1 and later stake on their own subnet (`stake_subnet`);
 //!   - each epoch the pot is shared between SN0 and the other subnets. The other subnets'
 //!     combined share ramps from 0 to its maximum over 180 days from the unlock, shared by
-//!     their stake. SN0 keeps at least `Sn0MinPotPpm` of the pot (50 % of all issuance);
+//!     their stake. SN0 keeps at least `Sn0FloorPpm` of all issuance (50 %, a protected
+//!     parameter: only the Protected track changes it). The development fund's, block
+//!     producers' and endpoints' shares come out of SN0's part only (`SubnetsShare`, read by
+//!     `ict-emission`), so the other subnets' part is not reduced;
 //!   - SN1 and later pay 50 % to miners, 38 % to validators and 12 % to the owner;
 //!   - SN0 has no owner and splits 50 : 38 between miners and validators
 //!     (`Sn0MinerSharePpm`). Before the unlock SN0 keeps `MinerSharePpm`.
@@ -133,9 +136,13 @@ pub mod pallet {
         /// SN0 miner share after the unlock, in ppm (50 / 88 = 568,182; the rest to validators).
         #[pallet::constant]
         type Sn0MinerSharePpm: Get<u32>;
-        /// Smallest share of the pot kept by SN0 after the unlock, in ppm. The runtime sets it
-        /// so that SN0 keeps 50 % of all issuance (the development fund takes its share first).
-        type Sn0MinPotPpm: Get<u32>;
+        /// Share of SN0's part of issuance that `ict-emission` mints to the development fund,
+        /// the block producers and the RPC/archive nodes (the fund share, in ppm). These come
+        /// out of SN0's part only; the other subnets' part is not reduced (decided 29 Nov 2026).
+        type Sn0DeductionPpm: Get<u32>;
+        /// Origin allowed to change SN0's floor: the Protected track (75 % approval and a
+        /// 30-day time-lock).
+        type ProtectedOrigin: EnsureOrigin<Self::RuntimeOrigin>;
         #[pallet::constant]
         type KappaPpm: Get<u32>;
         #[pallet::constant]
@@ -199,6 +206,22 @@ pub mod pallet {
     #[pallet::storage]
     pub type LastSettled<T> = StorageValue<_, Epoch, OptionQuery>;
 
+    #[pallet::type_value]
+    pub fn DefaultSn0Floor() -> u32 {
+        500_000
+    }
+
+    /// Smallest share of all issuance that SN0 keeps, in ppm (50 %). A protected parameter:
+    /// only the Protected track can change it (decided 29 Nov 2026).
+    #[pallet::storage]
+    pub type Sn0FloorPpm<T> = StorageValue<_, u32, ValueQuery, DefaultSn0Floor>;
+
+    /// Share of all issuance that goes to SN1 and later in the current epoch, in ppm. Set when
+    /// an epoch is settled, for the next one; `ict-emission` reads it to take the fund's,
+    /// block producers' and endpoints' shares from SN0's part only.
+    #[pallet::storage]
+    pub type SubnetsShare<T> = StorageValue<_, u32, ValueQuery>;
+
     /// Rewards earned in the launch period, held in the launch vault per account.
     #[pallet::storage]
     pub type LaunchLocked<T: Config> =
@@ -212,6 +235,10 @@ pub mod pallet {
     #[pallet::event]
     #[pallet::generate_deposit(pub(super) fn deposit_event)]
     pub enum Event<T: Config> {
+        /// SN0's floor was changed on the Protected track.
+        Sn0FloorSet {
+            ppm: u32,
+        },
         Staked {
             who: T::AccountId,
             amount: u128,
@@ -287,6 +314,8 @@ pub mod pallet {
         NothingUnlocked,
         /// The caller is not a neuron of that subnet.
         NotSubnetNeuron,
+        /// A share above 100 %.
+        ShareTooHigh,
         /// Use `stake` / `unstake` for SN0.
         UseSn0Calls,
     }
@@ -461,6 +490,17 @@ pub mod pallet {
             });
             Ok(())
         }
+
+        /// Set SN0's floor: the smallest share of all issuance SN0 keeps (Protected track only).
+        #[pallet::call_index(6)]
+        #[pallet::weight(T::DbWeight::get().writes(1))]
+        pub fn set_sn0_floor(origin: OriginFor<T>, ppm: u32) -> DispatchResult {
+            T::ProtectedOrigin::ensure_origin(origin)?;
+            ensure!(ppm as u128 <= PPM, Error::<T>::ShareTooHigh);
+            Sn0FloorPpm::<T>::put(ppm);
+            Self::deposit_event(Event::Sn0FloorSet { ppm });
+            Ok(())
+        }
     }
 
     impl<T: Config> Pallet<T> {
@@ -552,8 +592,8 @@ pub mod pallet {
             }
         }
 
-        /// Share of the pot that SN1 and later subnets get together now, in ppm: 0 before the
-        /// unlock, then rising linearly over 180 days to `PPM - Sn0MinPotPpm`.
+        /// Share of all issuance that SN1 and later subnets get together now, in ppm: 0 before
+        /// the unlock, then rising linearly over 180 days to `PPM - Sn0FloorPpm`.
         pub fn others_share_ppm() -> u128 {
             let Some(unlocked) = pallet_subnet_registry::UnlockedAt::<T>::get() else {
                 return 0;
@@ -564,14 +604,39 @@ pub mod pallet {
             let now: u64 = polkadot_sdk::frame_system::Pallet::<T>::block_number().saturated_into();
             let elapsed = now.saturating_sub(unlocked as u64) as u128;
             let ramp = mul_div(PPM, elapsed, EMISSION_RAMP_BLOCKS).min(PPM);
-            let max = PPM.saturating_sub(T::Sn0MinPotPpm::get() as u128);
+            let max = PPM.saturating_sub((Sn0FloorPpm::<T>::get() as u128).min(PPM));
             mul_div(max, ramp, PPM)
         }
 
+        /// The other subnets' share of the pot when they get `share` of all issuance and
+        /// `minted` was the share in force while the pot filled: SN0's deductions were minted
+        /// elsewhere, so the pot holds `1 - d (1 - minted)` of issuance.
+        pub fn others_pot_ppm(share: u128, minted: u128) -> u128 {
+            let d = (T::Sn0DeductionPpm::get() as u128).min(PPM);
+            let pot = PPM - mul_div(d, PPM - minted.min(PPM), PPM);
+            if pot == 0 {
+                return 0;
+            }
+            mul_div(share.min(PPM), PPM, pot).min(PPM)
+        }
+
+        /// Whether any subnet besides SN0 has stake (and so can be paid).
+        fn any_staked_subnet() -> bool {
+            Subnets::<T>::iter_keys().filter(|n| *n != SN0).any(|n| {
+                if T::Alpha::active(n) {
+                    T::Alpha::stake_ict(n) > 0
+                } else {
+                    SubnetTotalStake::<T>::get(n) > 0
+                }
+            })
+        }
+
         /// How the pot is shared this epoch: SN0 first, then each staked subnet by its stake.
-        /// Subnets without stake get nothing; if none has stake, SN0 gets the whole pot.
+        /// Subnets without stake get nothing; if none has stake, SN0 gets the whole pot. The
+        /// subnets get their share of issuance now, of the pot as minted (`SubnetsShare`).
         pub fn allocation(pot: u128) -> Vec<(NetUid, u128)> {
-            let share = Self::others_share_ppm();
+            let share =
+                Self::others_pot_ppm(Self::others_share_ppm(), SubnetsShare::<T>::get() as u128);
             let staked: Vec<(NetUid, u128)> = if share == 0 {
                 Vec::new()
             } else {
@@ -646,6 +711,13 @@ pub mod pallet {
             if !queue.is_empty() {
                 PendingSettle::<T>::put((we, BoundedVec::truncate_from(queue)));
             }
+            // The subnets' share of issuance for the next epoch.
+            let next = if Self::others_share_ppm() > 0 && Self::any_staked_subnet() {
+                Self::others_share_ppm()
+            } else {
+                0
+            };
+            SubnetsShare::<T>::put(next as u32);
         }
 
         /// Settle the next queued subnet. Returns its neuron count, or `None` if none waits.
