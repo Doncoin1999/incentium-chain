@@ -738,7 +738,7 @@ None of the proposed changes touches protected parameters (maximum supply and ha
 
 ## 18. ICT⇄USDC atomic swap, version 2
 
-*Decided 26 Nov 2026; replaces the first mainnet deployment.* An order on one chain is filled against a hash-locked payment on the other: Incentium's `ict-swap` pallet holds the ICT side and the `IncentiumSwap` contract on Base the USDC side. No bridge and no third party holds funds. Version 2 removes every privileged address from the Base contract. The pallet has one, added in runtime 17 (below): the retire keys, which can only close the swap for good.
+*Decided 26 Nov 2026; replaces the first mainnet deployment. Order size limits removed 30 Nov 2026.* An order on one chain is filled against a hash-locked payment on the other: Incentium's `ict-swap` pallet holds the ICT side and the `IncentiumSwap` contract on Base the USDC side. No bridge and no third party holds funds. Version 2 removes every privileged address from the Base contract. The pallet has one, added in runtime 17 (below): the retire keys, which can only close the swap for good.
 
 The swap is a temporary market until ICT is listed on a recognised crypto exchange; its trading page is marked as an external provider (decided 29 Nov 2026).
 
@@ -750,7 +750,7 @@ The swap is a temporary market until ICT is listed on a recognised crypto exchan
 | Deposit on a completed trade | – | Returned in full |
 | Deposit on an expired reservation | – | Half returned to its payer, half burned; no arbiter |
 | Incentium halts | Reservation deadlines pass during the halt | Deadlines are extended by the chain's downtime |
-| Order size | 100 ICT until day 90, 1,000 ICT until day 120, 5,000 ICT after, by block height after genesis (day 90 = about 16 Feb 2027; not tied to the launch period) | Unchanged |
+| Order size | 100 ICT until day 90, 1,000 ICT until day 120, 5,000 ICT after, by block height after genesis | No limit (decided 30 Nov 2026; mainnet runtime 18 and the Base contract deployed on the same day) |
 
 **Why half is burned.** The two chains cannot see each other, so an expiry cannot tell whether the taker never locked (blocking an order) or the maker never confirmed. Burning half makes blocking cost 1 % of the fill, and nobody, maker included, gains from a failed trade, so there is no reason to let one fail on purpose. An honest taker whose maker never confirmed also loses 1 %; the taker's own funds on the other chain are refunded as before. Every case can be classified afterwards from the two chains' public data.
 
@@ -758,11 +758,11 @@ The swap is a temporary market until ICT is listed on a recognised crypto exchan
 
 **Incentium pallet.** On `expire_reservation` (unsigned, callable by anyone after the deadline) half the held deposit is released and half burned with `burn_held`, reducing total issuance; event `DepositHalfBurned`. Removed: `DepositArbiter`, `set_deposit_arbiter`, `return_deposit`, `pay_deposit_to_maker`, `DepositDisputeWindow`.
 
-**Rollout.** A testnet runtime with the version 2 pallet and a contract on Base Sepolia; a full run including a maker who never confirms, a taker who never locks, and a node halt during an open reservation; an audit together with Alpha; then the Base mainnet contract, the pallet with mainnet runtime 12, and a last use of version 1's pause guardian to stop new orders there (claims and refunds keep working). Governance may record the contract with `attest_swap`; from runtime 17 that is no longer an unlock criterion. An external audit is advised before order caps rise.
+**Rollout.** A testnet runtime with the version 2 pallet and a contract on Base Sepolia; a full run including a maker who never confirms, a taker who never locks, and a node halt during an open reservation; an audit together with Alpha; then the Base mainnet contract, the pallet with mainnet runtime 12, and a last use of version 1's pause guardian to stop new orders there (claims and refunds keep working). Governance may record the contract with `attest_swap`; from runtime 17 that is no longer an unlock criterion. An external audit of the contract and pallet is still advised.
 
 **Retire keys (runtime 17, decided 29 Nov 2026).** `retire()` (call index 12) closes the swap for good: `place_sell`, `reserve` and `lock` fail with `SwapRetired` from then on, while `claim_reservation`, `expire_reservation`, `cancel_sell`, `refund_expired`, `claim_lock` and `refund_lock` keep working, so everything already open completes or is refunded. It can be called by any account in `RetireKeys` (a runtime constant) or by Root (governance). Mainnet: the launch operator `5Ck6msNWmNV9KaBid1HfNVguhitpaeqzms4AzetL4uW1btR1` and the curator multisig `5C6GAaKeEgn7t37UxgUJmvdA15Me65Kjv6F3UnwLVVQwBSEd`, each on its own; testnet: the testnet operator. The power is one-way: it cannot reopen or pause the swap and moves no funds. It is disclosed to be used only once ICT is listed; the chain cannot check that. Only a runtime upgrade changes the list. Event `SwapRetired { by }`.
 
-**Mainnet upgrade from version 1 (runtime 17).** Version 1 is paused on Base first (29 Nov 2026), so no new trades start. The migration `SwapTermsToV2` rewrites any reservation terms left from runtime 9's deposit arbiter: open deposits stay held, deposits waiting for the arbiter are returned in full to their payers, settled ones are marked returned, `DepositArbiter` is removed, and the pallet's storage version becomes 2. Mainnet runtime 17 has no EVM (`pallet-revive` stays on the testnet).
+**Mainnet upgrade from version 1 (runtime 17).** Version 1 is paused on Base first (29 Nov 2026), so no new trades start. The migration `SwapTermsToV2` rewrites any reservation terms left from runtime 9's deposit arbiter: open deposits stay held, deposits waiting for the arbiter are returned in full to their payers, settled ones are marked returned, `DepositArbiter` is removed, and the pallet's storage version becomes 2. Mainnet runtime 17, installed by sudo on 30 Nov 2026, also brings the EVM (`pallet-revive`, chain ID 428428).
 
 ## 19. Network operators (*proposed* 27 Nov 2026)
 
