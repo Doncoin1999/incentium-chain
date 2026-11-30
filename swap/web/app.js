@@ -136,10 +136,6 @@ function incOrderId(maker, nonce) { return P.u8aToHex(P.blake2AsU8a(P.u8aConcat(
 function incLockId(taker, baseOrder, fill) { return P.u8aToHex(P.blake2AsU8a(P.u8aConcat(P.decodeAddress(taker), P.hexToU8a(baseOrder), new Uint8Array([fill])), 256)); }
 const baseOrderId = (maker, nonce) => E.keccak256(E.AbiCoder.defaultAbiCoder().encode(["address", "uint256"], [maker, nonce]));
 const baseLockId = (taker, incOrder, fill) => E.keccak256(E.AbiCoder.defaultAbiCoder().encode(["address", "bytes32", "uint8"], [taker, incOrder, fill]));
-const capNow = async () => {
-  const day = Math.floor((nowS() - Number(cfg.genesis_time)) / 86400);
-  return day < 90 ? 100n * ICT : day < 120 ? 1000n * ICT : 5000n * ICT;
-};
 
 // ------------------------------------------------------------------ pages
 async function bookPage() {
@@ -216,7 +212,6 @@ async function placeSell(f, say) {
   ensureOpen();
   const { qty, p, hours } = parseOrder(f);
   if (await offerTake("sell", p)) return say("Opened the existing buy order.", true);
-  if (qty > await capNow()) throw new Error(`Orders are limited to ${ict(await capNow(), 0)} ICT for now.`);
   if (!E.isAddress(f.recipient.value.trim())) throw new Error("Enter the Base address (0x…) that receives the USDC.");
   if (f.pw.value !== f.pw2.value) throw new Error("The passwords differ.");
   const me = state.inc || await connectInc();
@@ -441,7 +436,7 @@ function howPage() {
     <li><b>The maker confirms</b> with one click. That reveals the fill's secret and pays the maker.</li>
     <li><b>The same secret releases the taker's side.</b> The keeper does it at once; anyone can.</li>
   </ol>
-  <p class="muted" style="margin:0">No bridge and no custodian. Funds only move to addresses fixed when the order, reservation or lock was made. Orders are limited to 100 ICT until day 90, 1,000 ICT until day 120 and 5,000 ICT after. No trading fee; you pay only the network fees on each chain.</p></section>`;
+  <p class="muted" style="margin:0">No bridge and no custodian. Funds only move to addresses fixed when the order, reservation or lock was made. No limit on order size. No trading fee; you pay only the network fees on each chain.</p></section>`;
 }
 
 // ------------------------------------------------------------------ router and events

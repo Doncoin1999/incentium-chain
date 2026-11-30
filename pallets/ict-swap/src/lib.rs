@@ -59,7 +59,7 @@ pub mod pallet {
     use polkadot_sdk::frame_system::{self, pallet_prelude::*};
     use polkadot_sdk::sp_core::{H160, H256};
     use polkadot_sdk::sp_io::hashing::{blake2_256, sha2_256};
-    use polkadot_sdk::sp_runtime::{traits::SaturatedConversion, DispatchError};
+    use polkadot_sdk::sp_runtime::DispatchError;
     use scale_info::TypeInfo;
     extern crate alloc;
 
@@ -88,7 +88,7 @@ pub mod pallet {
             + InspectHold<Self::AccountId, Balance = u128>;
         /// Chain time (seconds) for deadlines.
         type UnixTime: UnixTime;
-        /// Blocks per day, for the order size caps (7,200 at 12-second blocks).
+        /// Blocks per day (7,200 at 12-second blocks). No longer used: the order size caps were removed.
         #[pallet::constant]
         type BlocksPerDay: Get<u32>;
         /// Smallest fill: 5 USDC (6 decimals).
@@ -790,17 +790,10 @@ pub mod pallet {
             T::UnixTime::now().as_secs()
         }
 
-        /// Largest order or lock now: 100 ICT until day 90, 1,000 ICT until day 120, 5,000 ICT after.
+        /// Largest order or lock. No size limit: the 100 / 1,000 / 5,000 ICT caps were removed
+        /// on 30 Nov 2026 (runtime 18). Kept as a function so the checks stay in one place.
         pub fn max_order_qty() -> u128 {
-            let block: u64 = frame_system::Pallet::<T>::block_number().saturated_into();
-            let day = block / (T::BlocksPerDay::get().max(1) as u64);
-            if day < 90 {
-                100 * ICT_UNIT
-            } else if day < 120 {
-                1_000 * ICT_UNIT
-            } else {
-                5_000 * ICT_UNIT
-            }
+            u128::MAX
         }
 
         pub fn usdc_for(qty: u128, price: u128) -> u128 {

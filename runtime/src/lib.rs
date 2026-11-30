@@ -69,7 +69,7 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     // 17: swap retire keys (`swap.retire`, one-way); SN1 no longer needs the swap attestation.
     //     Mainnet runtime 17 (from 8/9): everything above, the EVM with chain ID 428428 and the
     //     SwapTermsToV2 migration.
-    spec_version: 17,
+    spec_version: 18,
     impl_version: 1,
     apis: apis::RUNTIME_API_VERSIONS,
     // 2: the transaction extensions changed (EthSetOrigin added).

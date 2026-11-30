@@ -96,19 +96,9 @@ contract IncentiumSwapTest is Test {
         assertEq(free, 25e6);
     }
 
-    function test_caps_by_day() public {
-        assertEq(swap.maxOrderQty(), 100 * ICT);
-        bytes32[16] memory h = hashesFor();
-        vm.prank(buyer);
-        vm.expectRevert(IncentiumSwap.OverCap.selector);
-        swap.placeBuy(9, 101 * ICT, PRICE, ICT_RECIPIENT, uint64(block.timestamp + 1 hours), h);
-        vm.warp(GENESIS + 90 days);
-        assertEq(swap.maxOrderQty(), 1_000 * ICT);
-        vm.warp(GENESIS + 119 days + 23 hours);
-        assertEq(swap.maxOrderQty(), 1_000 * ICT);
-        vm.warp(GENESIS + 120 days);
-        assertEq(swap.maxOrderQty(), 5_000 * ICT);
-        place(5_000 * ICT);
+    function test_no_size_cap() public {
+        assertEq(swap.maxOrderQty(), type(uint128).max);
+        place(5_000 * ICT); // was the largest order allowed (after day 120), now allowed from day 0
     }
 
     function test_rejects_bad_orders() public {
@@ -262,8 +252,6 @@ contract IncentiumSwapTest is Test {
         vm.startPrank(buyer);
         vm.expectRevert(IncentiumSwap.BadExpiry.selector);
         swap.lock(bytes32("o"), 1, h, seller, 80 * ICT, PRICE, uint64(block.timestamp + 12 hours + 1));
-        vm.expectRevert(IncentiumSwap.OverCap.selector);
-        swap.lock(bytes32("o"), 1, h, seller, 200 * ICT, PRICE, uint64(block.timestamp + 1 hours));
         swap.lock(bytes32("o"), 1, h, seller, 80 * ICT, PRICE, uint64(block.timestamp + 1 hours));
         vm.expectRevert(IncentiumSwap.LockExists.selector);
         swap.lock(bytes32("o"), 1, h, seller, 80 * ICT, PRICE, uint64(block.timestamp + 1 hours));

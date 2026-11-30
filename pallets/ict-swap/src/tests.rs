@@ -70,27 +70,10 @@ fn place_holds_ict_in_the_makers_account() {
 }
 
 #[test]
-fn caps_follow_the_day() {
+fn no_order_size_cap() {
     new_test_ext().execute_with(|| {
-        assert_eq!(Swap::max_order_qty(), 100 * ICT);
-        assert_noop!(
-            Swap::place_sell(
-                RuntimeOrigin::signed(SELLER),
-                1,
-                101 * ICT,
-                PRICE,
-                BASE_RECIPIENT,
-                T0 + 3600,
-                hashes()
-            ),
-            Error::<Test>::OverCap
-        );
-        System::set_block_number(90 * 7_200);
-        assert_eq!(Swap::max_order_qty(), 1_000 * ICT);
-        System::set_block_number(120 * 7_200 - 1);
-        assert_eq!(Swap::max_order_qty(), 1_000 * ICT);
-        System::set_block_number(120 * 7_200);
-        assert_eq!(Swap::max_order_qty(), 5_000 * ICT);
+        assert_eq!(Swap::max_order_qty(), u128::MAX);
+        // 5,000 ICT was the largest order allowed after day 120; now allowed from day 0
         place(5_000 * ICT);
     });
 }
@@ -407,10 +390,6 @@ fn lock_limits() {
         assert_noop!(
             Swap::lock(s.clone(), o, 1, h, BUYER, 80 * ICT, T0 + 12 * 3600 + 1),
             Error::<Test>::BadExpiry
-        );
-        assert_noop!(
-            Swap::lock(s.clone(), o, 1, h, BUYER, 200 * ICT, T0 + 3600),
-            Error::<Test>::OverCap
         );
         assert_ok!(Swap::lock(s.clone(), o, 1, h, BUYER, 80 * ICT, T0 + 3600));
         assert_noop!(

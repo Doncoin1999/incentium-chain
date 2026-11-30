@@ -94,7 +94,7 @@ contract IncentiumSwap {
     // ------------------------------------------------------------------ storage
 
     IERC20 public immutable usdc;
-    uint256 public immutable genesisTime; // Incentium mainnet genesis (block 1), for the size caps
+    uint256 public immutable genesisTime; // Incentium mainnet genesis (block 1); kept for reference, no caps use it
     uint256 public burnedDeposits; // burned halves of unclaimed reservations' deposits, locked here for good
     mapping(address => uint256) public owed; // deposit refunds USDC refused to deliver; claimOwed retries
 
@@ -179,13 +179,10 @@ contract IncentiumSwap {
 
     // ------------------------------------------------------------------ views
 
-    /// Largest order (and lock) in ICT base units allowed now: 100 ICT until day 90 after
-    /// Incentium genesis, 1,000 ICT until day 120, 5,000 ICT after.
-    function maxOrderQty() public view returns (uint256) {
-        uint256 day = block.timestamp <= genesisTime ? 0 : (block.timestamp - genesisTime) / 1 days;
-        if (day < 90) return 100 * ICT_UNIT;
-        if (day < 120) return 1_000 * ICT_UNIT;
-        return 5_000 * ICT_UNIT;
+    /// Largest order (and lock) in ICT base units. No size limit (the 100 / 1,000 / 5,000 ICT
+    /// caps were removed on 30 Nov 2026): any quantity that fits in a uint128 is allowed.
+    function maxOrderQty() public pure returns (uint256) {
+        return type(uint128).max;
     }
 
     function usdcFor(uint256 qty, uint256 price) public pure returns (uint256) {
