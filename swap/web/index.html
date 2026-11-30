@@ -63,7 +63,6 @@ body[data-site="trade"] .ic-nav a[data-site="trade"], body[data-site="subnets"] 
       <a href="https://incentium.org/spec/" data-site="spec">Tech spec</a>
       <a href="https://incentium.org/events/" data-site="events"><span class="ic-long">Events &amp; Presentations</span><span class="ic-short">Events</span></a>
       <a href="https://git.incentium.org/incentium/incentium-chain">Code</a>
-      <a href="https://auth.incentium.org/admin" data-site="admin" class="ic-admin">Admin</a>
     </nav>
   </div>
 </header>
@@ -83,11 +82,13 @@ body[data-site="trade"] .ic-nav a[data-site="trade"], body[data-site="subnets"] 
     <div class="pills" id="wallets"></div>
   </div>
 </header>
+<div class="provider-note" role="note"><div class="wrap"><b>External provider.</b> trade.incentium.org is run by an independent provider and is not part of the Incentium protocol. Trades go directly between users' own wallets; the provider never holds anyone's funds. The swap is a temporary market until ICT is listed on a recognised exchange.</div></div>
+<div class="state-note" id="state-note" role="status" hidden></div>
 <main class="wrap" id="app" tabindex="-1"><p class="muted">Loading…</p></main>
 <dialog id="dlg"></dialog>
 <footer>
   <div class="wrap">
-    <span>Atomic swaps: your funds stay locked under your own deadlines; nobody can take them.</span>
+    <span>Run by an independent provider, not part of the Incentium protocol. Atomic swaps: your funds stay locked under your own deadlines; nobody can take them.</span>
     <span><a href="https://explorer.incentium.org">Explorer</a> · <a href="https://incentium.org/">incentium.org</a></span>
   </div>
 </footer>

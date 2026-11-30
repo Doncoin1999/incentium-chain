@@ -103,10 +103,7 @@ $DOMAIN {
 	}
 }
 CADDY
-# keep the page behind Incentium sign-in when the sign-in service is installed (auth/deploy/install-auth.sh)
-if [ -f /etc/caddy/sites/00-auth.caddy ]; then
-  sudo python3 "$HERE/../../auth/deploy/protect-caddy.py" "$CADDYFILE" --all --no-snippet >/dev/null
-fi
+# All incentium.org pages are public (decided 30 Nov 2026): no sign-in in front of the page.
 sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
 sudo systemctl reload caddy
 

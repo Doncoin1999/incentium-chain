@@ -1,7 +1,8 @@
 # Incentium sign-in
 
-Keeps the Incentium web pages (trade-test, faucet, register, explorer) for invited people while
-incentium.org itself and the RPC endpoints stay public. People request access with email and
+**Not in use since 30 Nov 2026: all incentium.org pages are public.** The sign-in was removed with
+`protect-caddy.py <file> --all --remove` on each server. It kept the Incentium web pages (trade-test,
+faucet, register, explorer) for invited people while incentium.org itself and the RPC endpoints stayed public. People request access with email and
 password at auth.incentium.org; an admin approves each request at https://auth.incentium.org/admin.
 One session cookie on `.incentium.org` covers all sites on all servers (30 days).
 
