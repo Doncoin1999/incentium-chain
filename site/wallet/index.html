@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wallet · Incentium</title>
+<meta name="description" content="Keep, receive and send ICT: a simple step-by-step guide for your computer or phone, and a page to see your balance and send ICT.">
+<link rel="icon" type="image/svg+xml" href="/brand/incentium-logo-white-on-black.svg">
+<style>
+  :root { --slate: #1c2230; --panel: #242b3a; --line: #39425a; --text: #e9ecf2; --muted: #97a1b4; --lamp: #e8a33d; --ok: #6cc28a; --bad: #e07a6a;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  html { background: var(--slate); color: var(--text); }
+  body { margin: 0; font: 18px/1.65 var(--sans); }
+  a { color: var(--text); text-decoration-color: var(--lamp); text-underline-offset: 3px; }
+  a:hover { color: var(--lamp); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 44px 24px 96px; }
+  .kind { color: var(--lamp); font: 600 13px var(--sans); letter-spacing: .1em; text-transform: uppercase; }
+  h1 { font: 500 clamp(36px, 5vw, 52px)/1.1 var(--serif); margin: 8px 0 14px; }
+  .lede { color: var(--muted); font-size: 20px; max-width: 34em; margin: 0 0 8px; }
+  h2 { font: 500 30px/1.2 var(--serif); margin: 60px 0 16px; scroll-margin-top: 80px; }
+  h3 { font: 600 19px/1.3 var(--sans); margin: 28px 0 8px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin: 16px 0; }
+  .choose { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0; }
+  .choose a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; text-decoration: none; }
+  .choose a:hover { border-color: var(--lamp); color: var(--text); }
+  .choose b { display: block; font-size: 20px; margin-bottom: 4px; }
+  .choose small { color: var(--muted); font-size: 15px; }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 12px 0; }
+  ol.steps > li { counter-increment: s; position: relative; padding: 4px 0 18px 54px; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 2px; width: 36px; height: 36px; border-radius: 50%;
+    background: var(--lamp); color: #1b1b1b; font: 700 18px/36px var(--sans); text-align: center; }
+  ol.steps b { color: #fff; }
+  .warn { border-left: 4px solid var(--lamp); background: rgba(232,163,61,.08); border-radius: 8px; padding: 14px 18px; margin: 16px 0; }
+  .warn strong { color: var(--lamp); }
+  .safe li { margin: 6px 0; }
+  table.net { width: 100%; border-collapse: collapse; font-size: 16px; }
+  table.net td { border-top: 1px solid var(--line); padding: 10px 6px; vertical-align: middle; }
+  table.net td:first-child { color: var(--muted); width: 34%; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; word-break: break-all; }
+  button, .btn { font: 600 16px var(--sans); border-radius: 9px; border: 1px solid var(--line); background: transparent; color: var(--text); padding: 9px 16px; cursor: pointer; }
+  button:hover { border-color: var(--lamp); }
+  button.main { background: var(--lamp); border-color: var(--lamp); color: #1b1b1b; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.copy { font-size: 13px; padding: 4px 10px; margin-left: 8px; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  input, select { width: 100%; font: 17px var(--sans); color: var(--text); background: #1a202c; border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; }
+  input:focus, select:focus { outline: 2px solid var(--lamp); border-color: var(--lamp); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .big { font: 500 34px/1.2 var(--serif); margin: 6px 0; }
+  .muted { color: var(--muted); }
+  .msg { margin-top: 12px; min-height: 1.4em; }
+  .msg.ok { color: var(--ok); } .msg.bad { color: var(--bad); }
+  .review { border: 1px solid var(--lamp); border-radius: 10px; padding: 14px 16px; margin-top: 14px; }
+  details { border-top: 1px solid var(--line); padding: 12px 0; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details p { margin: 8px 0 0; color: #d5dae4; }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
+  .toc a { border: 1px solid var(--line); border-radius: 20px; padding: 4px 14px; font-size: 15px; text-decoration: none; }
+  @media (max-width: 640px) { .choose { grid-template-columns: 1fr; } table.net td:first-child { width: 40%; } }
+</style>
+<script src="/assets/rpc.js"></script>
+</head>
+<body data-site="wallet">
+<!-- ic:topbar -->
+<style>
+/* Incentium top bar: the same on every incentium.org site. Edit site/partials/topbar.html, then run
+   python3 scripts/sync_topbar.py (pages served by Python read this file when they start).
+   Six main tabs with menus; planned pages are shown as "soon" so the structure has room for them. */
+.ic-top { display: block; margin: 0; padding: 0; gap: 0; flex: none; position: relative; z-index: 50; background: #161b26; border-bottom: 1px solid #2f3749; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-top *, .ic-top *::before, .ic-top *::after { box-sizing: border-box; }
+.ic-top .ic-in { max-width: 1280px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 20px; }
+.ic-brand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; flex: none; }
+.ic-brand img { width: 30px; height: 28px; display: block; }
+.ic-brand span { font: 600 20px/1 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: .01em; }
+.ic-brand:hover span { color: #e8a33d; }
+.ic-nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.ic-grp { position: relative; }
+.ic-tab { display: flex; align-items: center; gap: 6px; background: none; border: 0; margin: 0; color: #97a1b4; font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+.ic-tab::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); opacity: .7; }
+.ic-tab:hover, .ic-grp.ic-open .ic-tab { color: #e9ecf2; background: #222a3a; }
+.ic-grp.ic-cur .ic-tab { color: #e8a33d; box-shadow: inset 0 -2px 0 #e8a33d; border-radius: 7px 7px 0 0; }
+.ic-menu { display: none; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); min-width: 270px; padding: 8px; background: #1b2130; border: 1px solid #2f3749; border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+.ic-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; } /* keeps hover across the gap */
+.ic-grp.ic-open .ic-menu { display: block; }
+.ic-grp:nth-last-child(-n+2) .ic-menu { left: auto; right: 0; transform: none; } /* stay inside the window */
+@media (hover: hover) and (min-width: 901px) { .ic-grp:hover .ic-menu, .ic-grp:focus-within .ic-menu { display: block; } }
+.ic-menu a, .ic-menu .ic-soon { display: block; padding: 8px 12px; border-radius: 7px; text-decoration: none; color: #e9ecf2; font-size: 14.5px; }
+.ic-menu a small, .ic-menu .ic-soon small { display: block; color: #8a93a6; font-size: 12.5px; margin-top: 1px; }
+.ic-menu a:hover { background: #262e40; }
+.ic-menu a:hover b { color: #e8a33d; }
+.ic-menu b { font-weight: 600; }
+.ic-menu a.ic-cur b { color: #e8a33d; }
+.ic-menu .ic-soon { color: #6f7889; cursor: default; }
+.ic-menu .ic-soon b::after { content: "soon"; margin-left: 8px; padding: 1px 6px; border: 1px solid #3a4357; border-radius: 9px; font-size: 11px; font-weight: 500; color: #8a93a6; vertical-align: 1px; }
+.ic-net { display: flex; flex: none; border: 1px solid #2f3749; border-radius: 8px; overflow: hidden; margin-left: 8px; }
+.ic-net a { color: #97a1b4; text-decoration: none; font-size: 13px; padding: 5px 10px; }
+.ic-net a:hover { color: #e9ecf2; background: #222a3a; }
+.ic-net a.ic-on { color: #161b26; background: #e8a33d; font-weight: 600; }
+.ic-net[hidden] { display: none; }
+.ic-burger { display: none; margin-left: auto; background: none; border: 1px solid #2f3749; border-radius: 8px; color: #e9ecf2; font: inherit; font-size: 14.5px; padding: 6px 12px; cursor: pointer; }
+.ic-top a:focus-visible, .ic-top button:focus-visible { outline: 2px solid #e8a33d; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .ic-top .ic-in { padding: 0 14px; gap: 12px; }
+  .ic-burger { display: block; }
+  .ic-net { margin-left: 0; }
+  .ic-nav { display: none; position: absolute; left: 0; right: 0; top: 56px; flex-direction: column; align-items: stretch; gap: 0; padding: 8px 14px 14px; background: #161b26; border-bottom: 1px solid #2f3749; max-height: calc(100vh - 56px); overflow-y: auto; }
+  .ic-top.ic-mob .ic-nav { display: flex; }
+  .ic-tab { width: 100%; justify-content: space-between; padding: 12px 6px; font-size: 16px; border-radius: 0; border-bottom: 1px solid #222a3a; }
+  .ic-grp.ic-cur .ic-tab { box-shadow: none; border-radius: 0; }
+  .ic-menu { position: static; transform: none; min-width: 0; border: 0; box-shadow: none; background: none; padding: 4px 0 8px 8px; }
+}
+@media (max-width: 480px) { .ic-brand span { display: none; } }
+</style>
+<header class="ic-top">
+  <div class="ic-in">
+    <a class="ic-brand" href="https://incentium.org/" aria-label="Incentium home">
+      <img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="30" height="28"><span>Incentium</span>
+    </a>
+    <button class="ic-burger" type="button" aria-expanded="false" aria-controls="ic-nav">Menu</button>
+    <nav class="ic-nav" id="ic-nav" aria-label="Incentium">
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Use</button>
+        <div class="ic-menu">
+          <a href="https://chat.incentium.org/" data-site="chat"><b>Chat</b><small>Ask the network's AI models</small></a>
+          <a href="https://trade.incentium.org/" data-site="trade"><b>Trade</b><small>ICT ⇄ USDC, wallet to wallet</small></a>
+          <a href="https://incentium.org/wallet/" data-site="wallet"><b>Wallet</b><small>Accounts, balances and transfers</small></a>
+          <a href="https://faucet.incentium.org/" data-site="faucet"><b>Faucet</b><small>Free testnet ICT</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Earn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/mine/" data-site="mine"><b>Mine ICT</b><small>Run a miner on your own computer</small></a>
+          <span class="ic-soon"><b>Run a validator</b><small>Produce blocks and validate SN0</small></span>
+          <a href="https://incentium.org/subnets/" data-site="subnets"><b>Subnets</b><small>Mine or validate in a subnet</small></a>
+          <a href="https://incentium.org/pools/" data-site="pools"><b>Subnet-pools</b><small>Stake ICT in a subnet's Alpha</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Network</button>
+        <div class="ic-menu">
+          <a href="https://explorer.incentium.org/" data-site="explorer"><b>Explorer</b><small>Blocks, accounts and transfers</small></a>
+          <a href="https://incentium.org/validators/" data-site="validators"><b>Validators</b><small>Who produces the blocks</small></a>
+          <span class="ic-soon"><b>Status</b><small>Is the network healthy right now</small></span>
+          <a href="https://incentium.org/#network"><b>Network info</b><small>RPC endpoints, chain ID, bootnodes</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Govern</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/governance/" data-site="governance"><b>Referenda</b><small>Proposals and votes</small></a>
+          <span class="ic-soon"><b>Treasury &amp; bounties</b><small>What the treasury holds and pays for</small></span>
+          <a href="https://incentium.org/subnets/#criteria"><b>SN1 unlock progress</b><small>The open criteria for the first subnet</small></a>
+          <span class="ic-soon"><b>Parameters</b><small>Settings governance can change</small></span>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Learn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/whitepaper/" data-site="whitepaper"><b>Whitepaper</b><small>Why Incentium, and how it works</small></a>
+          <a href="https://incentium.org/spec/" data-site="spec"><b>Technical specification</b><small>The protocol in detail</small></a>
+          <a href="https://incentium.org/research/" data-site="research"><b>Research</b><small>Models, simulations and analyses</small></a>
+          <span class="ic-soon"><b>Guides</b><small>Step by step, for every role</small></span>
+          <a href="https://git.incentium.org/incentium/incentium-chain"><b>Source code</b><small>Open source, on git.incentium.org</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">About</button>
+        <div class="ic-menu">
+          <span class="ic-soon"><b>News</b><small>Updates from the network</small></span>
+          <a href="https://incentium.org/events/" data-site="events"><b>Events &amp; Presentations</b><small>Talks, slides and meetings</small></a>
+          <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg"><b>Brand kit</b><small>Logo files</small></a>
+          <a href="mailto:mail@incentium.org"><b>Contact</b><small>mail@incentium.org</small></a>
+        </div>
+      </div>
+    </nav>
+    <div class="ic-net" hidden aria-label="Network"><a href="#" data-net="">Mainnet</a><a href="#" data-net="testnet">Testnet</a></div>
+  </div>
+</header>
+<script>
+(function () {
+  var top = document.currentScript && document.currentScript.previousElementSibling;
+  if (!top || !top.classList.contains("ic-top")) top = document.querySelector(".ic-top");
+  if (!top) return;
+  var groups = top.querySelectorAll(".ic-grp");
+  function closeAll(except) {
+    groups.forEach(function (g) { if (g !== except) { g.classList.remove("ic-open"); g.querySelector(".ic-tab").setAttribute("aria-expanded", "false"); } });
+  }
+  groups.forEach(function (g) {
+    var tab = g.querySelector(".ic-tab");
+    tab.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = !g.classList.contains("ic-open");
+      closeAll(g);
+      g.classList.toggle("ic-open", open);
+      tab.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  });
+  document.addEventListener("click", function (e) { if (!top.contains(e.target)) { closeAll(); top.classList.remove("ic-mob"); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeAll(); top.classList.remove("ic-mob"); } });
+  var burger = top.querySelector(".ic-burger");
+  burger.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var on = top.classList.toggle("ic-mob");
+    burger.setAttribute("aria-expanded", on ? "true" : "false");
+    burger.textContent = on ? "Close" : "Menu";
+  });
+  // The current page: mark its menu item and its main tab.
+  function markCurrent() {
+    var site = document.body && document.body.getAttribute("data-site");
+    if (!site) return;
+    var a = top.querySelector('.ic-menu a[data-site="' + site + '"]');
+    if (a) { a.classList.add("ic-cur"); a.setAttribute("aria-current", "page"); a.closest(".ic-grp").classList.add("ic-cur"); }
+  }
+  if (document.body) markCurrent(); else document.addEventListener("DOMContentLoaded", markCurrent);
+  // Mainnet / Testnet: shown on the pages that read ?net=testnet; the choice follows the
+  // links to the other incentium.org pages.
+  var NET_PAGES = ["/subnets/", "/pools/", "/validators/", "/governance/"];
+  var here = location.hostname === "incentium.org" || location.hostname === "www.incentium.org";
+  var testnet = new URLSearchParams(location.search).get("net") === "testnet";
+  if (here && NET_PAGES.indexOf(location.pathname) >= 0) {
+    var net = top.querySelector(".ic-net");
+    net.hidden = false;
+    net.querySelectorAll("a").forEach(function (a) {
+      var want = a.getAttribute("data-net");
+      var u = new URL(location.href);
+      if (want) u.searchParams.set("net", want); else u.searchParams.delete("net");
+      a.href = u.pathname + u.search + u.hash;
+      if ((want === "testnet") === testnet) { a.classList.add("ic-on"); a.setAttribute("aria-current", "true"); }
+    });
+  }
+  if (testnet) {
+    top.querySelectorAll('.ic-menu a[href^="https://incentium.org/"]').forEach(function (a) {
+      var u = new URL(a.href);
+      if (NET_PAGES.indexOf(u.pathname) >= 0) { u.searchParams.set("net", "testnet"); a.href = u.href; }
+    });
+  }
+})();
+</script>
+<!-- /ic:topbar -->
+<div class="wrap">
+  <div class="kind">Use</div>
+  <h1>Your ICT wallet</h1>
+  <p class="lede">A wallet is where you keep your ICT. This page shows you, step by step, how to get one on your computer or your phone, and lets you see your balance and send ICT.</p>
+  <nav class="toc" aria-label="On this page">
+    <a href="#what">What is a wallet?</a><a href="#computer">On a computer</a><a href="#phone">On a phone</a>
+    <a href="#use">See balance and send</a><a href="#receive">Receive ICT</a><a href="#safety">Stay safe</a><a href="#help">Help</a>
+  </nav>
+
+  <h2 id="what">What is a wallet?</h2>
+  <p>Think of a wallet as a <b>key ring</b>. Your ICT is recorded on the Incentium network, not inside the wallet. The wallet holds the key that lets you, and only you, move it.</p>
+  <ul>
+    <li><b>Your address</b> is like an account number. It starts with <b>5</b> and is safe to give to anyone who wants to send you ICT.</li>
+    <li><b>Your recovery phrase</b> is 12 words the wallet shows you once. It is the master key. Anyone who has those 12 words can take your ICT.</li>
+  </ul>
+  <div class="warn"><strong>The one rule that matters:</strong> write the 12 words on paper and keep them somewhere safe. Never type them into a website, never send them in a message, never show them to anyone. Incentium will never ask for them.</div>
+
+  <p>Pick where you want your wallet:</p>
+  <div class="choose">
+    <a href="#computer"><b>On my computer</b><small>Talisman, a free add-on for Chrome, Brave, Edge or Firefox</small></a>
+    <a href="#phone"><b>On my phone</b><small>Nova Wallet, a free app for iPhone and Android</small></a>
+  </div>
+
+  <h2 id="computer">On a computer: Talisman</h2>
+  <p>About 10 minutes. You need a computer with Chrome, Brave, Edge or Firefox.</p>
+  <ol class="steps">
+    <li><b>Install Talisman.</b> Go to <a href="https://www.talisman.xyz/" rel="noopener">talisman.xyz</a> and click <b>Download</b>. Your browser opens its add-on store. Click <b>Add</b>. A small Talisman icon appears at the top right of the browser (you may have to click the puzzle-piece icon and pin it).</li>
+    <li><b>Create your wallet.</b> Click the Talisman icon and choose <b>New wallet</b>. Choose a password. This password only unlocks Talisman on this computer.</li>
+    <li><b>Write down your 12 words.</b> Talisman shows your recovery phrase. Write the words on paper, in order, and check them twice. Talisman may ask you to confirm a few of them.</li>
+    <li><b>Make a Polkadot account.</b> If Talisman asks which kind of account, choose <b>Polkadot</b>. Incentium uses the same kind of account.</li>
+    <li><b>Add Incentium to Talisman.</b> Click the Talisman icon, then the <b>gear icon</b> → <b>All Settings</b> → <b>Networks and Tokens</b> → <b>Manage networks</b> → <b>Add network</b> → choose <b>Polkadot</b>. In the box for the RPC address, paste <code>wss://rpc.incentium.org</code> (use the copy button in <a href="#details">Network details</a>). Talisman fills in most of the rest. Check that the token says <b>ICT</b> with <b>9</b> decimals, then click <b>Save</b>.</li>
+    <li><b>Done.</b> Come back to this page and press <b>Connect my wallet</b> in <a href="#use">See balance and send</a>. Talisman asks whether incentium.org may see your accounts. Click <b>Connect</b>.</li>
+  </ol>
+
+  <h2 id="phone">On a phone: Nova Wallet</h2>
+  <p>About 10 minutes. Works on iPhone and Android.</p>
+  <ol class="steps">
+    <li><b>Install Nova Wallet.</b> Open the App Store (iPhone) or Google Play (Android), search for <b>Nova Wallet</b> and install it. Check that it is made by <b>Novasama</b>.</li>
+    <li><b>Create your wallet.</b> Open Nova and choose <b>Create a new wallet</b>. Set a PIN code.</li>
+    <li><b>Write down your 12 words.</b> Nova shows your recovery phrase. Write it on paper, in order, check it twice, and confirm the words Nova asks for.</li>
+    <li><b>Add Incentium to Nova.</b> Tap <b>Settings</b> → <b>Networks</b> → <b>Add network</b> → <b>Add network manually</b> → <b>Substrate</b>. Paste <code>wss://rpc.incentium.org</code> as the RPC address, type <b>Incentium</b> as the name and <b>ICT</b> as the token, and fill in anything else from <a href="#details">Network details</a>. Tap <b>Add network</b>.</li>
+    <li><b>Use this page inside Nova.</b> In Nova, open the <b>Browser</b> tab (on Android: <b>DApps</b>), type <code>incentium.org/wallet</code> and open it. Press <b>Connect my wallet</b> below and allow access.</li>
+  </ol>
+  <p class="muted">Prefer another wallet? <b>SubWallet</b> (computer and phone) also works: add a network in its settings with the same RPC address. MetaMask will work for Incentium's EVM side once the EVM address is published.</p>
+
+  <h3 id="details">Network details</h3>
+  <div class="panel">
+    <table class="net">
+      <tr><td>Network name</td><td>Incentium</td></tr>
+      <tr><td>RPC address</td><td><code>wss://rpc.incentium.org</code><button class="copy" data-copy="wss://rpc.incentium.org">Copy</button></td></tr>
+      <tr><td>Backup RPC address</td><td><code>wss://rpc2.incentium.org</code><button class="copy" data-copy="wss://rpc2.incentium.org">Copy</button></td></tr>
+      <tr><td>Token</td><td>ICT</td></tr>
+      <tr><td>Decimals</td><td>9</td></tr>
+      <tr><td>Address format (SS58)</td><td>42 (addresses start with 5)</td></tr>
+      <tr><td>Block explorer</td><td><a href="https://explorer.incentium.org/">explorer.incentium.org</a></td></tr>
+    </table>
+  </div>
+
+  <h2 id="use">See balance and send</h2>
+  <p>This page never sees your 12 words. It asks your wallet to show your accounts, and every payment must be approved in your wallet.</p>
+  <div class="panel" id="w-panel">
+    <button class="main" id="w-connect">Connect my wallet</button>
+    <div id="w-form" hidden>
+      <label for="w-acct">Your account</label>
+      <select id="w-acct"></select>
+      <div class="muted" style="margin-top:14px">Balance</div>
+      <div class="big" id="w-bal">…</div>
+      <div class="muted" id="w-bal2"></div>
+
+      <h3>Send ICT</h3>
+      <label for="w-to">To address (starts with 5)</label>
+      <input id="w-to" autocomplete="off" spellcheck="false" placeholder="5…">
+      <label for="w-amt">Amount of ICT</label>
+      <input id="w-amt" inputmode="decimal" autocomplete="off" placeholder="for example 10">
+      <div class="row" style="margin-top:14px"><button id="w-review">Check before sending</button></div>
+      <div class="review" id="w-rev" hidden></div>
+    </div>
+    <div class="msg" id="w-msg"></div>
+  </div>
+
+  <h3>Check any address, without a wallet</h3>
+  <div class="panel">
+    <label for="c-addr">Incentium address</label>
+    <div class="row"><input id="c-addr" autocomplete="off" spellcheck="false" placeholder="5…" style="flex:1"><button id="c-go">Show balance</button></div>
+    <div class="msg" id="c-msg"></div>
+  </div>
+
+  <h2 id="receive">Receive ICT</h2>
+  <ol class="steps">
+    <li><b>Copy your address.</b> In Talisman, click your account and then the copy icon next to the address. In Nova, tap <b>Receive</b>, choose <b>Incentium</b>, then <b>Copy</b>. When you have connected above, you can also use this button: <button class="copy" id="w-copyme" disabled>Copy my address</button></li>
+    <li><b>Give it to the sender.</b> Paste it into an e-mail or message. The address is not secret.</li>
+    <li><b>Wait about a minute.</b> Incentium makes a block every 12 seconds. Your balance updates by itself.</li>
+  </ol>
+
+  <h2 id="safety">Stay safe</h2>
+  <div class="panel">
+    <ul class="safe">
+      <li><b>Never share your 12 words.</b> Not with support, not with friends, not with anyone from Incentium. Nobody genuine will ever ask.</li>
+      <li><b>Check the address before you send.</b> Compare the first 6 and the last 6 characters with the address you were given. Sent ICT cannot be taken back.</li>
+      <li><b>Try a small amount first</b> when you send to someone new, for example 1 ICT.</li>
+      <li><b>Keep a little ICT for fees.</b> Every transfer costs a small fee, paid in ICT. Your account must also keep at least 0.001 ICT.</li>
+      <li><b>Only use incentium.org.</b> Check the address bar. Bookmark this page.</li>
+      <li><b>Lost your computer or phone?</b> Install the wallet again on a new one and choose <b>Import</b> or <b>Restore</b> with your 12 words. Your ICT is still there.</li>
+    </ul>
+  </div>
+
+  <h2 id="help">Help</h2>
+  <details><summary>I pressed "Connect my wallet" and nothing happened.</summary>
+    <p>Check that Talisman (or SubWallet) is installed in <i>this</i> browser and unlocked, then reload the page. On a phone, open this page inside Nova's Browser tab, not in Safari or Chrome. If you clicked "Reject" earlier, open the wallet's settings, find "Connected sites" (or "Trusted apps") and allow incentium.org.</p></details>
+  <details><summary>My wallet shows 0 ICT, but I know I have some.</summary>
+    <p>Check that Incentium is added to the wallet with the address <code>wss://rpc.incentium.org</code>, and that you are looking at the right account. You can also paste your address into "Check any address" above.</p></details>
+  <details><summary>The page says the address is not valid.</summary>
+    <p>An Incentium address starts with 5 and is 47 or 48 characters long. Copy it again in full, without spaces at the start or end.</p></details>
+  <details><summary>Can I use a Ledger hardware wallet?</summary>
+    <p>Not yet tested on Incentium. The Ledger "Polkadot" app needs a network update that is being prepared; this page will say so when it works.</p></details>
+  <details><summary>Is my ICT stored on this website?</summary>
+    <p>No. Your ICT is on the Incentium network, and only your wallet can move it. This page only reads balances and asks your wallet to approve payments.</p></details>
+</div>
+<!-- ic:footer -->
+<style>
+/* Incentium footer: the same on every incentium.org page. Edit site/partials/footer.html, then run
+   python3 scripts/sync_topbar.py. Its columns follow the six tabs of the top bar. */
+.ic-foot { border-top: 1px solid #2f3749; background: #161b26; color: #97a1b4; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-foot .ic-in { max-width: 1280px; margin: 0 auto; padding: 28px 24px 36px; display: flex; flex-wrap: wrap; gap: 22px 40px; align-items: flex-start; }
+.ic-foot .ic-fbrand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; font: 600 17px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+.ic-foot .ic-fbrand img { width: 24px; height: 22px; }
+.ic-foot nav { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(120px, 1fr)); gap: 18px 24px; }
+.ic-foot nav div { display: flex; flex-direction: column; gap: 4px; }
+.ic-foot nav h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8a93a6; }
+.ic-foot nav a { color: #c3cad8; text-decoration: none; }
+.ic-foot nav a:hover { color: #e8a33d; }
+.ic-foot p { flex-basis: 100%; margin: 0; max-width: 60em; font-size: 13px; }
+.ic-foot p a { color: #8a93a6; }
+@media (max-width: 900px) { .ic-foot nav { grid-template-columns: repeat(3, minmax(120px, 1fr)); } }
+@media (max-width: 480px) { .ic-foot nav { grid-template-columns: repeat(2, minmax(120px, 1fr)); } }
+</style>
+<footer class="ic-foot">
+  <div class="ic-in">
+    <a class="ic-fbrand" href="https://incentium.org/"><img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="24" height="22">Incentium</a>
+    <nav aria-label="Incentium sites">
+      <div><h4>Use</h4>
+        <a href="https://chat.incentium.org/">Chat</a>
+        <a href="https://trade.incentium.org/">Trade</a>
+        <a href="https://incentium.org/wallet/">Wallet</a>
+        <a href="https://faucet.incentium.org/">Faucet</a>
+      </div>
+      <div><h4>Earn</h4>
+        <a href="https://incentium.org/mine/">Mine ICT</a>
+        <a href="https://incentium.org/subnets/">Subnets</a>
+        <a href="https://incentium.org/pools/">Subnet-pools</a>
+      </div>
+      <div><h4>Network</h4>
+        <a href="https://explorer.incentium.org/">Explorer</a>
+        <a href="https://incentium.org/validators/">Validators</a>
+        <a href="https://incentium.org/#network">Network info</a>
+      </div>
+      <div><h4>Govern</h4>
+        <a href="https://incentium.org/governance/">Referenda</a>
+        <a href="https://incentium.org/subnets/#criteria">SN1 unlock progress</a>
+      </div>
+      <div><h4>Learn</h4>
+        <a href="https://incentium.org/whitepaper/">Whitepaper</a>
+        <a href="https://incentium.org/spec/">Technical specification</a>
+        <a href="https://incentium.org/research/">Research</a>
+        <a href="https://git.incentium.org/incentium/incentium-chain">Source code</a>
+      </div>
+      <div><h4>About</h4>
+        <a href="https://incentium.org/events/">Events &amp; Presentations</a>
+        <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg">Brand kit</a>
+        <a href="mailto:mail@incentium.org">Contact</a>
+      </div>
+    </nav>
+    <p>Incentium is open-source software, published and run by no company or foundation. Nothing here is an offer to sell or a solicitation to buy anything. Test ICT has no value. · <a href="https://auth.incentium.org/admin">Admin</a></p>
+  </div>
+</footer>
+<!-- /ic:footer -->
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const UNIT = 1000000000n, ED = 1000000n;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const RPCS = window.IctRpc ? IctRpc.list(false) : ["wss://rpc.incentium.org", "wss://rpc2.incentium.org"];
+if (window.IctRpc) IctRpc.refresh(false, RPCS);
+
+function ict(x, dp = 4) {
+  const neg = x < 0n; if (neg) x = -x;
+  const w = x / UNIT, f = (x % UNIT).toString().padStart(9, "0").slice(0, dp).replace(/0+$/, "");
+  return (neg ? "-" : "") + w.toLocaleString("en-US") + (f ? "." + f : "");
+}
+function parseAmount(v) {
+  v = String(v).trim().replace(",", ".");
+  if (!/^\d+(\.\d{0,9})?$/.test(v)) throw new Error("Type the amount as a number, for example 10 or 2.5.");
+  const [w, f = ""] = v.split(".");
+  const n = BigInt(w) * UNIT + BigInt((f + "000000000").slice(0, 9));
+  if (n <= 0n) throw new Error("The amount must be more than 0.");
+  return n;
+}
+const short = (a) => a.slice(0, 6) + "…" + a.slice(-6);
+function say(el, text, kind) { el.textContent = text; el.className = "msg" + (kind ? " " + kind : ""); }
+
+document.querySelectorAll("button.copy[data-copy]").forEach((b) => b.onclick = async () => {
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1500); } catch (e) { b.textContent = "Select and copy"; }
+});
+
+// ---- the wallet library (polkadot.js API + extension bridge), loaded only when needed
+let apiP = null;
+const loadLib = () => new Promise((ok, fail) => {
+  if (window.IctWallet) return ok();
+  const sc = document.createElement("script");
+  sc.src = "/assets/wallet.js"; sc.onload = ok; sc.onerror = () => fail(new Error("Could not load the wallet library. Check your internet connection and reload."));
+  document.head.appendChild(sc);
+});
+async function api() {
+  await loadLib();
+  if (!apiP) apiP = window.IctWallet.ApiPromise.create({ provider: new window.IctWallet.WsProvider(RPCS), noInitWarn: true });
+  return apiP;
+}
+async function balanceOf(a) {
+  const A = await api();
+  const { data } = await A.query.system.account(a);
+  const free = data.free.toBigInt(), reserved = data.reserved.toBigInt(), frozen = (data.frozen ?? data.miscFrozen).toBigInt();
+  const spendable = free - (frozen > ED ? frozen : ED);
+  return { free, reserved, frozen, spendable: spendable > 0n ? spendable : 0n };
+}
+function validAddress(A, a) {
+  try { A.createType("AccountId32", a); return /^5[1-9A-HJ-NP-Za-km-z]{46,47}$/.test(a); } catch (e) { return false; }
+}
+
+// ---- check any address
+$("c-go").onclick = async () => {
+  const a = $("c-addr").value.trim(), m = $("c-msg");
+  say(m, "Looking up…");
+  try {
+    const A = await api();
+    if (!validAddress(A, a)) throw new Error("This is not a valid Incentium address. It should start with 5 and be 47 or 48 characters long.");
+    const b = await balanceOf(a);
+    say(m, `${ict(b.free + b.reserved)} ICT in total · ${ict(b.spendable)} ICT can be sent now` + (b.frozen > 0n || b.reserved > 0n ? ` · ${ict(b.frozen > b.reserved ? b.frozen : b.reserved)} ICT locked or staked` : ""), "ok");
+  } catch (e) { say(m, e.message || String(e), "bad"); }
+};
+
+// ---- connected wallet
+let accounts = [], unsub = null;
+async function showBalance() {
+  const a = $("w-acct").value; if (!a) return;
+  if (unsub) { unsub(); unsub = null; }
+  const A = await api();
+  $("w-bal").textContent = "…"; $("w-bal2").textContent = "";
+  unsub = await A.query.system.account(a, ({ data }) => {
+    const free = data.free.toBigInt(), reserved = data.reserved.toBigInt(), frozen = (data.frozen ?? data.miscFrozen).toBigInt();
+    const sp = free - (frozen > ED ? frozen : ED);
+    $("w-bal").textContent = ict(free + reserved, 4) + " ICT";
+    $("w-bal2").textContent = `${ict(sp > 0n ? sp : 0n, 4)} ICT can be sent now` + (frozen > 0n || reserved > 0n ? ` · ${ict(frozen > reserved ? frozen : reserved, 4)} ICT locked by staking, votes or deposits` : "");
+  });
+  $("w-copyme").disabled = false;
+}
+$("w-connect").onclick = async () => {
+  const b = $("w-connect"), m = $("w-msg");
+  b.disabled = true; b.textContent = "Connecting…"; say(m, "");
+  try {
+    await loadLib();
+    const W = window.IctWallet;
+    const ext = await W.web3Enable("Incentium wallet");
+    if (!ext.length) throw new Error("No wallet found. Install Talisman on this computer (see above), or open this page in Nova Wallet's Browser tab. If your wallet asked for permission, allow incentium.org and try again.");
+    accounts = (await W.web3Accounts({ ss58Format: 42 })).filter((a) => !a.type || a.type === "sr25519" || a.type === "ed25519");
+    if (!accounts.length) throw new Error("Your wallet did not share any Polkadot accounts with this page. In the wallet, allow incentium.org to see your account, then try again.");
+    await api();
+    $("w-acct").innerHTML = accounts.map((a) => `<option value="${esc(a.address)}">${esc(a.meta.name || "My account")} · ${esc(short(a.address))}</option>`).join("");
+    b.hidden = true; $("w-form").hidden = false;
+    showBalance();
+  } catch (e) { b.disabled = false; b.textContent = "Connect my wallet"; say(m, e.message || String(e), "bad"); }
+};
+$("w-acct").onchange = () => { $("w-rev").hidden = true; showBalance(); };
+$("w-copyme").onclick = async () => {
+  try { await navigator.clipboard.writeText($("w-acct").value); $("w-copyme").textContent = "Copied"; setTimeout(() => ($("w-copyme").textContent = "Copy my address"), 1500); } catch (e) { say($("w-msg"), "Your address: " + $("w-acct").value); }
+};
+["w-to", "w-amt"].forEach((id) => $(id).oninput = () => { $("w-rev").hidden = true; });
+
+let pending = null;
+$("w-review").onclick = async () => {
+  const m = $("w-msg"), rev = $("w-rev");
+  rev.hidden = true; pending = null; say(m, "");
+  try {
+    const A = await api(), from = $("w-acct").value, to = $("w-to").value.trim();
+    if (!validAddress(A, to)) throw new Error("The address is not valid. An Incentium address starts with 5 and is 47 or 48 characters long. Copy it again in full.");
+    if (to === from) throw new Error("This is your own address. Choose the address of the person you are paying.");
+    const amt = parseAmount($("w-amt").value);
+    const tx = A.tx.balances.transferKeepAlive(to, amt);
+    const fee = (await tx.paymentInfo(from)).partialFee.toBigInt();
+    const bal = await balanceOf(from);
+    if (amt + fee > bal.spendable) throw new Error(`Not enough ICT. You can send at most about ${ict(bal.spendable > fee ? bal.spendable - fee : 0n)} ICT after the fee.`);
+    pending = { tx, to, amt };
+    rev.innerHTML = `<b>Please check:</b><br>Send <b>${esc(ict(amt, 9))} ICT</b><br>to <span class="mono">${esc(to)}</span><br>` +
+      `<span class="muted">Starts with <b>${esc(to.slice(0, 6))}</b> and ends with <b>${esc(to.slice(-6))}</b> · fee about ${esc(ict(fee, 6))} ICT</span>` +
+      `<div class="row" style="margin-top:12px"><button class="main" id="w-send">Yes, send it</button><button id="w-cancel">Cancel</button></div>`;
+    rev.hidden = false;
+    $("w-cancel").onclick = () => { rev.hidden = true; pending = null; };
+    $("w-send").onclick = send;
+  } catch (e) { say(m, e.message || String(e), "bad"); }
+};
+async function send() {
+  const m = $("w-msg"), from = $("w-acct").value, p = pending;
+  if (!p) return;
+  $("w-send").disabled = $("w-cancel").disabled = $("w-review").disabled = true;
+  try {
+    const inj = await window.IctWallet.web3FromAddress(from);
+    say(m, "Approve the payment in your wallet…");
+    const A = await api();
+    await new Promise((ok, fail) => {
+      p.tx.signAndSend(from, { signer: inj.signer }, ({ status, dispatchError }) => {
+        if (dispatchError) {
+          let t = dispatchError.toString();
+          if (dispatchError.isModule) { const d = A.registry.findMetaError(dispatchError.asModule); t = `${d.section}.${d.name}`; }
+          return fail(new Error("The network refused the payment (" + t + ")."));
+        }
+        if (status.isInBlock) say(m, "Sent. Waiting for the network to confirm it (about 30 seconds)…");
+        if (status.isFinalized) ok(status.asFinalized.toHex());
+      }).catch(fail);
+    });
+    say(m, `Done: ${ict(p.amt, 9)} ICT sent to ${short(p.to)}. It is final.`, "ok");
+    $("w-rev").hidden = true; $("w-amt").value = ""; pending = null;
+  } catch (e) {
+    const t = e.message || String(e);
+    say(m, /cancel|reject/i.test(t) ? "You cancelled the payment in your wallet. Nothing was sent." : t, "bad");
+  } finally { $("w-review").disabled = false; const s = $("w-send"), c = $("w-cancel"); if (s) s.disabled = false; if (c) c.disabled = false; }
+}
+</script>
+</body>
+</html>
