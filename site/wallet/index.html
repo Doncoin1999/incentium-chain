@@ -22,7 +22,7 @@
   h2 { font: 500 30px/1.2 var(--serif); margin: 60px 0 16px; scroll-margin-top: 80px; }
   h3 { font: 600 19px/1.3 var(--sans); margin: 28px 0 8px; }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin: 16px 0; }
-  .choose { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0; }
+  .choose { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin: 18px 0; }
   .choose a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; text-decoration: none; }
   .choose a:hover { border-color: var(--lamp); color: var(--text); }
   .choose b { display: block; font-size: 20px; margin-bottom: 4px; }
@@ -58,7 +58,7 @@
   details p { margin: 8px 0 0; color: #d5dae4; }
   .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
   .toc a { border: 1px solid var(--line); border-radius: 20px; padding: 4px 14px; font-size: 15px; text-decoration: none; }
-  @media (max-width: 640px) { .choose { grid-template-columns: 1fr; } table.net td:first-child { width: 40%; } }
+  @media (max-width: 760px) { .choose { grid-template-columns: 1fr; } table.net td:first-child { width: 40%; } }
 </style>
 <script src="/assets/rpc.js"></script>
 </head>
@@ -245,7 +245,7 @@
   <h1>Your ICT wallet</h1>
   <p class="lede">A wallet is where you keep your ICT. This page shows you, step by step, how to get one on your computer or your phone, and lets you see your balance and send ICT.</p>
   <nav class="toc" aria-label="On this page">
-    <a href="#what">What is a wallet?</a><a href="#computer">On a computer</a><a href="#phone">On a phone</a>
+    <a href="#what">What is a wallet?</a><a href="#computer">On a computer</a><a href="#phone">On a phone</a><a href="#subwallet">SubWallet</a>
     <a href="#use">See balance and send</a><a href="#receive">Receive ICT</a><a href="#safety">Stay safe</a><a href="#help">Help</a>
   </nav>
 
@@ -261,6 +261,7 @@
   <div class="choose">
     <a href="#computer"><b>On my computer</b><small>Talisman, a free add-on for Chrome, Brave, Edge or Firefox</small></a>
     <a href="#phone"><b>On my phone</b><small>Nova Wallet, a free app for iPhone and Android</small></a>
+    <a href="#subwallet"><b>SubWallet</b><small>Free, for both computer and phone</small></a>
   </div>
 
   <h2 id="computer">On a computer: Talisman</h2>
@@ -283,7 +284,16 @@
     <li><b>Add Incentium to Nova.</b> Tap <b>Settings</b> → <b>Networks</b> → <b>Add network</b> → <b>Add network manually</b> → <b>Substrate</b>. Paste <code>wss://rpc.incentium.org</code> as the RPC address, type <b>Incentium</b> as the name and <b>ICT</b> as the token, and fill in anything else from <a href="#details">Network details</a>. Tap <b>Add network</b>.</li>
     <li><b>Use this page inside Nova.</b> In Nova, open the <b>Browser</b> tab (on Android: <b>DApps</b>), type <code>incentium.org/wallet</code> and open it. Press <b>Connect my wallet</b> below and allow access.</li>
   </ol>
-  <p class="muted">Prefer another wallet? <b>SubWallet</b> (computer and phone) also works: add a network in its settings with the same RPC address. MetaMask will work for Incentium's EVM side once the EVM address is published.</p>
+  <h2 id="subwallet">SubWallet: computer or phone</h2>
+  <p>About 10 minutes. SubWallet is a free add-on for Chrome, Brave, Edge and Firefox, and a free app for iPhone and Android.</p>
+  <ol class="steps">
+    <li><b>Install SubWallet.</b> On a computer, go to <a href="https://www.subwallet.app/" rel="noopener">subwallet.app</a> and click <b>Download</b>, then <b>Add</b> in your browser's add-on store. On a phone, search for <b>SubWallet</b> in the App Store or Google Play.</li>
+    <li><b>Create your wallet.</b> Open SubWallet, choose <b>Create a new account</b> and set a password.</li>
+    <li><b>Write down your 12 words.</b> SubWallet shows your recovery phrase. Write it on paper, in order, check it twice, and confirm the words it asks for. If it asks which kind of account, keep <b>Polkadot</b> (Substrate) selected.</li>
+    <li><b>Add Incentium to SubWallet.</b> Open <b>Settings</b> → <b>Manage networks</b> and press <b>+</b>. Paste <code>wss://rpc.incentium.org</code> as the provider URL. SubWallet finds the name (Incentium) and the token (ICT) by itself. Press <b>Save</b>, then make sure the switch next to Incentium is on.</li>
+    <li><b>Use this page with SubWallet.</b> On a computer, press <b>Connect my wallet</b> in <a href="#use">See balance and send</a> and choose SubWallet. On a phone, open the <b>Browser</b> in the SubWallet app, go to <code>incentium.org/wallet</code> and press <b>Connect my wallet</b>.</li>
+  </ol>
+  <p class="muted">MetaMask will work for Incentium's EVM side once the EVM address is published.</p>
 
   <h3 id="details">Network details</h3>
   <div class="panel">
@@ -329,7 +339,7 @@
 
   <h2 id="receive">Receive ICT</h2>
   <ol class="steps">
-    <li><b>Copy your address.</b> In Talisman, click your account and then the copy icon next to the address. In Nova, tap <b>Receive</b>, choose <b>Incentium</b>, then <b>Copy</b>. When you have connected above, you can also use this button: <button class="copy" id="w-copyme" disabled>Copy my address</button></li>
+    <li><b>Copy your address.</b> In Talisman, click your account and then the copy icon next to the address. In Nova or SubWallet, tap <b>Receive</b>, choose <b>Incentium</b>, then <b>Copy</b>. When you have connected above, you can also use this button: <button class="copy" id="w-copyme" disabled>Copy my address</button></li>
     <li><b>Give it to the sender.</b> Paste it into an e-mail or message. The address is not secret.</li>
     <li><b>Wait about a minute.</b> Incentium makes a block every 12 seconds. Your balance updates by itself.</li>
   </ol>
@@ -348,7 +358,7 @@
 
   <h2 id="help">Help</h2>
   <details><summary>I pressed "Connect my wallet" and nothing happened.</summary>
-    <p>Check that Talisman (or SubWallet) is installed in <i>this</i> browser and unlocked, then reload the page. On a phone, open this page inside Nova's Browser tab, not in Safari or Chrome. If you clicked "Reject" earlier, open the wallet's settings, find "Connected sites" (or "Trusted apps") and allow incentium.org.</p></details>
+    <p>Check that Talisman or SubWallet is installed in <i>this</i> browser and unlocked, then reload the page. On a phone, open this page inside the Browser tab of Nova or SubWallet, not in Safari or Chrome. If you clicked "Reject" earlier, open the wallet's settings, find "Connected sites" (or "Trusted apps") and allow incentium.org.</p></details>
   <details><summary>My wallet shows 0 ICT, but I know I have some.</summary>
     <p>Check that Incentium is added to the wallet with the address <code>wss://rpc.incentium.org</code>, and that you are looking at the right account. You can also paste your address into "Check any address" above.</p></details>
   <details><summary>The page says the address is not valid.</summary>
@@ -502,7 +512,7 @@ $("w-connect").onclick = async () => {
     await loadLib();
     const W = window.IctWallet;
     const ext = await W.web3Enable("Incentium wallet");
-    if (!ext.length) throw new Error("No wallet found. Install Talisman on this computer (see above), or open this page in Nova Wallet's Browser tab. If your wallet asked for permission, allow incentium.org and try again.");
+    if (!ext.length) throw new Error("No wallet found. Install Talisman or SubWallet on this computer (see above), or open this page in the Browser tab of Nova Wallet or SubWallet. If your wallet asked for permission, allow incentium.org and try again.");
     accounts = (await W.web3Accounts({ ss58Format: 42 })).filter((a) => !a.type || a.type === "sr25519" || a.type === "ed25519");
     if (!accounts.length) throw new Error("Your wallet did not share any Polkadot accounts with this page. In the wallet, allow incentium.org to see your account, then try again.");
     await api();
