@@ -339,17 +339,23 @@ impl pallet_ict_swap::Config for Runtime {
 }
 
 /// Accounts that may close the swap for good with `swap.retire` (decided 29 Nov 2026), each
-/// on its own. Testnet: the testnet operator. Mainnet: the launch operator and the curator
-/// multisig. Only a runtime upgrade changes the list.
+/// on its own. Mainnet: the launch operator and the curator multisig (testnet: the testnet
+/// operator). Only a runtime upgrade changes the list.
 pub struct SwapRetireKeys;
 impl frame_support::traits::Get<alloc::vec::Vec<AccountId>> for SwapRetireKeys {
     fn get() -> alloc::vec::Vec<AccountId> {
-        let keys: [[u8; 32]; 1] = [
-            // 5FXH5ZVTSPdvGfKrrnCx5Kh7qBTKJwY8FsrTMua8zA1qKv9e (testnet operator)
+        let keys: [[u8; 32]; 2] = [
+            // 5Ck6msNWmNV9KaBid1HfNVguhitpaeqzms4AzetL4uW1btR1 (launch operator)
             [
-                0x98, 0xf8, 0xea, 0xc2, 0xe6, 0xf4, 0x8e, 0x86, 0x49, 0x8c, 0xb2, 0xee, 0xc3, 0x91,
-                0x0b, 0xbe, 0xb6, 0xf9, 0x23, 0x75, 0x54, 0xde, 0x59, 0x3b, 0x6f, 0xfc, 0xa0, 0xce,
-                0x16, 0xd0, 0x39, 0x78,
+                0x1e, 0x0b, 0xb7, 0x94, 0xaa, 0x20, 0xa4, 0x4b, 0xc6, 0xd5, 0xca, 0xd7, 0x3d, 0x88,
+                0xe5, 0xaf, 0x0c, 0x8b, 0x2c, 0xc3, 0x16, 0xfb, 0x56, 0x2e, 0x66, 0x2e, 0xc9, 0x1d,
+                0x19, 0xc3, 0xc1, 0x0f,
+            ],
+            // 5C6GAaKeEgn7t37UxgUJmvdA15Me65Kjv6F3UnwLVVQwBSEd (curator 2-of-3 multisig)
+            [
+                0x01, 0x30, 0x01, 0x9c, 0xbf, 0xee, 0x0b, 0xec, 0xe2, 0x51, 0xde, 0xa0, 0xc4, 0x6c,
+                0xd4, 0xab, 0x9b, 0x68, 0xca, 0x1e, 0xb5, 0x57, 0x7b, 0x43, 0x44, 0x31, 0xee, 0xce,
+                0x96, 0x86, 0xa3, 0x87,
             ],
         ];
         keys.into_iter().map(AccountId::from).collect()
@@ -367,7 +373,8 @@ impl frame_support::traits::Get<alloc::vec::Vec<AccountId>> for SwapRetireKeys {
 
 /// EIP-155 chain ID of the Incentium EVM. Check that it is free on chainid.network before
 /// mainnet: it cannot be changed once wallets and contracts rely on it.
-pub const EVM_CHAIN_ID: u64 = 20_261_118;
+/// Mainnet EVM chain ID (applied for in ethereum-lists on 29 Nov 2026; the testnet uses 20261118).
+pub const EVM_CHAIN_ID: u64 = 428_428;
 
 parameter_types! {
     /// Storage deposits for contracts, scaled to ICT (9 decimals). The deposit is refunded when

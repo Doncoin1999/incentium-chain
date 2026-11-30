@@ -487,6 +487,7 @@ fn evm_config_passes_the_pallet_integrity_test() {
             <<Runtime as pallet_revive::Config>::ChainId as Get<u64>>::get(),
             configs::EVM_CHAIN_ID
         );
+        assert_eq!(configs::EVM_CHAIN_ID, 428_428);
     });
 }
 
@@ -1032,5 +1033,105 @@ fn the_swap_retire_keys_are_the_published_accounts() {
         .iter()
         .map(|k| k.to_ss58check())
         .collect();
-    assert_eq!(keys, vec!["5FXH5ZVTSPdvGfKrrnCx5Kh7qBTKJwY8FsrTMua8zA1qKv9e".to_string()]);
+    assert_eq!(
+        keys,
+        vec![
+            "5Ck6msNWmNV9KaBid1HfNVguhitpaeqzms4AzetL4uW1btR1".to_string(),
+            "5C6GAaKeEgn7t37UxgUJmvdA15Me65Kjv6F3UnwLVVQwBSEd".to_string(),
+        ]
+    );
+}
+
+#[test]
+fn swap_terms_from_mainnet_runtime_9_are_translated_once() {
+    use codec::Encode;
+    use frame_support::traits::{
+        fungible::{InspectHold, MutateHold},
+        GetStorageVersion, OnRuntimeUpgrade, StorageVersion,
+    };
+    use pallet_ict_swap::{DepositState, HoldReason, Terms};
+    ext_from_preset(sp_genesis_builder::DEV_RUNTIME_PRESET).execute_with(|| {
+        System::set_block_number(1);
+        StorageVersion::new(0).put::<Swap>();
+        let alice = acc(K::Alice);
+        let bob = acc(K::Bob);
+        let reason: RuntimeHoldReason = HoldReason::Swap.into();
+        // Bob's deposit is held for an expired, disputable reservation; Alice's for an open one.
+        assert_ok!(<Balances as MutateHold<AccountId>>::hold(
+            &reason,
+            &bob,
+            5 * UNIT
+        ));
+        assert_ok!(<Balances as MutateHold<AccountId>>::hold(
+            &reason,
+            &alice,
+            3 * UNIT
+        ));
+        let put = |order: u8, fill: u8, old: crate::swap_v1::OldTerms| {
+            let key = Terms::<Runtime>::hashed_key_for(H256([order; 32]), fill);
+            frame_support::storage::unhashed::put_raw(&key, &old.encode());
+        };
+        use crate::swap_v1::{OldDepositState as O, OldTerms};
+        put(
+            1,
+            0,
+            OldTerms {
+                depositor: alice.clone(),
+                deposit: 3 * UNIT,
+                deposit_state: O::Held,
+                downtime_at_start: 7,
+            },
+        );
+        put(
+            2,
+            0,
+            OldTerms {
+                depositor: bob.clone(),
+                deposit: 5 * UNIT,
+                deposit_state: O::Disputable(99),
+                downtime_at_start: 0,
+            },
+        );
+        put(
+            3,
+            1,
+            OldTerms {
+                depositor: bob.clone(),
+                deposit: 2 * UNIT,
+                deposit_state: O::Returned,
+                downtime_at_start: 0,
+            },
+        );
+        put(
+            4,
+            2,
+            OldTerms {
+                depositor: bob.clone(),
+                deposit: 2 * UNIT,
+                deposit_state: O::PaidToMaker,
+                downtime_at_start: 0,
+            },
+        );
+        let arbiter_key = frame_support::storage::storage_prefix(b"Swap", b"DepositArbiter");
+        frame_support::storage::unhashed::put_raw(&arbiter_key, &alice.encode());
+
+        crate::SwapTermsToV2::on_runtime_upgrade();
+
+        let t = |o: u8, f: u8| Terms::<Runtime>::get(H256([o; 32]), f).unwrap();
+        assert_eq!(t(1, 0).deposit_state, DepositState::Held);
+        assert_eq!(t(1, 0).downtime_at_start, 7);
+        assert_eq!(t(2, 0).deposit_state, DepositState::Returned);
+        assert_eq!(t(3, 1).deposit_state, DepositState::Returned);
+        assert_eq!(t(4, 2).deposit_state, DepositState::Returned);
+        // The disputable deposit went back to its payer; the open one is still held.
+        assert_eq!(Balances::balance_on_hold(&reason, &bob), 0);
+        assert_eq!(Balances::balance_on_hold(&reason, &alice), 3 * UNIT);
+        assert!(frame_support::storage::unhashed::get_raw(&arbiter_key).is_none());
+        assert_eq!(Swap::on_chain_storage_version(), 2);
+
+        // A second run changes nothing (the open deposit is not released).
+        crate::SwapTermsToV2::on_runtime_upgrade();
+        assert_eq!(t(1, 0).deposit_state, DepositState::Held);
+        assert_eq!(Balances::balance_on_hold(&reason, &alice), 3 * UNIT);
+    });
 }

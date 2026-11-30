@@ -67,6 +67,8 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     // 16: launch period ends on 1 January 2027; SN0's floor is a protected parameter; the
     //     fund and the endpoints take their shares from SN0's part only.
     // 17: swap retire keys (`swap.retire`, one-way); SN1 no longer needs the swap attestation.
+    //     Mainnet runtime 17 (from 8/9): everything above, the EVM with chain ID 428428 and the
+    //     SwapTermsToV2 migration.
     spec_version: 17,
     impl_version: 1,
     apis: apis::RUNTIME_API_VERSIONS,
@@ -182,8 +184,85 @@ impl frame_support::traits::OnRuntimeUpgrade for CreateReviveAccount {
 }
 
 #[allow(unused_parens)]
-/// Runtime 12: open block production (docs/OPEN-BLOCK-PRODUCTION.md).
-type Migrations = (CreateReviveAccount, block_production::InitBlockProduction);
+/// Runtime 12: open block production (docs/OPEN-BLOCK-PRODUCTION.md). Mainnet runtime 17 also: the
+/// EVM's fund account (CreateReviveAccount) and the swap's reservation terms from runtime 9.
+type Migrations = (CreateReviveAccount, block_production::InitBlockProduction, SwapTermsToV2);
+
+/// Mainnet runtime 9 kept reservation deposits for a deposit arbiter (`DepositState` with
+/// `Disputable(until)` and `PaidToMaker`); swap version 2 has no arbiter. Each stored term is
+/// read in the old form and rewritten:
+/// - `Held` (reservation still open) stays `Held`; version 2 settles it as usual.
+/// - `Disputable(_)` (expired, deposit still held for the arbiter) is released in full to the
+///   payer and becomes `Returned`: with no arbiter, nobody else has a claim on it.
+/// - `Returned` stays `Returned`; `PaidToMaker` (already paid out) becomes `Returned`, which only
+///   marks it as settled.
+/// The old `DepositArbiter` value is removed. Runs once: it sets the swap's storage version to 2
+/// and does nothing when the version is already 2.
+pub struct SwapTermsToV2;
+pub mod swap_v1 {
+    use super::*;
+    use codec::{Decode, Encode};
+
+    #[derive(Encode, Decode, Clone, PartialEq, Eq, Debug)]
+    pub enum OldDepositState {
+        Held,
+        Disputable(u64),
+        Returned,
+        PaidToMaker,
+    }
+
+    #[derive(Encode, Decode, Clone, PartialEq, Eq, Debug)]
+    pub struct OldTerms {
+        pub depositor: AccountId,
+        pub deposit: u128,
+        pub deposit_state: OldDepositState,
+        pub downtime_at_start: u64,
+    }
+}
+
+impl frame_support::traits::OnRuntimeUpgrade for SwapTermsToV2 {
+    fn on_runtime_upgrade() -> frame_support::weights::Weight {
+        use frame_support::traits::{
+            fungible::MutateHold, tokens::Precision, GetStorageVersion, StorageVersion,
+        };
+        use pallet_ict_swap::{DepositState, ReservationTerms};
+        let db = <Runtime as frame_system::Config>::DbWeight::get();
+        if Swap::on_chain_storage_version() >= 2 {
+            return db.reads(1);
+        }
+        let mut n = 0u64;
+        pallet_ict_swap::Terms::<Runtime>::translate::<swap_v1::OldTerms, _>(|_, _, old| {
+            n += 1;
+            let deposit_state = match old.deposit_state {
+                swap_v1::OldDepositState::Held => DepositState::Held,
+                swap_v1::OldDepositState::Disputable(_) => {
+                    let _ = <Balances as MutateHold<AccountId>>::release(
+                        &pallet_ict_swap::HoldReason::Swap.into(),
+                        &old.depositor,
+                        old.deposit,
+                        Precision::BestEffort,
+                    );
+                    DepositState::Returned
+                }
+                swap_v1::OldDepositState::Returned | swap_v1::OldDepositState::PaidToMaker => {
+                    DepositState::Returned
+                }
+            };
+            Some(ReservationTerms {
+                depositor: old.depositor,
+                deposit: old.deposit,
+                deposit_state,
+                downtime_at_start: old.downtime_at_start,
+            })
+        });
+        frame_support::storage::unhashed::kill(&frame_support::storage::storage_prefix(
+            b"Swap",
+            b"DepositArbiter",
+        ));
+        StorageVersion::new(2).put::<Swap>();
+        db.reads_writes(2 + 2 * n, 2 + 3 * n)
+    }
+}
 
 pub type Executive = frame_executive::Executive<
     Runtime,
