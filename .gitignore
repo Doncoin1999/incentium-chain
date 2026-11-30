@@ -8,3 +8,7 @@ incentium-mainnet*.json
 # public raw chain specs that new nodes start from (checked: no secrets)
 !chain-specs/*.json
 keys.json
+
+# presentation videos are copied to the server, not kept in git
+site/events/**/*.mp4
+site/events/**/*.webm

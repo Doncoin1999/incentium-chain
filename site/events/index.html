@@ -38,6 +38,8 @@
   .past .item { opacity: .85; }
   .none { color: var(--muted); font-size: 18px; margin: 0; }
   .viewer { grid-column: 1 / -1; margin-top: 8px; }
+  .player { grid-column: 1 / -1; margin-top: 4px; }
+  .player video { width: 100%; aspect-ratio: 16 / 9; background: #11151f; border-radius: 10px; display: block; }
   .viewer[hidden] { display: none; }
   .stage { position: relative; background: #11151f; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; }
   .stage img { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -302,7 +304,8 @@
 "use strict";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-const safe = (u) => (/^(https?:\/\/|\/|[\w.\/-]+\.(pdf|pptx?|key|png|jpe?g)$)/i.test(u || "") && !/\.\./.test(u)) ? u : "";
+const safe = (u) => (/^(https?:\/\/|\/|[\w.\/-]+\.(pdf|pptx?|key|png|jpe?g|mp4|webm)$)/i.test(u || "") && !/\.\./.test(u)) ? u : "";
+const playable = (x) => /^[\w.\/-]+\.(mp4|webm)$/i.test(x.video || "") && !/\.\./.test(x.video);
 
 let nviewer = 0;
 function card(x, links) {
@@ -312,9 +315,14 @@ function card(x, links) {
     `<a ${i === 0 ? 'class="main"' : ""} href="${esc(safe(u))}" target="_blank" rel="noopener">${esc(label)}</a>`).join("");
   return `<div class="item"><div class="date"><div class="d">${esc(Number(d) || "")}</div><div class="m">${esc(MONTHS[Number(m) - 1] || "")}</div><div class="y">${esc(y)}</div></div>
     <div><h3>${esc(x.title)}</h3><div class="meta">${x.kind ? `<span class="tag">${esc(x.kind)}</span>` : ""}${meta}</div>
-    ${x.summary ? `<p>${esc(x.summary)}</p>` : ""}${(ls || viewable(x)) ? `<div class="links">${viewable(x) ? `<button type="button" data-viewer="v${nviewer}">View slides</button>` : ""}${ls}</div>` : ""}</div>${viewer(x)}</div>`;
+    ${x.summary ? `<p>${esc(x.summary)}</p>` : ""}${(ls || viewable(x)) ? `<div class="links">${viewable(x) ? `<button type="button" data-viewer="v${nviewer}">View slides</button>` : ""}${ls}</div>` : ""}</div>${player(x)}${viewer(x)}</div>`;
 }
 
+function player(x) {
+  if (!playable(x)) return "";
+  const poster = viewable(x) ? ` poster="${esc(x.images.folder)}/slide-01.jpg"` : "";
+  return `<div class="player"><video controls preload="metadata" playsinline${poster} src="${esc(x.video)}"></video></div>`;
+}
 function viewable(x) { return x.images && /^[\w-]+$/.test(x.images.folder || "") && Number(x.images.count) > 0; }
 function viewer(x) {
   if (!viewable(x)) return "";
