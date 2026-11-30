@@ -185,8 +185,17 @@ function newPage() {
   if (state.inc) app.querySelector('[data-form="buy"] [name=recipient]').value = state.inc.address;
 }
 
+// Amounts as typed: a decimal comma (0,5) is read as a point, spaces are ignored.
+function parseAmount(v, decimals) {
+  const t = String(v).trim().replace(/\s/g, "").replace(",", ".");
+  if (!/^\d*\.?\d+$|^\d+\.$/.test(t)) throw new Error(`"${v}" is not a number. Write it like 10 or 0.5.`);
+  const [w, fr = ""] = t.split(".");
+  if (fr.length > decimals) throw new Error(`"${v}" has more than ${decimals} decimals.`);
+  return E.parseUnits((w || "0") + (fr ? "." + fr : ""), decimals);
+}
+
 function parseOrder(f) {
-  const qty = E.parseUnits(f.qty.value.trim(), 9), p = E.parseUnits(f.price.value.trim(), 6);
+  const qty = parseAmount(f.qty.value, 9), p = parseAmount(f.price.value, 6);
   if (qty <= 0n || qty % QTY_STEP) throw new Error("Quantity must be a multiple of 0.01 ICT.");
   if (p <= 0n) throw new Error("Price must be above 0.");
   if (usdcFor(qty, p) < MIN_FILL) throw new Error("The order must be worth at least 5 USDC.");
@@ -276,7 +285,7 @@ async function doFill(f, say, step) {
   ensureOpen();
   const chain = f.dataset.chain, id = f.dataset.id;
   const o = await get(`/api/order/${chain}/${id}`);
-  const qty = E.parseUnits(f.qty.value.trim(), 9);
+  const qty = parseAmount(f.qty.value, 9);
   if (qty % QTY_STEP || qty <= 0n || qty > big(o.remaining)) throw new Error("Quantity must be a multiple of 0.01 ICT and no more than what is left.");
   if (usdcFor(qty, o.price) < MIN_FILL) throw new Error("A fill must be worth at least 5 USDC.");
   const recipient = f.recipient.value.trim();
