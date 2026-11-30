@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incentium and Bittensor: Design Potential versus Production Reality · Incentium</title>
+<meta name="description" content="Incentium and Bittensor compared: which design is better, and which works better in production today.">
+<link rel="icon" type="image/svg+xml" href="/brand/incentium-logo-white-on-black.svg">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+  :root { --slate: #1c2230; --panel: #242b3a; --line: #39425a; --text: #e9ecf2; --muted: #97a1b4; --lamp: #e8a33d;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  * { box-sizing: border-box; }
+  html { background: var(--slate); color: var(--text); scroll-behavior: smooth; scroll-padding-top: 24px; }
+  body { margin: 0; font: 17px/1.65 var(--sans); }
+  a { color: var(--text); text-decoration-color: var(--lamp); text-underline-offset: 3px; }
+  a:hover { color: var(--lamp); }
+  .page { max-width: 1240px; margin: 0 auto; padding: 0 24px 96px; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 56px; }
+  nav.toc { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 32px 0 32px; font-size: 14px; }
+  nav.toc b { display: block; font: 600 12px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  nav.toc ol { list-style: none; margin: 0; padding: 0; }
+  nav.toc li { margin: 0; }
+  nav.toc a { display: block; padding: 4px 10px; border-left: 2px solid var(--line); color: var(--muted); text-decoration: none; }
+  nav.toc a:hover { color: var(--text); }
+  nav.toc a.on { color: var(--text); border-left-color: var(--lamp); }
+  nav.toc ol ol a { padding-left: 24px; font-size: 13.5px; }
+  article { min-width: 0; max-width: 48em; padding-top: 36px; }
+  .doc-head { border-bottom: 1px solid var(--line); padding-bottom: 22px; margin-bottom: 28px; }
+  .doc-head .kind { color: var(--lamp); font: 600 13px var(--sans); letter-spacing: .1em; text-transform: uppercase; }
+  .doc-head h1 { font: 500 clamp(32px, 4.4vw, 48px)/1.12 var(--serif); margin: 8px 0 10px; }
+  .doc-head .by { color: var(--muted); font-size: 15px; }
+  .doc-head .dl { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .doc-head .dl a { border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; font-size: 14px; text-decoration: none; }
+  .doc-head .dl a.main { background: var(--lamp); border-color: var(--lamp); color: #1b1b1b; font-weight: 600; }
+  .doc-head .dl a:hover { border-color: var(--lamp); }
+  article h2 { font: 500 30px/1.2 var(--serif); margin: 52px 0 14px; padding-top: 8px; }
+  article h3 { font: 600 19px/1.3 var(--sans); margin: 34px 0 10px; }
+  article h4 { font: 600 16px/1.3 var(--sans); margin: 24px 0 8px; color: var(--muted); }
+  article p, article li { color: #d5dae4; }
+  article strong { color: var(--text); }
+  article code { font: 14.5px var(--mono); background: #151a25; border: 1px solid #2b3345; padding: 1px 5px; border-radius: 4px; }
+  article pre { background: #151a25; border: 1px solid var(--line); border-radius: 8px; padding: 14px; overflow-x: auto; }
+  article pre code { border: 0; padding: 0; background: none; }
+  .tbl { overflow-x: auto; margin: 18px 0 22px; border: 1px solid var(--line); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid #2f3749; }
+  th { background: #20273a; font-weight: 600; color: var(--text); white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td { color: #d5dae4; }
+  article img { display: block; max-width: 100%; height: auto; margin: 22px auto; border-radius: 10px; background: #fff; }
+  .math { overflow-x: auto; margin: 18px 0; padding: 14px; background: #151a25; border-radius: 8px; text-align: center; }
+  .math.raw { font: 14px var(--mono); text-align: left; white-space: pre-wrap; }
+  h2 .anchor, h3 .anchor { opacity: 0; margin-left: 8px; color: var(--muted); text-decoration: none; font-size: .7em; }
+  h2:hover .anchor, h3:hover .anchor { opacity: 1; }
+  td:first-child { min-width: 9em; }
+  details.mtoc { display: none; margin-top: 18px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; font-size: 15px; }
+  details.mtoc summary { cursor: pointer; color: var(--muted); }
+  details.mtoc ol { padding-left: 18px; margin: 8px 0 0; } details.mtoc ol ol { display: none; }
+  details.mtoc a { display: block; padding: 4px 0; text-decoration: none; color: #d5dae4; }
+  @media (max-width: 960px) { .page { grid-template-columns: 1fr; gap: 0; } nav.toc { display: none; } details.mtoc { display: block; } }
+</style>
+</head>
+<body data-site="research">
+<!-- ic:topbar -->
+<style>
+/* Incentium top bar: the same on every incentium.org site. Edit site/partials/topbar.html, then run
+   python3 scripts/sync_topbar.py (pages served by Python read this file when they start).
+   Six main tabs with menus; planned pages are shown as "soon" so the structure has room for them. */
+.ic-top { display: block; margin: 0; padding: 0; gap: 0; flex: none; position: relative; z-index: 50; background: #161b26; border-bottom: 1px solid #2f3749; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-top *, .ic-top *::before, .ic-top *::after { box-sizing: border-box; }
+.ic-top .ic-in { max-width: 1280px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 20px; }
+.ic-brand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; flex: none; }
+.ic-brand img { width: 30px; height: 28px; display: block; }
+.ic-brand span { font: 600 20px/1 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: .01em; }
+.ic-brand:hover span { color: #e8a33d; }
+.ic-nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.ic-grp { position: relative; }
+.ic-tab { display: flex; align-items: center; gap: 6px; background: none; border: 0; margin: 0; color: #97a1b4; font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+.ic-tab::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); opacity: .7; }
+.ic-tab:hover, .ic-grp.ic-open .ic-tab { color: #e9ecf2; background: #222a3a; }
+.ic-grp.ic-cur .ic-tab { color: #e8a33d; box-shadow: inset 0 -2px 0 #e8a33d; border-radius: 7px 7px 0 0; }
+.ic-menu { display: none; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); min-width: 270px; padding: 8px; background: #1b2130; border: 1px solid #2f3749; border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+.ic-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; } /* keeps hover across the gap */
+.ic-grp.ic-open .ic-menu { display: block; }
+.ic-grp:nth-last-child(-n+2) .ic-menu { left: auto; right: 0; transform: none; } /* stay inside the window */
+@media (hover: hover) and (min-width: 901px) { .ic-grp:hover .ic-menu, .ic-grp:focus-within .ic-menu { display: block; } }
+.ic-menu a, .ic-menu .ic-soon { display: block; padding: 8px 12px; border-radius: 7px; text-decoration: none; color: #e9ecf2; font-size: 14.5px; }
+.ic-menu a small, .ic-menu .ic-soon small { display: block; color: #8a93a6; font-size: 12.5px; margin-top: 1px; }
+.ic-menu a:hover { background: #262e40; }
+.ic-menu a:hover b { color: #e8a33d; }
+.ic-menu b { font-weight: 600; }
+.ic-menu a.ic-cur b { color: #e8a33d; }
+.ic-menu .ic-soon { color: #6f7889; cursor: default; }
+.ic-menu .ic-soon b::after { content: "soon"; margin-left: 8px; padding: 1px 6px; border: 1px solid #3a4357; border-radius: 9px; font-size: 11px; font-weight: 500; color: #8a93a6; vertical-align: 1px; }
+.ic-net { display: flex; flex: none; border: 1px solid #2f3749; border-radius: 8px; overflow: hidden; margin-left: 8px; }
+.ic-net a { color: #97a1b4; text-decoration: none; font-size: 13px; padding: 5px 10px; }
+.ic-net a:hover { color: #e9ecf2; background: #222a3a; }
+.ic-net a.ic-on { color: #161b26; background: #e8a33d; font-weight: 600; }
+.ic-net[hidden] { display: none; }
+.ic-burger { display: none; margin-left: auto; background: none; border: 1px solid #2f3749; border-radius: 8px; color: #e9ecf2; font: inherit; font-size: 14.5px; padding: 6px 12px; cursor: pointer; }
+.ic-top a:focus-visible, .ic-top button:focus-visible { outline: 2px solid #e8a33d; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .ic-top .ic-in { padding: 0 14px; gap: 12px; }
+  .ic-burger { display: block; }
+  .ic-net { margin-left: 0; }
+  .ic-nav { display: none; position: absolute; left: 0; right: 0; top: 56px; flex-direction: column; align-items: stretch; gap: 0; padding: 8px 14px 14px; background: #161b26; border-bottom: 1px solid #2f3749; max-height: calc(100vh - 56px); overflow-y: auto; }
+  .ic-top.ic-mob .ic-nav { display: flex; }
+  .ic-tab { width: 100%; justify-content: space-between; padding: 12px 6px; font-size: 16px; border-radius: 0; border-bottom: 1px solid #222a3a; }
+  .ic-grp.ic-cur .ic-tab { box-shadow: none; border-radius: 0; }
+  .ic-menu { position: static; transform: none; min-width: 0; border: 0; box-shadow: none; background: none; padding: 4px 0 8px 8px; }
+}
+@media (max-width: 480px) { .ic-brand span { display: none; } }
+</style>
+<header class="ic-top">
+  <div class="ic-in">
+    <a class="ic-brand" href="https://incentium.org/" aria-label="Incentium home">
+      <img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="30" height="28"><span>Incentium</span>
+    </a>
+    <button class="ic-burger" type="button" aria-expanded="false" aria-controls="ic-nav">Menu</button>
+    <nav class="ic-nav" id="ic-nav" aria-label="Incentium">
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Use</button>
+        <div class="ic-menu">
+          <a href="https://chat.incentium.org/" data-site="chat"><b>Chat</b><small>Ask the network's AI models</small></a>
+          <a href="https://trade.incentium.org/" data-site="trade"><b>Trade</b><small>ICT ⇄ USDC, wallet to wallet</small></a>
+          <span class="ic-soon"><b>Wallet</b><small>Accounts, balances and transfers</small></span>
+          <a href="https://faucet.incentium.org/" data-site="faucet"><b>Faucet</b><small>Free testnet ICT</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Earn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/mine/" data-site="mine"><b>Mine ICT</b><small>Run a miner on your own computer</small></a>
+          <span class="ic-soon"><b>Run a validator</b><small>Produce blocks and validate SN0</small></span>
+          <a href="https://incentium.org/subnets/" data-site="subnets"><b>Subnets</b><small>Mine or validate in a subnet</small></a>
+          <a href="https://incentium.org/pools/" data-site="pools"><b>Subnet-pools</b><small>Stake ICT in a subnet's Alpha</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Network</button>
+        <div class="ic-menu">
+          <a href="https://explorer.incentium.org/" data-site="explorer"><b>Explorer</b><small>Blocks, accounts and transfers</small></a>
+          <a href="https://incentium.org/validators/" data-site="validators"><b>Validators</b><small>Who produces the blocks</small></a>
+          <span class="ic-soon"><b>Status</b><small>Is the network healthy right now</small></span>
+          <a href="https://incentium.org/#network"><b>Network info</b><small>RPC endpoints, chain ID, bootnodes</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Govern</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/governance/" data-site="governance"><b>Referenda</b><small>Proposals and votes</small></a>
+          <span class="ic-soon"><b>Treasury &amp; bounties</b><small>What the treasury holds and pays for</small></span>
+          <a href="https://incentium.org/subnets/#criteria"><b>SN1 unlock progress</b><small>The open criteria for the first subnet</small></a>
+          <span class="ic-soon"><b>Parameters</b><small>Settings governance can change</small></span>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Learn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/whitepaper/" data-site="whitepaper"><b>Whitepaper</b><small>Why Incentium, and how it works</small></a>
+          <a href="https://incentium.org/spec/" data-site="spec"><b>Technical specification</b><small>The protocol in detail</small></a>
+          <a href="https://incentium.org/research/" data-site="research"><b>Research</b><small>Models, simulations and analyses</small></a>
+          <span class="ic-soon"><b>Guides</b><small>Step by step, for every role</small></span>
+          <a href="https://git.incentium.org/incentium/incentium-chain"><b>Source code</b><small>Open source, on git.incentium.org</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">About</button>
+        <div class="ic-menu">
+          <span class="ic-soon"><b>News</b><small>Updates from the network</small></span>
+          <a href="https://incentium.org/events/" data-site="events"><b>Events &amp; Presentations</b><small>Talks, slides and meetings</small></a>
+          <span class="ic-soon"><b>Incentium Labs</b><small>The company that helps the protocol grow</small></span>
+          <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg"><b>Brand kit</b><small>Logo files</small></a>
+          <a href="mailto:mail@incentium.org"><b>Contact</b><small>mail@incentium.org</small></a>
+        </div>
+      </div>
+    </nav>
+    <div class="ic-net" hidden aria-label="Network"><a href="#" data-net="">Mainnet</a><a href="#" data-net="testnet">Testnet</a></div>
+  </div>
+</header>
+<script>
+(function () {
+  var top = document.currentScript && document.currentScript.previousElementSibling;
+  if (!top || !top.classList.contains("ic-top")) top = document.querySelector(".ic-top");
+  if (!top) return;
+  var groups = top.querySelectorAll(".ic-grp");
+  function closeAll(except) {
+    groups.forEach(function (g) { if (g !== except) { g.classList.remove("ic-open"); g.querySelector(".ic-tab").setAttribute("aria-expanded", "false"); } });
+  }
+  groups.forEach(function (g) {
+    var tab = g.querySelector(".ic-tab");
+    tab.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = !g.classList.contains("ic-open");
+      closeAll(g);
+      g.classList.toggle("ic-open", open);
+      tab.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  });
+  document.addEventListener("click", function (e) { if (!top.contains(e.target)) { closeAll(); top.classList.remove("ic-mob"); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeAll(); top.classList.remove("ic-mob"); } });
+  var burger = top.querySelector(".ic-burger");
+  burger.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var on = top.classList.toggle("ic-mob");
+    burger.setAttribute("aria-expanded", on ? "true" : "false");
+    burger.textContent = on ? "Close" : "Menu";
+  });
+  // The current page: mark its menu item and its main tab.
+  function markCurrent() {
+    var site = document.body && document.body.getAttribute("data-site");
+    if (!site) return;
+    var a = top.querySelector('.ic-menu a[data-site="' + site + '"]');
+    if (a) { a.classList.add("ic-cur"); a.setAttribute("aria-current", "page"); a.closest(".ic-grp").classList.add("ic-cur"); }
+  }
+  if (document.body) markCurrent(); else document.addEventListener("DOMContentLoaded", markCurrent);
+  // Mainnet / Testnet: shown on the pages that read ?net=testnet; the choice follows the
+  // links to the other incentium.org pages.
+  var NET_PAGES = ["/subnets/", "/pools/", "/validators/", "/governance/"];
+  var here = location.hostname === "incentium.org" || location.hostname === "www.incentium.org";
+  var testnet = new URLSearchParams(location.search).get("net") === "testnet";
+  if (here && NET_PAGES.indexOf(location.pathname) >= 0) {
+    var net = top.querySelector(".ic-net");
+    net.hidden = false;
+    net.querySelectorAll("a").forEach(function (a) {
+      var want = a.getAttribute("data-net");
+      var u = new URL(location.href);
+      if (want) u.searchParams.set("net", want); else u.searchParams.delete("net");
+      a.href = u.pathname + u.search + u.hash;
+      if ((want === "testnet") === testnet) { a.classList.add("ic-on"); a.setAttribute("aria-current", "true"); }
+    });
+  }
+  if (testnet) {
+    top.querySelectorAll('.ic-menu a[href^="https://incentium.org/"]').forEach(function (a) {
+      var u = new URL(a.href);
+      if (NET_PAGES.indexOf(u.pathname) >= 0) { u.searchParams.set("net", "testnet"); a.href = u.href; }
+    });
+  }
+})();
+</script>
+<!-- /ic:topbar -->
+<div class="page">
+  <nav class="toc" aria-label="Contents"><b>Contents</b>
+    <ol>
+      <li><a href="#0-disclosure-and-scope">0. Disclosure and scope</a>
+      </li>
+      <li><a href="#1-executive-summary">1. Executive summary</a>
+      </li>
+      <li><a href="#2-two-value-loops">2. Two value loops</a>
+      </li>
+      <li><a href="#3-mechanism-by-mechanism">3. Mechanism by mechanism</a>
+      </li>
+      <li><a href="#4-two-scorecards-design-and-production">4. Two scorecards: design and production</a>
+      <ol>
+        <li><a href="#41-design-question-a">4.1 Design (question A)</a></li>
+        <li><a href="#42-production-question-b">4.2 Production (question B)</a></li>
+      </ol></li>
+      <li><a href="#5-what-incentium-still-has-to-prove">5. What Incentium still has to prove</a>
+      </li>
+      <li><a href="#6-early-stage-and-asymmetry">6. Early stage and asymmetry</a>
+      </li>
+      <li><a href="#7-signals-to-watch">7. Signals to watch</a>
+      </li>
+      <li><a href="#8-conclusion">8. Conclusion</a>
+      </li>
+      <li><a href="#sources">Sources</a>
+      </li>
+    </ol>
+  </nav>
+  <article>
+    <header class="doc-head">
+      <div class="kind">Research</div>
+      <h1>Incentium and Bittensor: Design Potential versus Production Reality</h1>
+      <div class="by"><strong>Research Analysis</strong> · By Eyesee Tee · 30 November 2026</div>
+      <div class="dl"><a class="main" href="incentium-bittensor-design-vs-production.pdf" download>Download PDF</a> <a href="https://git.incentium.org/incentium/incentium-chain/src/branch/main/site/docs/research/design-potential-vs-production.md">Markdown source</a></div>
+      <details class="mtoc"><summary>Contents</summary>
+    <ol>
+      <li><a href="#0-disclosure-and-scope">0. Disclosure and scope</a>
+      </li>
+      <li><a href="#1-executive-summary">1. Executive summary</a>
+      </li>
+      <li><a href="#2-two-value-loops">2. Two value loops</a>
+      </li>
+      <li><a href="#3-mechanism-by-mechanism">3. Mechanism by mechanism</a>
+      </li>
+      <li><a href="#4-two-scorecards-design-and-production">4. Two scorecards: design and production</a>
+      <ol>
+        <li><a href="#41-design-question-a">4.1 Design (question A)</a></li>
+        <li><a href="#42-production-question-b">4.2 Production (question B)</a></li>
+      </ol></li>
+      <li><a href="#5-what-incentium-still-has-to-prove">5. What Incentium still has to prove</a>
+      </li>
+      <li><a href="#6-early-stage-and-asymmetry">6. Early stage and asymmetry</a>
+      </li>
+      <li><a href="#7-signals-to-watch">7. Signals to watch</a>
+      </li>
+      <li><a href="#8-conclusion">8. Conclusion</a>
+      </li>
+      <li><a href="#sources">Sources</a>
+      </li>
+    </ol>
+      </details>
+    </header>
+<h2 id="0-disclosure-and-scope">0. Disclosure and scope<a class="anchor" href="#0-disclosure-and-scope" aria-label="Link to this section">#</a></h2>
+<p>This analysis was prepared by Incentium's founder; readers should weigh that conflict of interest. It asks one question: which parts of Incentium's design, if they work as specified, could make it competitive with or better than Bittensor at the level of the protocol and its incentives?</p>
+<p>Two questions are kept strictly apart throughout:</p>
+<ul>
+<li><strong>A. Is it a better design?</strong> Judged from the whitepaper, the specification and the code.</li>
+<li><strong>B. Does it work better in production?</strong> Judged from what runs on a live network with independent participants.</li>
+</ul>
+<p>Every Incentium mechanism below carries a status: <em>live on mainnet</em>, <em>coded</em> (in the runtime or reference software, not yet in use at scale), <em>specified</em>, <em>simulated</em>, or <em>planned</em>. Facts are as of 30 November 2026. Incentium's mainnet has run for twelve days; Bittensor's since 2021. This is not investment advice.</p>
+<h2 id="1-executive-summary">1. Executive summary<a class="anchor" href="#1-executive-summary" aria-label="Link to this section">#</a></h2>
+<p>Incentium has a plausible architecture for becoming better than Bittensor at incentive alignment, verifiability and value capture, provided it can make its planned mechanisms work in production. On design it scores 4.1 against Bittensor's 2.5; in production it scores 1.6 against Bittensor's 3.3.</p>
+<ul>
+<li><strong>Not a copy.</strong> Incentium is a "Bittensor 2.0" attempt: it turns the weakest parts of the subnet model — verification, validator accountability and the link between issuance and demand — into explicit protocol rules.</li>
+<li><strong>What changes.</strong> Bittensor's value comes from validator consensus, stake and subnet competition. Incentium's is meant to come from verified work, audited consensus, real revenue and locked capital.</li>
+<li><strong>Where Bittensor is ahead even on design.</strong> It already runs drand time-lock commit-reveal, which Incentium has only planned.</li>
+<li><strong>Where Incentium is not yet.</strong> Validator audits, bounded validator power, proof-based consensus, the paying gateway and revenue-driven issuance are specified or planned, not built. Today one operator runs every node.</li>
+<li><strong>For investors.</strong> The early stage makes Incentium's upside far larger and its risk of total loss far higher than Bittensor's.</li>
+<li><strong>The first test.</strong> On 1 January 2027 the runtime is due to remove Incentium's sudo key by itself.</li>
+</ul>
+<h2 id="2-two-value-loops">2. Two value loops<a class="anchor" href="#2-two-value-loops" aria-label="Link to this section">#</a></h2>
+<p>In Bittensor, staking flows decide where new issuance goes; in Incentium's design, verified work and paying demand are meant to decide it.</p>
+<p><img alt="Value loops: in Bittensor today, emissions flow through stake-weighted validator scores to rewards, and staking flows set each subnet's share; in Incentium as designed, demand leads to user payments, verified work, audited validation, revenue paid as Alpha dividends, and issuance that follows utility" src="value-loops.png" /></p>
+<p>Four of the seven steps in Incentium's loop are not live yet; the loop is a design, not a measured result.</p>
+<h2 id="3-mechanism-by-mechanism">3. Mechanism by mechanism<a class="anchor" href="#3-mechanism-by-mechanism" aria-label="Link to this section">#</a></h2>
+<p>Incentium's design leads on eight of eleven mechanisms, is level on two and trails on one; but only three of its leading mechanisms are live on mainnet, and the most important ones (audited validation, revenue-driven issuance) are still specified or planned.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Incentium design</th>
+<th>Incentium status</th>
+<th>Bittensor today</th>
+<th>Design edge</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Verification of miner work</td>
+<td>Protocol-level spot checks of 1–5 % of answers against the reference model; quorum slashing; three strikes ban a key. Prefill (logit) scoring, then TEE, optimistic and zero-knowledge proofs by value tier</td>
+<td>Spot checks by regeneration, slashing and bans live; prefill scoring specified; TEE and ZK planned</td>
+<td>Left to each subnet's validators; no protocol-level proof that a miner ran the right model</td>
+<td>Incentium</td>
+</tr>
+<tr>
+<td>What counts as useful work</td>
+<td>W = tokens × quality × availability; tasks from paid jobs, a public-goods queue and hidden control tasks</td>
+<td>Formula live; today's tasks are synthetic prompts with no use; the task sources are specified</td>
+<td>Defined per subnet; in April 2026 67 of 128 subnets burned 99 %+ of incentives (<a href="https://www.falconx.io/newsroom/state-of-bittensor-subnet-adoption-trends-network-mechanics-and-covenants-departure">FalconX</a>)</td>
+<td>Incentium</td>
+</tr>
+<tr>
+<td>Paid work and burn</td>
+<td>Users pay through a gateway; 70 % to miners by W, 10 % to validators, 20 % buys and burns ICT, so fake jobs cost more than they return</td>
+<td>Specified; gateway not built</td>
+<td>Subnet revenue flows vary by subnet; no protocol-wide rule</td>
+<td>Incentium</td>
+</tr>
+<tr>
+<td>Commit-reveal of weights</td>
+<td>Validators commit a hash, reveal later; drand time-lock planned</td>
+<td>Hash-based version coded; drand planned</td>
+<td>Drand time-lock commit-reveal live since December 2024 (<a href="https://docs2.taostats.io/concepts/commit-reveal-30/">Taostats docs</a>)</td>
+<td><strong>Bittensor</strong></td>
+</tr>
+<tr>
+<td>Audit of validators</td>
+<td>Evaluations published to IPFS or Celestia, replayed by random auditors, deviations slashed; audit record weighs on influence</td>
+<td>Planned</td>
+<td>None at protocol level; Yuma clips weights that diverge from consensus</td>
+<td>Incentium</td>
+</tr>
+<tr>
+<td>Bounds on validator power</td>
+<td>Influence grows with the square root of stake; 10 % cap per subnet</td>
+<td>Planned</td>
+<td>Influence proportional to stake</td>
+<td>Incentium</td>
+</tr>
+<tr>
+<td>Proof-based consensus</td>
+<td>Yuma computed off-chain and verified on-chain with a zkVM proof, removing the ~256-participant limit</td>
+<td>Planned; Yuma runs on-chain for SN0 today</td>
+<td>Yuma computed on-chain</td>
+<td>Incentium (if built)</td>
+</tr>
+<tr>
+<td>Issuance follows utility</td>
+<td>Phase 3: 45 % locked market value, 45 % user revenue, 10 % burned fees, with an 18 % cap per subnet and a revenue cap k = 0.8</td>
+<td>Specified; market value and turnover simulated; revenue cap not simulated; metrics modules not built</td>
+<td>Taoflow: emissions follow net TAO staking flows over ~87 days (<a href="https://www.falconx.io/newsroom/state-of-bittensor-subnet-adoption-trends-network-mechanics-and-covenants-departure">FalconX</a>)</td>
+<td>Incentium</td>
+</tr>
+<tr>
+<td>Subnet tokens</td>
+<td>Alpha per subnet in an ownerless pool; paid ICT dividends from issuance and revenue (50/38/12), no buybacks; valued by cash flow</td>
+<td>Coded and on the testnet; not on mainnet</td>
+<td>dTAO Alpha tokens live since February 2025 at scale</td>
+<td>Level in design; Bittensor in practice</td>
+</tr>
+<tr>
+<td>Subnet entry and exit</td>
+<td>One slot at a time by Dutch auction, half burned; at most 8 subnets until 2029; dead subnets removable after 180 days; emergency brake by referendum</td>
+<td>Coded; on mainnet but locked until four unlock criteria are met</td>
+<td>Registration by cost; slots raised from 128 to 160 on 28 Nov 2026 (<a href="https://coinmarketcap.com/cmc-ai/bittensor/latest-updates/">CoinMarketCap</a>)</td>
+<td>Level</td>
+</tr>
+<tr>
+<td>Self-expiring powers</td>
+<td>Sudo removed by the runtime on 1 Jan 2027; NPoS open to anyone; subnet registration unlocks itself; supply rules and SN0's 50 % floor protected by 75 % and 30 days</td>
+<td>Live on mainnet (sudo removal fires on 1 Jan 2027)</td>
+<td>Proof of authority; a triumvirate with root permissions; NPoS planned with no fixed date (<a href="https://www.bittensor.com/docs/concepts/chain-consensus">Bittensor docs</a>)</td>
+<td>Incentium</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Where the design argument is strongest.</strong> Incentium changes what decides economic value. In Bittensor, value follows validator consensus, stake and subnet competition. In Incentium's design it follows verified work, audited consensus, real revenue and locked capital. Its guiding rule, "manipulation must cost more than it pays", is applied mechanism by mechanism: burned registration fees, a fifth of paid jobs burned, turnover counted on net daily flow, and issuance from revenue capped below the value that revenue burns.</p>
+<p><strong>Where the design argument is weaker than it looks.</strong> Commit-reveal is not an Incentium advantage: Bittensor already runs the drand version Incentium has only planned. Several of Incentium's strongest mechanisms (validator audits, bounded power, proof-based consensus, the Phase 3 formula) exist only on paper. And the design is markedly more complex than Bittensor's, which raises the cost of building, auditing and explaining it.</p>
+<h2 id="4-two-scorecards-design-and-production">4. Two scorecards: design and production<a class="anchor" href="#4-two-scorecards-design-and-production" aria-label="Link to this section">#</a></h2>
+<p>On design Incentium scores 4.1 and Bittensor 2.5 of 5; in production Bittensor scores 3.3 and Incentium 1.6. The two scores answer different questions and are not added together.</p>
+<h3 id="41-design-question-a">4.1 Design (question A)<a class="anchor" href="#41-design-question-a" aria-label="Link to this section">#</a></h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Design area</th>
+<th>Weight</th>
+<th>Bittensor</th>
+<th>Incentium</th>
+<th>Reason for the gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Control and self-expiring powers</td>
+<td>25 %</td>
+<td>2</td>
+<td>4.5</td>
+<td>Triumvirate and proof of authority, against sudo removed by code, open NPoS and automatic unlocks</td>
+</tr>
+<tr>
+<td>Verification of useful work</td>
+<td>20 %</td>
+<td>2</td>
+<td>4</td>
+<td>Per-subnet judgement, against protocol-level spot checks, slashing and a layered proof plan</td>
+</tr>
+<tr>
+<td>Issuance linked to demand</td>
+<td>20 %</td>
+<td>2.5</td>
+<td>4</td>
+<td>Staking flows, against revenue, locked value and burned fees with manipulation caps</td>
+</tr>
+<tr>
+<td>Validator accountability</td>
+<td>15 %</td>
+<td>3</td>
+<td>3.5</td>
+<td>Bittensor's live drand commit-reveal, against Incentium's planned audits and power bounds</td>
+</tr>
+<tr>
+<td>Subnet economics and lifecycle</td>
+<td>10 %</td>
+<td>3.5</td>
+<td>4</td>
+<td>Both have Alpha pools; Incentium adds cash-flow dividends, auctions and dead-subnet removal</td>
+</tr>
+<tr>
+<td>Protection of monetary rules</td>
+<td>10 %</td>
+<td>3</td>
+<td>4.5</td>
+<td>Same cap and halving; Incentium locks them behind 75 % and 30 days</td>
+</tr>
+<tr>
+<td><strong>Weighted total</strong></td>
+<td>100 %</td>
+<td><strong>2.5</strong></td>
+<td><strong>4.1</strong></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="42-production-question-b">4.2 Production (question B)<a class="anchor" href="#42-production-question-b" aria-label="Link to this section">#</a></h3>
+<p>Production is judged on what made Bitcoin and Ethereum large: decentralisation in practice, a proven monetary schedule, a security budget, paying users, developers, liquidity, resilience, regulatory standing and recognition.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Production area</th>
+<th>Weight</th>
+<th>Bittensor</th>
+<th>Incentium</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decentralisation in practice</td>
+<td>25 %</td>
+<td>2.5</td>
+<td>1.5</td>
+</tr>
+<tr>
+<td>Monetary schedule proven</td>
+<td>12 %</td>
+<td>4</td>
+<td>3.5</td>
+</tr>
+<tr>
+<td>Real utility (paying users)</td>
+<td>12 %</td>
+<td>3</td>
+<td>1.5</td>
+</tr>
+<tr>
+<td>Security budget</td>
+<td>10 %</td>
+<td>3</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Developer ecosystem</td>
+<td>10 %</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Network effects and liquidity</td>
+<td>10 %</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Resilience over time</td>
+<td>8 %</td>
+<td>3</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Regulatory robustness</td>
+<td>7 %</td>
+<td>3.5</td>
+<td>2.5</td>
+</tr>
+<tr>
+<td>Narrative and brand</td>
+<td>6 %</td>
+<td>4.5</td>
+<td>1.5</td>
+</tr>
+<tr>
+<td><strong>Weighted total</strong></td>
+<td>100 %</td>
+<td><strong>3.3</strong></td>
+<td><strong>1.6</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Bittensor's production lead rests on five years, about USD 2.1 billion in market value, 128 subnets and USD 17 million or more in annualised revenue (<a href="https://www.falconx.io/newsroom/state-of-bittensor-subnet-adoption-trends-network-mechanics-and-covenants-departure">FalconX</a>). Incentium's production score is low because one operator still runs every node, there is no paying user and no liquid market.</p>
+<h2 id="5-what-incentium-still-has-to-prove">5. What Incentium still has to prove<a class="anchor" href="#5-what-incentium-still-has-to-prove" aria-label="Link to this section">#</a></h2>
+<p>The distance between Incentium's design score and its production score is the work still to do; each item below can be checked.</p>
+<ol>
+<li><strong>Independent operators.</strong> At least 7, and in time 20, block producers not controlled by the launch operator; independent SN0 validators and miners.</li>
+<li><strong>Sudo ends on schedule.</strong> The runtime removes it on 1 January 2027 without intervention.</li>
+<li><strong>Verification at a cost that pays.</strong> Prefill scoring must catch wrong models on mixed hardware (Intel, AMD, Apple, NVIDIA) without false penalties, and stay cheap relative to the work checked.</li>
+<li><strong>Useful tasks.</strong> Replace today's synthetic prompts with paid jobs, a public-goods queue and hidden control tasks.</li>
+<li><strong>A paying gateway.</strong> An OpenAI-compatible API with real customers; without it, revenue-driven issuance has nothing to measure.</li>
+<li><strong>Validator auditing under attack.</strong> Audits, power bounds and proof-based consensus must be built and must hold against adversaries, not only in simulation.</li>
+<li><strong>Manipulation-proof metrics.</strong> The revenue cap and net-flow turnover must be simulated with the current rules and then survive real markets.</li>
+<li><strong>Stable Alpha pools.</strong> Pools must avoid extreme volatility with real holders; simulation showed one-day falls of 81 % when half of holders sold at once.</li>
+<li><strong>Scale.</strong> The whole system must work with many subnets and heavy load.</li>
+<li><strong>External audit and liquidity.</strong> An independent security audit of chain and swap, and a recognised exchange listing.</li>
+</ol>
+<h2 id="6-early-stage-and-asymmetry">6. Early stage and asymmetry<a class="anchor" href="#6-early-stage-and-asymmetry" aria-label="Link to this section">#</a></h2>
+<p>For an investor, Incentium offers far greater upside than Bittensor if its design is realised, and a far greater chance of total loss if it is not.</p>
+<p><strong>The upside.</strong> Bittensor is valued at about USD 2.1 billion; a tenfold rise would take it to about USD 21 billion. Incentium has no established market value: ICT has traded only through an atomic swap opened on 30 November 2026, and about 83,000 ICT had been issued by then. A network at that stage can multiply in value on inflows that would barely move TAO. Early participants also earn issuance directly by mining, validating or producing blocks while few compete for it. And a design lead (4.1 against 2.5) that the market has not yet priced is, if it proves out, a source of value that later entrants pay for.</p>
+<p><strong>The downside.</strong></p>
+<ul>
+<li>Most early-stage crypto networks never reach a liquid market or lasting use.</li>
+<li>With no exchange listing, meaningful amounts may be hard to buy or sell, and small trades can move the price sharply.</li>
+<li>There is no market price from which to judge whether an entry price is low; cheapness can only be measured against what the network becomes.</li>
+<li>The network depends today on one operator and has no external audit.</li>
+</ul>
+<p><strong>What it means.</strong> Bittensor is the established, lower-risk exposure to decentralised AI incentives, with less room to multiply. Incentium is an early, high-risk position with a better blueprint, whose value depends on milestones that can be checked on-chain over the coming months. A position in it should be sized so that a total loss is acceptable.</p>
+<h2 id="7-signals-to-watch">7. Signals to watch<a class="anchor" href="#7-signals-to-watch" aria-label="Link to this section">#</a></h2>
+<p>Each signal below moves a production score, and most can be read on-chain.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Network</th>
+<th>Moves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sudo removed by the runtime on 1 Jan 2027</td>
+<td>Incentium</td>
+<td>Decentralisation</td>
+</tr>
+<tr>
+<td>Independent block producers (7, then 20) and their stake share</td>
+<td>Incentium</td>
+<td>Decentralisation, security</td>
+</tr>
+<tr>
+<td>Independent SN0 validators and miners</td>
+<td>Incentium</td>
+<td>Decentralisation, utility</td>
+</tr>
+<tr>
+<td>Prefill scoring and useful task sources live</td>
+<td>Incentium</td>
+<td>Utility</td>
+</tr>
+<tr>
+<td>Gateway with paying customers</td>
+<td>Incentium</td>
+<td>Utility, revenue-driven issuance</td>
+</tr>
+<tr>
+<td>External audit; first exchange listing</td>
+<td>Incentium</td>
+<td>Regulatory, liquidity</td>
+</tr>
+<tr>
+<td>NPoS activated on Subtensor</td>
+<td>Bittensor</td>
+<td>Decentralisation</td>
+</tr>
+<tr>
+<td>Triumvirate replaced by rotating operators or on-chain governance</td>
+<td>Bittensor</td>
+<td>Decentralisation</td>
+</tr>
+<tr>
+<td>Share of subnets burning most incentives falls</td>
+<td>Bittensor</td>
+<td>Utility</td>
+</tr>
+<tr>
+<td>Use of privileged keys to change emissions or halt a chain</td>
+<td>Either</td>
+<td>Decentralisation (down)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-conclusion">8. Conclusion<a class="anchor" href="#8-conclusion" aria-label="Link to this section">#</a></h2>
+<p>The strongest thesis the evidence supports is this: Incentium has a plausible architecture for becoming better than Bittensor at incentive alignment, verifiability and value capture, if it can make the planned mechanisms work in production.</p>
+<p>On question A, a better design, the case is good. Incentium treats verification, validator accountability and demand-driven issuance as protocol rules rather than hopes, and it writes its own loss of privileges into code with a date. On question B, working better in production, there is no case yet: Bittensor has five years, a live economy and a market; Incentium has twelve days and one operator.</p>
+<p>The interesting point is therefore not that Incentium has more features than Bittensor. It is that some of its mechanisms try to change what decides economic value. Whether that becomes an advantage depends on the "if": that verification stays affordable, that audits hold against adversaries, that revenue metrics resist manipulation, and above all that independent people choose to run the network once its founder steps back.</p>
+<h2 id="sources">Sources<a class="anchor" href="#sources" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Incentium, <a href="https://incentium.org/whitepaper/">Whitepaper</a> (sections 1–8, 12) and <a href="https://incentium.org/spec/">Technical specification</a>; mainnet state on 30 Nov 2026</li>
+<li>Bittensor documentation, <a href="https://www.bittensor.com/docs/concepts/chain-consensus">Chain consensus</a></li>
+<li>Taostats documentation, <a href="https://docs2.taostats.io/concepts/commit-reveal-30/">Commit Reveal 3.0</a></li>
+<li>FalconX, <a href="https://www.falconx.io/newsroom/state-of-bittensor-subnet-adoption-trends-network-mechanics-and-covenants-departure">State of Bittensor: Subnet Adoption Trends, Network Mechanics, and Covenant's Departure</a> (13 May 2026)</li>
+<li>CoinMarketCap, <a href="https://coinmarketcap.com/cmc-ai/bittensor/latest-updates/">Latest Bittensor updates</a> (accessed 30 Nov 2026)</li>
+<li>Bybit / CoinGecko, <a href="https://www.bybit.com/en/price/bittensor/">TAO price and market cap</a> (25 Nov 2026)</li>
+<li>The Block, <a href="https://theblock.co/post/396959/covenant-ai-exits-bittensor-tao">'It is decentralization theatre': Covenant AI exits Bittensor</a> (9 Apr 2026)</li>
+</ul>
+  </article>
+</div>
+<!-- ic:footer -->
+<style>
+/* Incentium footer: the same on every incentium.org page. Edit site/partials/footer.html, then run
+   python3 scripts/sync_topbar.py. Its columns follow the six tabs of the top bar. */
+.ic-foot { border-top: 1px solid #2f3749; background: #161b26; color: #97a1b4; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-foot .ic-in { max-width: 1280px; margin: 0 auto; padding: 28px 24px 36px; display: flex; flex-wrap: wrap; gap: 22px 40px; align-items: flex-start; }
+.ic-foot .ic-fbrand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; font: 600 17px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+.ic-foot .ic-fbrand img { width: 24px; height: 22px; }
+.ic-foot nav { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(120px, 1fr)); gap: 18px 24px; }
+.ic-foot nav div { display: flex; flex-direction: column; gap: 4px; }
+.ic-foot nav h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8a93a6; }
+.ic-foot nav a { color: #c3cad8; text-decoration: none; }
+.ic-foot nav a:hover { color: #e8a33d; }
+.ic-foot p { flex-basis: 100%; margin: 0; max-width: 60em; font-size: 13px; }
+.ic-foot p a { color: #8a93a6; }
+@media (max-width: 900px) { .ic-foot nav { grid-template-columns: repeat(3, minmax(120px, 1fr)); } }
+@media (max-width: 480px) { .ic-foot nav { grid-template-columns: repeat(2, minmax(120px, 1fr)); } }
+</style>
+<footer class="ic-foot">
+  <div class="ic-in">
+    <a class="ic-fbrand" href="https://incentium.org/"><img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="24" height="22">Incentium</a>
+    <nav aria-label="Incentium sites">
+      <div><h4>Use</h4>
+        <a href="https://chat.incentium.org/">Chat</a>
+        <a href="https://trade.incentium.org/">Trade</a>
+        <a href="https://faucet.incentium.org/">Faucet</a>
+      </div>
+      <div><h4>Earn</h4>
+        <a href="https://incentium.org/mine/">Mine ICT</a>
+        <a href="https://incentium.org/subnets/">Subnets</a>
+        <a href="https://incentium.org/pools/">Subnet-pools</a>
+      </div>
+      <div><h4>Network</h4>
+        <a href="https://explorer.incentium.org/">Explorer</a>
+        <a href="https://incentium.org/validators/">Validators</a>
+        <a href="https://incentium.org/#network">Network info</a>
+      </div>
+      <div><h4>Govern</h4>
+        <a href="https://incentium.org/governance/">Referenda</a>
+        <a href="https://incentium.org/subnets/#criteria">SN1 unlock progress</a>
+      </div>
+      <div><h4>Learn</h4>
+        <a href="https://incentium.org/whitepaper/">Whitepaper</a>
+        <a href="https://incentium.org/spec/">Technical specification</a>
+        <a href="https://incentium.org/research/">Research</a>
+        <a href="https://git.incentium.org/incentium/incentium-chain">Source code</a>
+      </div>
+      <div><h4>About</h4>
+        <a href="https://incentium.org/events/">Events &amp; Presentations</a>
+        <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg">Brand kit</a>
+        <a href="mailto:mail@incentium.org">Contact</a>
+      </div>
+    </nav>
+    <p>Incentium is open-source software, published and run by no company or foundation. Nothing here is an offer to sell or a solicitation to buy anything. Test ICT has no value. · <a href="https://auth.incentium.org/admin">Admin</a></p>
+  </div>
+</footer>
+<!-- /ic:footer -->
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+// formulas: typeset with KaTeX when it loads, otherwise the TeX stays readable as text
+addEventListener("load", () => {
+  document.querySelectorAll(".math").forEach((el) => {
+    try { katex.render(el.textContent, el, {displayMode: true, throwOnError: false}); }
+    catch { el.classList.add("raw"); }
+  });
+});
+// mark the section being read in the contents
+const links = [...document.querySelectorAll("nav.toc a")];
+const byId = new Map(links.map((a) => [a.hash.slice(1), a]));
+const obs = new IntersectionObserver((entries) => {
+  for (const e of entries) if (e.isIntersecting) {
+    links.forEach((a) => a.classList.remove("on"));
+    const a = byId.get(e.target.id); if (a) a.classList.add("on");
+  }
+}, {rootMargin: "0px 0px -75% 0px"});
+document.querySelectorAll("article h2[id], article h3[id]").forEach((h) => obs.observe(h));
+</script>
+</body>
+</html>

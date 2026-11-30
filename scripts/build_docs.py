@@ -25,6 +25,9 @@ DOCS = {
                    "Incentium: an open network where machine intelligence is produced, verified and rewarded in ICT."),
     "spec": ("site/docs/technical-specification.md", "incentium-technical-specification-v0.2.pdf", "spec",
              "The rules of the Incentium chain, module by module, with the simulation results behind them."),
+    "research/design-potential-vs-production": (
+        "site/docs/research/design-potential-vs-production.md", "incentium-bittensor-design-vs-production.pdf", "research",
+        "Incentium and Bittensor compared: which design is better, and which works better in production today."),
 }
 
 TEMPLATE = """<!doctype html>
@@ -209,7 +212,7 @@ def build(slug: str) -> str:
     title, byline, body, toc = render(open(os.path.join(ROOT, src), encoding="utf-8").read())
     if title == "Incentium":
         title = "Incentium Whitepaper"
-    kind = "Technical specification" if slug == "spec" else "Whitepaper"
+    kind = {"spec": "Technical specification", "whitepaper": "Whitepaper"}.get(slug, "Research")
     dl = []
     if pdf:
         dl.append(f'<a class="main" href="{pdf}" download>Download PDF</a>')

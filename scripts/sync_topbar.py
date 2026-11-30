@@ -22,6 +22,8 @@ PAGES = {                                   # page -> shared parts it carries
     "site/spec/index.html": ["topbar", "footer"],   # made by scripts/build_docs.py
     "site/whitepaper/index.html": ["topbar", "footer"],
     "site/events/index.html": ["topbar", "footer"],
+    "site/research/index.html": ["topbar", "footer"],
+    "site/research/design-potential-vs-production/index.html": ["topbar", "footer"],
     "site/subnets/index.html": ["topbar", "footer"],
     "site/pools/index.html": ["topbar", "footer"],
     "site/validators/index.html": ["topbar", "footer"],
