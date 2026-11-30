@@ -33,6 +33,7 @@ PAGES = {                                   # page -> shared parts it carries
     "site/guides/rpc-node/index.html": ["topbar", "footer"],
     "site/guides/combine-roles/index.html": ["topbar", "footer"],
     "site/guides/back-a-producer/index.html": ["topbar", "footer"],
+    "site/guides/trade/index.html": ["topbar", "footer"],
     "site/research/design-potential-vs-production/index.html": ["topbar", "footer"],
     "site/subnets/index.html": ["topbar", "footer"],
     "site/pools/index.html": ["topbar", "footer"],
