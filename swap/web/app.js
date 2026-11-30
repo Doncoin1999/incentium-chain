@@ -213,6 +213,7 @@ async function offerTake(side, p) {
 }
 
 async function placeSell(f, say) {
+  ensureOpen();
   const { qty, p, hours } = parseOrder(f);
   if (await offerTake("sell", p)) return say("Opened the existing buy order.", true);
   if (qty > await capNow()) throw new Error(`Orders are limited to ${ict(await capNow(), 0)} ICT for now.`);
@@ -234,6 +235,7 @@ async function placeSell(f, say) {
 }
 
 async function placeBuy(f, say) {
+  ensureOpen();
   const { qty, p, hours } = parseOrder(f);
   if (await offerTake("buy", p)) return say("Opened the existing sell order.", true);
   let rec;
@@ -276,6 +278,7 @@ async function fillDialog(chain, id) {
 }
 
 async function doFill(f, say, step) {
+  ensureOpen();
   const chain = f.dataset.chain, id = f.dataset.id;
   const o = await get(`/api/order/${chain}/${id}`);
   const qty = E.parseUnits(f.qty.value.trim(), 9);
@@ -532,6 +535,30 @@ document.addEventListener("change", async (ev) => {
   } catch (e) { msg.textContent = e.message; msg.className = "err"; }
 });
 
+// ------------------------------------------------------------------ swap state: paused (v1 contract) or retired (pallet)
+// The Base contract of version 1 can be paused; version 2 has no pause. From runtime 17 the swap
+// can be closed for good on Incentium (swap.retire). Either way, open orders still settle.
+const swapState = { paused: false, retired: false };
+async function readSwapState() {
+  try { swapState.paused = Boolean(await new E.Contract(cfg.contract, ["function paused() view returns (bool)"], baseR()).paused()); }
+  catch { swapState.paused = false; }
+  try { const api = await inc(); if (api.query.swap?.retired) swapState.retired = (await api.query.swap.retired()).isTrue; }
+  catch { /* runtime without retire */ }
+  const el = document.getElementById("state-note");
+  if (!el) return;
+  const msg = swapState.retired
+    ? "<b>The swap is closed for good.</b> No new orders or trades. Open orders, reservations and locks can still be completed, cancelled or refunded under My orders."
+    : swapState.paused
+      ? "<b>Trading is paused</b> while the swap moves to version 2. No new orders or trades for now. Open orders can still be cancelled or refunded under My orders."
+      : "";
+  el.innerHTML = msg ? `<div class="wrap">${msg}</div>` : "";
+  el.hidden = !msg;
+}
+function ensureOpen() {
+  if (swapState.retired) throw new Error("The swap is closed for good: no new orders or trades.");
+  if (swapState.paused) throw new Error("Trading is paused while the swap moves to version 2.");
+}
+
 window.addEventListener("hashchange", route);
 (async () => {
   try { cfg = await get("/api/config"); } catch (e) { app.innerHTML = `<div class="panel empty">The swap service is not reachable: ${esc(e.message)}</div>`; return; }
@@ -543,4 +570,6 @@ window.addEventListener("hashchange", route);
   }
   renderWallets();
   route();
+  readSwapState();                       // in the background: a slow RPC must not hold up the page
+  setInterval(readSwapState, 60000);
 })();
