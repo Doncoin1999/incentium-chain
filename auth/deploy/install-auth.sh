@@ -47,10 +47,8 @@ auth.incentium.org {
 	reverse_proxy 127.0.0.1:8300
 }
 CADDY
-# the trading page and the explorer on this server go behind sign-in
-for f in /etc/caddy/sites/swap.caddy /etc/caddy/sites/explorer.caddy; do
-  [ -f "$f" ] && sudo python3 "$HERE/deploy/protect-caddy.py" "$f" --all --no-snippet
-done
+# All incentium.org pages are public (decided 30 Nov 2026): nothing is put behind sign-in here.
+# To protect a site again: auth/deploy/protect-caddy.py <file> <host>.
 sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
 sudo systemctl reload caddy
 
