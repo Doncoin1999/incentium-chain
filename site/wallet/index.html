@@ -162,7 +162,7 @@
           <a href="https://incentium.org/whitepaper/" data-site="whitepaper"><b>Whitepaper</b><small>Why Incentium, and how it works</small></a>
           <a href="https://incentium.org/spec/" data-site="spec"><b>Technical specification</b><small>The protocol in detail</small></a>
           <a href="https://incentium.org/research/" data-site="research"><b>Research</b><small>Models, simulations and analyses</small></a>
-          <span class="ic-soon"><b>Guides</b><small>Step by step, for every role</small></span>
+          <a href="https://incentium.org/guides/" data-site="guides"><b>Guides</b><small>Step by step, for every role</small></a>
           <a href="https://git.incentium.org/incentium/incentium-chain"><b>Source code</b><small>Open source, on git.incentium.org</small></a>
         </div>
       </div>
@@ -293,7 +293,7 @@
     <li><b>Add Incentium to SubWallet.</b> Open <b>Settings</b> → <b>Manage networks</b> and press <b>+</b>. Paste <code>wss://rpc.incentium.org</code> as the provider URL. SubWallet finds the name (Incentium) and the token (ICT) by itself. Press <b>Save</b>, then make sure the switch next to Incentium is on.</li>
     <li><b>Use this page with SubWallet.</b> On a computer, press <b>Connect my wallet</b> in <a href="#use">See balance and send</a> and choose SubWallet. On a phone, open the <b>Browser</b> in the SubWallet app, go to <code>incentium.org/wallet</code> and press <b>Connect my wallet</b>.</li>
   </ol>
-  <p class="muted">MetaMask will work for Incentium's EVM side once the EVM address is published.</p>
+  <p class="muted">Want to use MetaMask too? See <a href="/guides/evm/">Use ICT with MetaMask</a>.</p>
 
   <h3 id="details">Network details</h3>
   <div class="panel">
@@ -320,7 +320,7 @@
       <div class="muted" id="w-bal2"></div>
 
       <h3>Send ICT</h3>
-      <label for="w-to">To address (starts with 5)</label>
+      <label for="w-to">To address (starts with 5, or 0x for <a href="/guides/evm/">MetaMask</a>)</label>
       <input id="w-to" autocomplete="off" spellcheck="false" placeholder="5…">
       <label for="w-amt">Amount of ICT</label>
       <input id="w-amt" inputmode="decimal" autocomplete="off" placeholder="for example 10">
@@ -414,6 +414,7 @@
         <a href="https://incentium.org/whitepaper/">Whitepaper</a>
         <a href="https://incentium.org/spec/">Technical specification</a>
         <a href="https://incentium.org/research/">Research</a>
+        <a href="https://incentium.org/guides/">Guides</a>
         <a href="https://git.incentium.org/incentium/incentium-chain">Source code</a>
       </div>
       <div><h4>About</h4>
@@ -532,8 +533,17 @@ $("w-review").onclick = async () => {
   const m = $("w-msg"), rev = $("w-rev");
   rev.hidden = true; pending = null; say(m, "");
   try {
-    const A = await api(), from = $("w-acct").value, to = $("w-to").value.trim();
-    if (!validAddress(A, to)) throw new Error("The address is not valid. An Incentium address starts with 5 and is 47 or 48 characters long. Copy it again in full.");
+    const A = await api(), from = $("w-acct").value, typed = $("w-to").value.trim();
+    let to = typed, via0x = "";
+    if (window.IctWallet.isEthereumAddress(typed)) {
+      // An 0x (MetaMask) address: pay the native account behind it, as pallet-revive does:
+      // the account mapped to it, otherwise the 0x address followed by twelve 0xEE bytes.
+      const orig = await A.query.revive.originalAccount(typed);
+      if (orig && orig.isSome) to = window.IctWallet.encodeAddress(orig.unwrap(), 42);
+      else { const acc = new Uint8Array(32).fill(0xee); acc.set(window.IctWallet.hexToU8a(typed), 0); to = window.IctWallet.encodeAddress(acc, 42); }
+      via0x = typed;
+    }
+    if (!validAddress(A, to)) throw new Error("The address is not valid. An Incentium address starts with 5 (or 0x for MetaMask). Copy it again in full.");
     if (to === from) throw new Error("This is your own address. Choose the address of the person you are paying.");
     const amt = parseAmount($("w-amt").value);
     const tx = A.tx.balances.transferKeepAlive(to, amt);
@@ -541,8 +551,9 @@ $("w-review").onclick = async () => {
     const bal = await balanceOf(from);
     if (amt + fee > bal.spendable) throw new Error(`Not enough ICT. You can send at most about ${ict(bal.spendable > fee ? bal.spendable - fee : 0n)} ICT after the fee.`);
     pending = { tx, to, amt };
-    rev.innerHTML = `<b>Please check:</b><br>Send <b>${esc(ict(amt, 9))} ICT</b><br>to <span class="mono">${esc(to)}</span><br>` +
-      `<span class="muted">Starts with <b>${esc(to.slice(0, 6))}</b> and ends with <b>${esc(to.slice(-6))}</b> · fee about ${esc(ict(fee, 6))} ICT</span>` +
+    const shown = via0x || to;
+    rev.innerHTML = `<b>Please check:</b><br>Send <b>${esc(ict(amt, 9))} ICT</b><br>to <span class="mono">${esc(shown)}</span>${via0x ? " (MetaMask address)" : ""}<br>` +
+      `<span class="muted">Starts with <b>${esc(shown.slice(0, 6))}</b> and ends with <b>${esc(shown.slice(-6))}</b> · fee about ${esc(ict(fee, 6))} ICT</span>` +
       `<div class="row" style="margin-top:12px"><button class="main" id="w-send">Yes, send it</button><button id="w-cancel">Cancel</button></div>`;
     rev.hidden = false;
     $("w-cancel").onclick = () => { rev.hidden = true; pending = null; };
