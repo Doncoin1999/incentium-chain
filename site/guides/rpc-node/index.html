@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Public RPC or archive node · Guides · Incentium</title>
+<meta name="description" content="Run a public Incentium RPC or archive node step by step: domain, installer, certificate and registration in the endpoint register.">
+<link rel="icon" type="image/svg+xml" href="/brand/incentium-logo-white-on-black.svg">
+<style>
+  :root { --slate: #1c2230; --panel: #242b3a; --line: #39425a; --text: #e9ecf2; --muted: #97a1b4; --lamp: #e8a33d; --ok: #6cc28a; --bad: #e07a6a; --blue: #6aa5e8;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  html { background: var(--slate); color: var(--text); }
+  body { margin: 0; font: 18px/1.65 var(--sans); }
+  a { color: var(--text); text-decoration-color: var(--lamp); text-underline-offset: 3px; }
+  a:hover { color: var(--lamp); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 44px 24px 96px; }
+  .kind { color: var(--lamp); font: 600 13px var(--sans); letter-spacing: .1em; text-transform: uppercase; }
+  .kind a { color: var(--lamp); text-decoration: none; }
+  h1 { font: 500 clamp(34px, 5vw, 50px)/1.1 var(--serif); margin: 8px 0 14px; }
+  .lede { color: var(--muted); font-size: 20px; max-width: 34em; margin: 0 0 8px; }
+  h2 { font: 500 30px/1.2 var(--serif); margin: 60px 0 14px; scroll-margin-top: 80px; }
+  h2 .n { display: inline-block; min-width: 1.6em; color: var(--lamp); }
+  h3 { font: 600 19px/1.3 var(--sans); margin: 26px 0 8px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin: 16px 0; }
+  figure { margin: 20px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  figure svg { display: block; width: 100%; height: auto; }
+  figcaption { color: var(--muted); font-size: 15px; margin-top: 8px; text-align: center; }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 12px 0; }
+  ol.steps > li { counter-increment: s; position: relative; padding: 4px 0 16px 50px; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 2px; width: 34px; height: 34px; border-radius: 50%;
+    background: var(--lamp); color: #1b1b1b; font: 700 17px/34px var(--sans); text-align: center; }
+  .warn { border-left: 4px solid var(--lamp); background: rgba(232,163,61,.08); border-radius: 8px; padding: 14px 18px; margin: 16px 0; }
+  .warn strong { color: var(--lamp); }
+  .stop { border-left: 4px solid var(--bad); background: rgba(224,122,106,.08); border-radius: 8px; padding: 14px 18px; margin: 16px 0; }
+  .stop strong { color: var(--bad); }
+  table.net { width: 100%; border-collapse: collapse; font-size: 16px; }
+  table.net td { border-top: 1px solid var(--line); padding: 9px 6px; vertical-align: middle; }
+  table.net td:first-child { color: var(--muted); width: 38%; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; word-break: break-all; }
+  button { font: 600 16px var(--sans); border-radius: 9px; border: 1px solid var(--line); background: transparent; color: var(--text); padding: 9px 16px; cursor: pointer; }
+  button:hover { border-color: var(--lamp); }
+  button.main { background: var(--lamp); border-color: var(--lamp); color: #1b1b1b; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.copy { font-size: 13px; padding: 4px 10px; margin-left: 8px; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  input, select { width: 100%; font: 17px var(--sans); color: var(--text); background: #1a202c; border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; }
+  input:focus, select:focus { outline: 2px solid var(--lamp); border-color: var(--lamp); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .muted { color: var(--muted); }
+  .msg { margin-top: 12px; min-height: 1.4em; }
+  .msg.ok { color: var(--ok); } .msg.bad { color: var(--bad); }
+  .result { margin-top: 14px; border: 1px solid var(--lamp); border-radius: 10px; padding: 14px 16px; }
+  .nets { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 6px 0 0; }
+  .nets button { border: 0; border-radius: 0; padding: 8px 16px; }
+  .nets button[aria-pressed="true"] { background: var(--lamp); color: #1b1b1b; }
+  .status { font-size: 15px; margin-top: 8px; }
+  details { border-top: 1px solid var(--line); padding: 12px 0; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details p { margin: 8px 0 0; color: #d5dae4; }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
+  .toc a { border: 1px solid var(--line); border-radius: 20px; padding: 4px 14px; font-size: 15px; text-decoration: none; }
+  @media (max-width: 640px) { table.net td:first-child { width: 44%; } }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 16px 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; }
+  .card h3 { margin: 0 0 6px; }
+  .card p { margin: 0 0 12px; color: #d5dae4; font-size: 16px; flex: 1; }
+  .card .go { align-self: flex-start; background: var(--lamp); color: #1b1b1b; border-radius: 8px; padding: 6px 14px; font-weight: 600; font-size: 15px; text-decoration: none; }
+  .card .go:hover { color: #1b1b1b; filter: brightness(1.08); }
+  .card .tagline { color: var(--lamp); font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 4px; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 15.5px; margin: 12px 0; }
+  table.t th { text-align: left; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); padding: 8px 6px; vertical-align: bottom; }
+  table.t td { border-top: 1px solid var(--line); padding: 9px 6px; vertical-align: top; }
+  table.t td b { color: var(--text); }
+  .scroll { overflow-x: auto; }
+  pre.cmd { position: relative; background: #12161f; border: 1px solid var(--line); border-radius: 10px; padding: 40px 16px 14px; margin: 10px 0 14px; overflow-x: auto; }
+  pre.cmd code { color: #e9ecf2; white-space: pre; word-break: normal; }
+  pre.cmd button.copy { position: absolute; top: 8px; right: 8px; margin: 0; background: #1c2230; }
+  .where { display: inline-block; font-size: 12.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; border-radius: 6px; padding: 1px 8px; margin-right: 6px; vertical-align: 2px; }
+  .where.pc { background: rgba(106,165,232,.18); color: var(--blue); }
+  .where.srv { background: rgba(232,163,61,.18); color: var(--lamp); }
+  .where.wal { background: rgba(108,194,138,.18); color: var(--ok); }
+  .ok-box { border-left: 4px solid var(--ok); background: rgba(108,194,138,.08); border-radius: 8px; padding: 14px 18px; margin: 16px 0; }
+  .ok-box strong { color: var(--ok); }
+  .next { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 0; }
+  .next a { border: 1px solid var(--line); border-radius: 9px; padding: 8px 14px; text-decoration: none; }
+  .next a.main { background: var(--lamp); border-color: var(--lamp); color: #1b1b1b; font-weight: 600; }
+
+</style>
+</head>
+<body data-site="guides">
+<!-- ic:topbar -->
+<style>
+/* Incentium top bar: the same on every incentium.org site. Edit site/partials/topbar.html, then run
+   python3 scripts/sync_topbar.py (pages served by Python read this file when they start).
+   Six main tabs with menus; planned pages are shown as "soon" so the structure has room for them. */
+.ic-top { display: block; margin: 0; padding: 0; gap: 0; flex: none; position: relative; z-index: 50; background: #161b26; border-bottom: 1px solid #2f3749; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-top *, .ic-top *::before, .ic-top *::after { box-sizing: border-box; }
+.ic-top .ic-in { max-width: 1280px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 20px; }
+.ic-brand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; flex: none; }
+.ic-brand img { width: 30px; height: 28px; display: block; }
+.ic-brand span { font: 600 20px/1 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: .01em; }
+.ic-brand:hover span { color: #e8a33d; }
+.ic-nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.ic-grp { position: relative; }
+.ic-tab { display: flex; align-items: center; gap: 6px; background: none; border: 0; margin: 0; color: #97a1b4; font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+.ic-tab::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); opacity: .7; }
+.ic-tab:hover, .ic-grp.ic-open .ic-tab { color: #e9ecf2; background: #222a3a; }
+.ic-grp.ic-cur .ic-tab { color: #e8a33d; box-shadow: inset 0 -2px 0 #e8a33d; border-radius: 7px 7px 0 0; }
+.ic-menu { display: none; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); min-width: 270px; padding: 8px; background: #1b2130; border: 1px solid #2f3749; border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+.ic-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; } /* keeps hover across the gap */
+.ic-grp.ic-open .ic-menu { display: block; }
+.ic-grp:nth-last-child(-n+2) .ic-menu { left: auto; right: 0; transform: none; } /* stay inside the window */
+@media (hover: hover) and (min-width: 901px) { .ic-grp:hover .ic-menu, .ic-grp:focus-within .ic-menu { display: block; } }
+.ic-menu a, .ic-menu .ic-soon { display: block; padding: 8px 12px; border-radius: 7px; text-decoration: none; color: #e9ecf2; font-size: 14.5px; }
+.ic-menu a small, .ic-menu .ic-soon small { display: block; color: #8a93a6; font-size: 12.5px; margin-top: 1px; }
+.ic-menu a:hover { background: #262e40; }
+.ic-menu a:hover b { color: #e8a33d; }
+.ic-menu b { font-weight: 600; }
+.ic-menu a.ic-cur b { color: #e8a33d; }
+.ic-menu .ic-soon { color: #6f7889; cursor: default; }
+.ic-menu .ic-soon b::after { content: "soon"; margin-left: 8px; padding: 1px 6px; border: 1px solid #3a4357; border-radius: 9px; font-size: 11px; font-weight: 500; color: #8a93a6; vertical-align: 1px; }
+.ic-net { display: flex; flex: none; border: 1px solid #2f3749; border-radius: 8px; overflow: hidden; margin-left: 8px; }
+.ic-net a { color: #97a1b4; text-decoration: none; font-size: 13px; padding: 5px 10px; }
+.ic-net a:hover { color: #e9ecf2; background: #222a3a; }
+.ic-net a.ic-on { color: #161b26; background: #e8a33d; font-weight: 600; }
+.ic-net[hidden] { display: none; }
+.ic-burger { display: none; margin-left: auto; background: none; border: 1px solid #2f3749; border-radius: 8px; color: #e9ecf2; font: inherit; font-size: 14.5px; padding: 6px 12px; cursor: pointer; }
+.ic-top a:focus-visible, .ic-top button:focus-visible { outline: 2px solid #e8a33d; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .ic-top .ic-in { padding: 0 14px; gap: 12px; }
+  .ic-burger { display: block; }
+  .ic-net { margin-left: 0; }
+  .ic-nav { display: none; position: absolute; left: 0; right: 0; top: 56px; flex-direction: column; align-items: stretch; gap: 0; padding: 8px 14px 14px; background: #161b26; border-bottom: 1px solid #2f3749; max-height: calc(100vh - 56px); overflow-y: auto; }
+  .ic-top.ic-mob .ic-nav { display: flex; }
+  .ic-tab { width: 100%; justify-content: space-between; padding: 12px 6px; font-size: 16px; border-radius: 0; border-bottom: 1px solid #222a3a; }
+  .ic-grp.ic-cur .ic-tab { box-shadow: none; border-radius: 0; }
+  .ic-menu { position: static; transform: none; min-width: 0; border: 0; box-shadow: none; background: none; padding: 4px 0 8px 8px; }
+}
+@media (max-width: 480px) { .ic-brand span { display: none; } }
+</style>
+<header class="ic-top">
+  <div class="ic-in">
+    <a class="ic-brand" href="https://incentium.org/" aria-label="Incentium home">
+      <img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="30" height="28"><span>Incentium</span>
+    </a>
+    <button class="ic-burger" type="button" aria-expanded="false" aria-controls="ic-nav">Menu</button>
+    <nav class="ic-nav" id="ic-nav" aria-label="Incentium">
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Use</button>
+        <div class="ic-menu">
+          <a href="https://chat.incentium.org/" data-site="chat"><b>Chat</b><small>Ask the network's AI models</small></a>
+          <a href="https://trade.incentium.org/" data-site="trade"><b>Trade</b><small>ICT ⇄ USDC, wallet to wallet</small></a>
+          <a href="https://incentium.org/wallet/" data-site="wallet"><b>Wallet</b><small>Accounts, balances and transfers</small></a>
+          <a href="https://faucet.incentium.org/" data-site="faucet"><b>Faucet</b><small>Free testnet ICT</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Earn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/mine/" data-site="mine"><b>Mine ICT</b><small>Run a miner on your own computer</small></a>
+          <a href="https://incentium.org/run-a-validator/" data-site="run-validator"><b>Run a validator</b><small>Produce blocks, validate SN0, serve RPC</small></a>
+          <a href="https://incentium.org/subnets/" data-site="subnets"><b>Subnets</b><small>Mine or validate in a subnet</small></a>
+          <a href="https://incentium.org/pools/" data-site="pools"><b>Subnet-pools</b><small>Stake ICT in a subnet's Alpha</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Network</button>
+        <div class="ic-menu">
+          <a href="https://explorer.incentium.org/" data-site="explorer"><b>Explorer</b><small>Blocks, accounts and transfers</small></a>
+          <a href="https://incentium.org/validators/" data-site="validators"><b>Validators</b><small>Who produces the blocks</small></a>
+          <span class="ic-soon"><b>Status</b><small>Is the network healthy right now</small></span>
+          <a href="https://incentium.org/#network"><b>Network info</b><small>RPC endpoints, chain ID, bootnodes</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Govern</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/governance/" data-site="governance"><b>Referenda</b><small>Proposals and votes</small></a>
+          <span class="ic-soon"><b>Treasury &amp; bounties</b><small>What the treasury holds and pays for</small></span>
+          <a href="https://incentium.org/subnets/#criteria"><b>SN1 unlock progress</b><small>The open criteria for the first subnet</small></a>
+          <span class="ic-soon"><b>Parameters</b><small>Settings governance can change</small></span>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Learn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/whitepaper/" data-site="whitepaper"><b>Whitepaper</b><small>Why Incentium, and how it works</small></a>
+          <a href="https://incentium.org/spec/" data-site="spec"><b>Technical specification</b><small>The protocol in detail</small></a>
+          <a href="https://incentium.org/research/" data-site="research"><b>Research</b><small>Models, simulations and analyses</small></a>
+          <a href="https://incentium.org/guides/" data-site="guides"><b>Guides</b><small>Step by step, for every role</small></a>
+          <a href="https://git.incentium.org/incentium/incentium-chain"><b>Source code</b><small>Open source, on git.incentium.org</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">About</button>
+        <div class="ic-menu">
+          <span class="ic-soon"><b>News</b><small>Updates from the network</small></span>
+          <a href="https://incentium.org/events/" data-site="events"><b>Events &amp; Presentations</b><small>Talks, slides and meetings</small></a>
+          <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg"><b>Brand kit</b><small>Logo files</small></a>
+          <a href="mailto:mail@incentium.org"><b>Contact</b><small>mail@incentium.org</small></a>
+        </div>
+      </div>
+    </nav>
+    <div class="ic-net" hidden aria-label="Network"><a href="#" data-net="">Mainnet</a><a href="#" data-net="testnet">Testnet</a></div>
+  </div>
+</header>
+<script>
+(function () {
+  var top = document.currentScript && document.currentScript.previousElementSibling;
+  if (!top || !top.classList.contains("ic-top")) top = document.querySelector(".ic-top");
+  if (!top) return;
+  var groups = top.querySelectorAll(".ic-grp");
+  function closeAll(except) {
+    groups.forEach(function (g) { if (g !== except) { g.classList.remove("ic-open"); g.querySelector(".ic-tab").setAttribute("aria-expanded", "false"); } });
+  }
+  groups.forEach(function (g) {
+    var tab = g.querySelector(".ic-tab");
+    tab.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = !g.classList.contains("ic-open");
+      closeAll(g);
+      g.classList.toggle("ic-open", open);
+      tab.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  });
+  document.addEventListener("click", function (e) { if (!top.contains(e.target)) { closeAll(); top.classList.remove("ic-mob"); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeAll(); top.classList.remove("ic-mob"); } });
+  var burger = top.querySelector(".ic-burger");
+  burger.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var on = top.classList.toggle("ic-mob");
+    burger.setAttribute("aria-expanded", on ? "true" : "false");
+    burger.textContent = on ? "Close" : "Menu";
+  });
+  // The current page: mark its menu item and its main tab.
+  function markCurrent() {
+    var site = document.body && document.body.getAttribute("data-site");
+    if (!site) return;
+    var a = top.querySelector('.ic-menu a[data-site="' + site + '"]');
+    if (a) { a.classList.add("ic-cur"); a.setAttribute("aria-current", "page"); a.closest(".ic-grp").classList.add("ic-cur"); }
+  }
+  if (document.body) markCurrent(); else document.addEventListener("DOMContentLoaded", markCurrent);
+  // Mainnet / Testnet: shown on the pages that read ?net=testnet; the choice follows the
+  // links to the other incentium.org pages.
+  var NET_PAGES = ["/subnets/", "/pools/", "/validators/", "/governance/"];
+  var here = location.hostname === "incentium.org" || location.hostname === "www.incentium.org";
+  var testnet = new URLSearchParams(location.search).get("net") === "testnet";
+  if (here && NET_PAGES.indexOf(location.pathname) >= 0) {
+    var net = top.querySelector(".ic-net");
+    net.hidden = false;
+    net.querySelectorAll("a").forEach(function (a) {
+      var want = a.getAttribute("data-net");
+      var u = new URL(location.href);
+      if (want) u.searchParams.set("net", want); else u.searchParams.delete("net");
+      a.href = u.pathname + u.search + u.hash;
+      if ((want === "testnet") === testnet) { a.classList.add("ic-on"); a.setAttribute("aria-current", "true"); }
+    });
+  }
+  if (testnet) {
+    top.querySelectorAll('.ic-menu a[href^="https://incentium.org/"]').forEach(function (a) {
+      var u = new URL(a.href);
+      if (NET_PAGES.indexOf(u.pathname) >= 0) { u.searchParams.set("net", "testnet"); a.href = u.href; }
+    });
+  }
+})();
+</script>
+<!-- /ic:topbar -->
+<div class="wrap">
+  <div class="kind"><a href="/guides/">Guides</a> · <a href="/run-a-validator/">Run a validator</a></div>
+  <h1>Run a public RPC or archive node</h1>
+  <p class="lede">Serve wallets, websites and apps under your own address, and be paid by how reliably you answer.</p>
+
+  <div class="panel">
+    <b>Which network?</b>
+    <div class="nets" role="group" aria-label="Network">
+      <button type="button" data-net="mainnet">Mainnet (real ICT)</button><button type="button" data-net="testnet">Testnet (practice, free ICT)</button>
+    </div>
+    <p class="muted" style="margin:8px 0 0;font-size:15px">The commands and links on this page follow your choice. Try everything on the testnet first: it costs nothing, and you get free testnet ICT from the <a href="https://faucet.incentium.org/">faucet</a>.</p>
+  </div>
+
+  <nav class="toc" aria-label="On this page"><a href="#s1">1 · RPC or archive</a><a href="#s2">2 · Domain</a><a href="#s3">3 · Install</a><a href="#s4">4 · Test</a><a href="#s5">5 · Register</a><a href="#s6">6 · Pay</a><a href="#care">Looking after it</a></nav>
+
+
+  <p>A public RPC node is the "front door" that wallets, websites and apps use to read Incentium and send transactions. An archive node is the same, but also keeps the whole history. Both are tested every day and paid by how reliably they answer. You need a server (see <a href="/guides/server/">Get a server ready</a>), a <b>domain name</b> and <b>100 ICT</b> for the deposit.</p>
+  <div class="warn"><strong>Payment is not switched on yet on mainnet.</strong> The register and the daily tests are built; a governance vote switches the payments (up to 5 % of new ICT) on after a testnet rehearsal. You can set up and register now, so you are counted from the first day.</div>
+
+  <h2 id="s1"><span class="n">1</span>Decide: RPC or archive</h2>
+  <div class="scroll"><table class="t">
+    <tr><th></th><th>Public RPC</th><th>Archive</th></tr>
+    <tr><td>Keeps</td><td>The recent state of the chain</td><td>Every state, back to block 0</td></tr>
+    <tr><td>Disk</td><td>200 GB SSD</td><td>500 GB NVMe, growing (about 200 GB a year, an estimate)</td></tr>
+    <tr><td>Paid</td><td>Weight 1</td><td>Weight 2 (counts double)</td></tr>
+    <tr><td>Choose it</td><td>Before or after the first sync</td><td><b>Before</b> the first sync: a node that has synced without archive must start from scratch</td></tr>
+  </table></div>
+
+  <h2 id="s2"><span class="n">2</span>Point a domain name to your server</h2>
+  <p>Wallets reach your node through an address like <code>wss://rpc.example.org</code>. You need a domain (buy one from any domain seller if you have none). In the domain's <b>DNS settings</b>, add an <b>A record</b>: name <b>rpc</b> (or any name you like), value <b>your server's IP address</b>.</p>
+  <figure>
+<svg viewBox="0 0 760 210" role="img" aria-label="DNS settings at your domain provider: add an A record with the name rpc and your server's IP address">
+  <rect x="20" y="10" width="720" height="190" rx="14" fill="#1a202c" stroke="#39425a" stroke-width="2"/>
+  <text x="50" y="46" fill="#e9ecf2" font-size="18" font-weight="600">DNS records for example.org</text>
+  <g font-size="14">
+  <text x="50" y="84" fill="#97a1b4">Type</text><text x="200" y="84" fill="#97a1b4">Name</text><text x="380" y="84" fill="#97a1b4">Value</text><text x="600" y="84" fill="#97a1b4">TTL</text>
+  <rect x="44" y="96" width="130" height="36" rx="7" fill="#242b3a" stroke="#e8a33d"/><text x="58" y="119" fill="#e9ecf2">A</text>
+  <rect x="194" y="96" width="166" height="36" rx="7" fill="#242b3a" stroke="#e8a33d"/><text x="208" y="119" fill="#e9ecf2">rpc</text>
+  <rect x="374" y="96" width="210" height="36" rx="7" fill="#242b3a" stroke="#e8a33d"/><text x="388" y="119" fill="#e9ecf2">203.0.113.25</text>
+  <rect x="594" y="96" width="120" height="36" rx="7" fill="#242b3a" stroke="#39425a"/><text x="608" y="119" fill="#97a1b4">auto</text>
+  <rect x="594" y="146" width="120" height="36" rx="9" fill="#e8a33d"/><text x="654" y="170" text-anchor="middle" fill="#1b1b1b" font-weight="700">Save</text>
+  <text x="50" y="170" fill="#97a1b4">Result: rpc.example.org points to your server.</text>
+  </g>
+</svg>
+<figcaption>An A record. The page looks different at each domain seller, but always has these boxes. It can take from a few minutes to an hour before the name works.</figcaption>
+</figure>
+  <p>Check that it works, from your own computer (it should show your server's IP address):</p>
+  <p style="margin:10px 0 -4px"><span class="where pc">On your computer</span></p><pre class="cmd"><code data-tpl="nslookup rpc.example.org">nslookup rpc.example.org</code></pre>
+
+  <h2 id="s3"><span class="n">3</span>Run the installer</h2>
+  <p>On the server, with your own domain. For a public RPC node:</p>
+  <p style="margin:10px 0 -4px"><span class="where srv">On the server</span></p><pre class="cmd"><code data-tpl="curl -sO https://git.incentium.org/incentium/incentium-chain/raw/branch/main/scripts/install-operator.sh
+bash install-operator.sh {NET} --rpc rpc.example.org --name my-node">curl -sO https://git.incentium.org/incentium/incentium-chain/raw/branch/main/scripts/install-operator.sh
+bash install-operator.sh {NET} --rpc rpc.example.org --name my-node</code></pre>
+  <p>For an archive node, add <code>--archive</code>:</p>
+  <p style="margin:10px 0 -4px"><span class="where srv">On the server</span></p><pre class="cmd"><code data-tpl="bash install-operator.sh {NET} --rpc archive.example.org --archive --name my-node">bash install-operator.sh {NET} --rpc archive.example.org --archive --name my-node</code></pre>
+  <p>The first run takes <b>30–60 minutes</b> (an archive node longer, as it stores more). The installer also sets up <b>Caddy</b>, a web server that gets a free security certificate by itself, so your address works with <code>wss://</code>. It only offers the safe read-and-send functions to the public; administration stays closed.</p>
+
+  <h2 id="s4"><span class="n">4</span>Test your address</h2>
+  <p>Open polkadot.js apps with your own address, from your computer. If it shows the newest blocks, it works:</p>
+  <p><code>https://polkadot.js.org/apps/?rpc=wss://rpc.example.org#/explorer</code></p>
+  <p class="muted">Not working? Check that ports 80 and 443 are open (see <a href="/guides/server/#s5">Get a server ready, step 5</a>) and that the domain points to the right IP address.</p>
+
+  <h2 id="s5"><span class="n">5</span>Register your node, from your wallet</h2>
+  <ol class="steps">
+    <li>Open <a data-apps="/extrinsics" href="https://polkadot.js.org/apps/?rpc=wss%3A%2F%2Frpc.incentium.org#/extrinsics">polkadot.js apps → Developer → Extrinsics</a> and let it connect to your wallet.</li>
+    <li>Choose the account that pays the deposit and receives the rewards.</li>
+    <li>Choose <b>endpoints</b> and <b>register</b>.</li>
+    <li><b>kind:</b> Rpc (or Archive). <b>url:</b> your address, starting with <code>wss://</code>. <b>region:</b> a short label for where the server is, for example <code>eu-west</code>, <code>us-east</code> or <code>asia-south</code>.</li>
+    <li>Press <b>Submit Transaction</b> and approve. 100 ICT is held as a deposit while the entry stands.</li>
+  </ol>
+  <figure>
+<svg viewBox="0 0 760 300" role="img" aria-label="polkadot.js apps extrinsics page: endpoints, register, kind Rpc or Archive, url wss://rpc.example.org, region eu-west, Submit Transaction">
+  <rect x="20" y="10" width="720" height="280" rx="14" fill="#1a202c" stroke="#39425a" stroke-width="2"/>
+  <g font-size="14">
+  <text x="44" y="44" fill="#97a1b4">using the selected account</text>
+  <rect x="44" y="52" width="672" height="34" rx="7" fill="#242b3a" stroke="#39425a"/><text x="58" y="74" fill="#e9ecf2">MY WALLET · 5Ck6…</text>
+  <text x="44" y="110" fill="#97a1b4">submit the following extrinsic</text>
+  <rect x="44" y="118" width="250" height="34" rx="7" fill="#242b3a" stroke="#e8a33d"/><text x="58" y="140" fill="#e9ecf2">endpoints</text>
+  <rect x="304" y="118" width="412" height="34" rx="7" fill="#242b3a" stroke="#e8a33d"/><text x="318" y="140" fill="#e9ecf2">register(kind, url, region)</text>
+  <text x="60" y="180" fill="#97a1b4">kind</text><rect x="140" y="164" width="150" height="28" rx="6" fill="#242b3a" stroke="#e8a33d"/><text x="152" y="183" fill="#e9ecf2">Rpc  (or Archive)</text>
+  <text x="60" y="214" fill="#97a1b4">url</text><rect x="140" y="198" width="300" height="28" rx="6" fill="#242b3a" stroke="#e8a33d"/><text x="152" y="217" fill="#e9ecf2">wss://rpc.example.org</text>
+  <text x="60" y="248" fill="#97a1b4">region</text><rect x="140" y="232" width="150" height="28" rx="6" fill="#242b3a" stroke="#e8a33d"/><text x="152" y="251" fill="#e9ecf2">eu-west</text>
+  <rect x="520" y="236" width="196" height="38" rx="9" fill="#e8a33d"/><text x="618" y="260" text-anchor="middle" fill="#1b1b1b" font-weight="700" font-size="15">Submit Transaction</text>
+  </g>
+</svg>
+<figcaption>Registering a public RPC node. One account can have up to 4 entries; each address can be registered once.</figcaption>
+</figure>
+
+  <h2 id="s6"><span class="n">6</span>How you are paid</h2>
+  <div class="panel"><ul>
+    <li>Every 30 minutes, validators and block producers ask your node for a recent block and check that the answer is right. An archive node is also asked for a block about two weeks old.</li>
+    <li>Each day counts the share of tests you passed. <b>Below 90 % gets nothing that day.</b> Below 50 % for 7 days in a row marks your entry inactive; it is not punished, and you can fix it and continue.</li>
+    <li>The day's pot (up to 5 % of new ICT; up to 360 ICT a day today) is shared by score, with archive counting double. No owner gets more than 10 % of the pot. What is not paid out goes back to the development fund.</li>
+    <li>Wallets, the explorer and the Incentium web pages read the register and pick the fastest healthy nodes, so your node serves real users.</li>
+  </ul></div>
+
+  <h2 id="care">Looking after your node</h2>
+  <div class="panel"><ul>
+    <li><b>Watch it.</b> <code>journalctl -fu incentium-node-mainnet</code> shows the log. Add <code>--healthchecks &lt;URL&gt;</code> to the installer for an e-mail if it stops.</li>
+    <li><b>Update.</b> Run the installer command again.</li>
+    <li><b>Stop.</b> In polkadot.js apps: <b>endpoints → deregister</b> with your entry's number. The deposit is released at once.</li>
+    <li><b>Bootnode (optional, unpaid).</b> The installer prints a line for <code>endpoints.register(kind: Bootnode, …)</code>. It helps new nodes find the network.</li>
+  </ul></div>
+  <div class="next"><a class="main" href="/run-a-validator/">Back to Run a validator</a><a href="/guides/combine-roles/">Combine roles</a></div>
+
+</div>
+<!-- ic:footer -->
+<style>
+/* Incentium footer: the same on every incentium.org page. Edit site/partials/footer.html, then run
+   python3 scripts/sync_topbar.py. Its columns follow the six tabs of the top bar. */
+.ic-foot { border-top: 1px solid #2f3749; background: #161b26; color: #97a1b4; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-foot .ic-in { max-width: 1280px; margin: 0 auto; padding: 28px 24px 36px; display: flex; flex-wrap: wrap; gap: 22px 40px; align-items: flex-start; }
+.ic-foot .ic-fbrand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; font: 600 17px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+.ic-foot .ic-fbrand img { width: 24px; height: 22px; }
+.ic-foot nav { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(120px, 1fr)); gap: 18px 24px; }
+.ic-foot nav div { display: flex; flex-direction: column; gap: 4px; }
+.ic-foot nav h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8a93a6; }
+.ic-foot nav a { color: #c3cad8; text-decoration: none; }
+.ic-foot nav a:hover { color: #e8a33d; }
+.ic-foot p { flex-basis: 100%; margin: 0; max-width: 60em; font-size: 13px; }
+.ic-foot p a { color: #8a93a6; }
+@media (max-width: 900px) { .ic-foot nav { grid-template-columns: repeat(3, minmax(120px, 1fr)); } }
+@media (max-width: 480px) { .ic-foot nav { grid-template-columns: repeat(2, minmax(120px, 1fr)); } }
+</style>
+<footer class="ic-foot">
+  <div class="ic-in">
+    <a class="ic-fbrand" href="https://incentium.org/"><img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="24" height="22">Incentium</a>
+    <nav aria-label="Incentium sites">
+      <div><h4>Use</h4>
+        <a href="https://chat.incentium.org/">Chat</a>
+        <a href="https://trade.incentium.org/">Trade</a>
+        <a href="https://incentium.org/wallet/">Wallet</a>
+        <a href="https://faucet.incentium.org/">Faucet</a>
+      </div>
+      <div><h4>Earn</h4>
+        <a href="https://incentium.org/mine/">Mine ICT</a>
+        <a href="https://incentium.org/run-a-validator/">Run a validator</a>
+        <a href="https://incentium.org/subnets/">Subnets</a>
+        <a href="https://incentium.org/pools/">Subnet-pools</a>
+      </div>
+      <div><h4>Network</h4>
+        <a href="https://explorer.incentium.org/">Explorer</a>
+        <a href="https://incentium.org/validators/">Validators</a>
+        <a href="https://incentium.org/#network">Network info</a>
+      </div>
+      <div><h4>Govern</h4>
+        <a href="https://incentium.org/governance/">Referenda</a>
+        <a href="https://incentium.org/subnets/#criteria">SN1 unlock progress</a>
+      </div>
+      <div><h4>Learn</h4>
+        <a href="https://incentium.org/whitepaper/">Whitepaper</a>
+        <a href="https://incentium.org/spec/">Technical specification</a>
+        <a href="https://incentium.org/research/">Research</a>
+        <a href="https://incentium.org/guides/">Guides</a>
+        <a href="https://git.incentium.org/incentium/incentium-chain">Source code</a>
+      </div>
+      <div><h4>About</h4>
+        <a href="https://incentium.org/events/">Events &amp; Presentations</a>
+        <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg">Brand kit</a>
+        <a href="mailto:mail@incentium.org">Contact</a>
+      </div>
+    </nav>
+    <p>Incentium is open-source software, published and run by no company or foundation. Nothing here is an offer to sell or a solicitation to buy anything. Test ICT has no value. · <a href="https://auth.incentium.org/admin">Admin</a></p>
+  </div>
+</footer>
+<!-- /ic:footer -->
+
+<script>
+(function () {
+  // Mainnet / testnet: the commands on this page follow the choice.
+  var NETS = {
+    mainnet: { name: "mainnet", rpc: "wss://rpc.incentium.org" },
+    testnet: { name: "testnet", rpc: "wss://testnet-rpc.incentium.org" }
+  };
+  var cur = new URLSearchParams(location.search).get("net") === "testnet" ? "testnet" : "mainnet";
+  function apply() {
+    var n = NETS[cur];
+    document.querySelectorAll("[data-tpl]").forEach(function (el) {
+      el.textContent = el.getAttribute("data-tpl").replace(/\{NET\}/g, n.name).replace(/\{RPC\}/g, n.rpc);
+    });
+    document.querySelectorAll("a[data-apps]").forEach(function (a) {
+      a.href = "https://polkadot.js.org/apps/?rpc=" + encodeURIComponent(n.rpc) + "#" + a.getAttribute("data-apps");
+    });
+    document.querySelectorAll("a[data-netlink]").forEach(function (a) {
+      var u = new URL(a.getAttribute("data-netlink"), location.href);
+      if (cur === "testnet") u.searchParams.set("net", "testnet"); else u.searchParams.delete("net");
+      a.href = u.pathname + u.search + u.hash;
+    });
+    document.querySelectorAll(".nets button").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-net") === cur ? "true" : "false");
+    });
+    document.querySelectorAll(".only-testnet").forEach(function (el) { el.hidden = cur !== "testnet"; });
+    document.querySelectorAll(".only-mainnet").forEach(function (el) { el.hidden = cur !== "mainnet"; });
+  }
+  document.querySelectorAll(".nets button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      cur = b.getAttribute("data-net");
+      var u = new URL(location.href);
+      if (cur === "testnet") u.searchParams.set("net", "testnet"); else u.searchParams.delete("net");
+      history.replaceState(null, "", u.pathname + u.search + u.hash);
+      apply();
+    });
+  });
+  document.querySelectorAll("pre.cmd").forEach(function (pre) {
+    var b = document.createElement("button");
+    b.className = "copy"; b.type = "button"; b.textContent = "Copy";
+    b.addEventListener("click", function () {
+      var text = pre.querySelector("code").textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () {
+        b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500);
+      }, function () { b.textContent = "Select and copy"; });
+    });
+    pre.appendChild(b);
+  });
+  apply();
+})();
+</script>
+
+</body>
+</html>

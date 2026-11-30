@@ -367,8 +367,9 @@ if [ "$SN0" = 1 ]; then cat <<EOF
 SN0 validator, hotkey $SN0_ADDR (kept on this server in $HOTKEY):
   1. Register the hotkey in SN0: registry.registerNeuron(0, $SN0_ADDR), signed by any account
      of yours; the current fee is burned. Note its uid.
-  2. Send ICT to the hotkey and stake it: consensus.stake(amount), signed by the hotkey;
-     at least 1,000 ICT from day 90.
+  2. Send ICT to the hotkey (the stake plus 1 ICT for fees) and stake it from this server:
+       $PY $SRC/scripts/sn0_hotkey.py $NET stake <ICT>      (status: ... $NET status)
+     No minimum until 31 December 2026; at least 1,000 ICT from 1 January 2027.
   3. Start the validator:  bash $0 $NET --sn0-validator --uid <uid>
      (or edit --uid in /etc/systemd/system/incentium-sn0-validator-$NET.service and run
       sudo systemctl enable --now incentium-sn0-validator-$NET)
