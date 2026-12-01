@@ -71,7 +71,7 @@ sign them. Our three validators only watch Incentium, whose mailbox is new.
    (default ISM: `messageIdMultisigIsm` with Hyperlane's Base validators, threshold 3), `hyperlane core deploy
    --chain incentium`. Transfer core ownership to the Incentium multisig.
 2. **Agent config** for incentium + base (as in `agent_config()` of the rehearsal script, `index.from` well before
-   `Mailbox.deployedBlock()`, e.g. 20,000 blocks: on the testnet message 2 sat one block before it), published at https://incentium.org/bridge/agent-config.json.
+   `Mailbox.deployedBlock()`, e.g. 20,000 blocks: on the testnet message 2 sat one block before it), published at https://ict-swap.com/bridge/agent-config.json.
 3. **Validators:** each operator runs `validator-setup.sh init`, sends the address; we fund each with
    1 ICT; each runs `s3` and `start`. Check all three announced:
    `cast call <ValidatorAnnounce> "getAnnouncedStorageLocations(address[])(string[][])" "[v1,v2,v3]"`.

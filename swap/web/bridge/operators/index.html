@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run a bridge validator · ICT Swap</title>
+<meta name="description" content="How to run one of the three independent validators that sign ICT bridge transfers from Incentium to Base. About an hour to set up, a few euros a month.">
+<link rel="icon" type="image/svg+xml" href="/ict-swap-mark.svg">
+<link rel="stylesheet" href="/pages.css">
+<style>header nav a.on { color: var(--lamp); font-weight: 600; }</style>
+</head>
+<body>
+<header style="background:#fff;border-bottom:1px solid #d5dce7"><div style="max-width:860px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+  <a href="/" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:#14213d"><img src="/ict-swap-mark.svg" alt="" width="30" height="28"><b style="font:700 21px/1 system-ui,sans-serif">ICT Swap</b></a>
+  <nav style="display:flex;gap:20px;font-size:15px;margin-left:auto"><a href="/#/">Order book</a><a href="/bridge/" class="on">Bridge</a><a href="/pool/">Pool</a><a href="/guide/">Guide</a></nav>
+</div></header>
+<div class="wrap">
+  <div class="kind">Bridge · for operators</div>
+  <h1>Run a bridge validator</h1>
+  <p class="lede">Three independent people each run a small program that watches the Incentium network and signs every transfer of ICT to Base. Two of the three signatures are needed, so no single person, including the bridge's operator, can create ICT on Base alone. This page shows you how to run one of them.</p>
+
+  <nav class="toc" aria-label="On this page"><a href="#what">What you do</a><a href="#need">What you need</a><a href="#s1">1 · Server</a><a href="#s2">2 · S3 bucket</a><a href="#s3">3 · Install</a><a href="#s4">4 · Start</a><a href="#check">Check it</a><a href="#care">Looking after it</a><a href="#safety">Your key</a><a href="#problems">Problems</a></nav>
+
+  <h2 id="what">What you do, in short</h2>
+  <ul>
+    <li>You rent a small Linux server and run one program on it (Hyperlane's validator, in Docker).</li>
+    <li>The program watches Incentium. For every bridge message it signs a short statement, "message number N with this content was sent", and puts the signature in your own S3 bucket on the internet.</li>
+    <li>The bridge relayer collects the signatures. With two of three, the ICT is created on Base.</li>
+    <li>You never hold anyone's ICT and you never approve transfers by hand. The program signs only what really happened on Incentium.</li>
+  </ul>
+  <div class="warn"><strong>Your name or pseudonym will be shown.</strong> The bridge pages list the three operators so users can see they are independent. Tell the coordinator what name to show.</div>
+
+  <h2 id="need">What you need</h2>
+  <div class="scroll"><table class="t">
+    <tr><th>What</th><th>Details</th></tr>
+    <tr><td><b>Server</b></td><td>Ubuntu 24.04, 1 vCPU, 2 GB RAM, 20 GB disk or more. About 5–10 € a month at any provider (Hetzner, Contabo, OVH, DigitalOcean…). Not the same provider account as the other operators.</td></tr>
+    <tr><td><b>AWS account</b></td><td>For one S3 bucket. Costs a few cents a month.</td></tr>
+    <tr><td><b>Time</b></td><td>About an hour to set up. Afterwards a look now and then, and an update a few times a year.</td></tr>
+    <tr><td><b>Skills</b></td><td>Logging in with ssh and pasting commands. Each step is written out.</td></tr>
+    <tr><td><b>ICT</b></td><td>None of your own. The coordinator sends about 1 ICT to your validator for its one-time announcement.</td></tr>
+  </table></div>
+
+  <h2 id="s1"><span class="n">1</span>Rent a server</h2>
+  <ol class="steps">
+    <li>Order a VPS with <b>Ubuntu 24.04</b>, 1 vCPU, 2 GB RAM. Add your SSH key when ordering, if the provider allows it.</li>
+    <li>Log in: <code>ssh root@YOUR_SERVER_IP</code> (or the user the provider gives you).</li>
+    <li>Update it once:<pre class="cmd"><code>sudo apt update && sudo apt -y upgrade && sudo reboot</code></pre></li>
+  </ol>
+
+  <h2 id="s2"><span class="n">2</span>Make a public S3 bucket for your signatures</h2>
+  <p>Your signatures must be readable by anyone (they are public by design), and only your validator may write them.</p>
+  <ol class="steps">
+    <li>In the AWS console, open <b>S3</b> → <b>Create bucket</b>. Name it, for example <code>ict-bridge-sigs-yourname</code>, and choose a region near you (e.g. <code>eu-central-1</code>). Turn <b>off</b> "Block all public access" and confirm.</li>
+    <li>Open the bucket → <b>Permissions</b> → <b>Bucket policy</b>, paste this (with your bucket name) and save:
+<pre class="cmd"><code>{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":"*",
+ "Action":["s3:GetObject","s3:ListBucket"],
+ "Resource":["arn:aws:s3:::YOUR_BUCKET","arn:aws:s3:::YOUR_BUCKET/*"]}]}</code></pre></li>
+    <li>Open <b>IAM</b> → <b>Users</b> → <b>Create user</b>, e.g. <code>ict-bridge-validator</code>, no console access. Attach an inline policy that lets it write only to your bucket:
+<pre class="cmd"><code>{"Version":"2012-10-17","Statement":[{"Effect":"Allow",
+ "Action":["s3:PutObject","s3:GetObject","s3:DeleteObject","s3:ListBucket"],
+ "Resource":["arn:aws:s3:::YOUR_BUCKET","arn:aws:s3:::YOUR_BUCKET/*"]}]}</code></pre></li>
+    <li>On the user, <b>Security credentials</b> → <b>Create access key</b> → "Application running outside AWS". Keep the <b>access key ID</b> and <b>secret</b> for step 3. The secret is shown only once.</li>
+  </ol>
+
+  <h2 id="s3"><span class="n">3</span>Install the validator</h2>
+  <ol class="steps">
+    <li>On your server, download the setup script and look at it if you like (it is short and readable):<pre class="cmd"><code>curl -fsSLO https://ict-swap.com/bridge/validator-setup.sh
+less validator-setup.sh</code></pre></li>
+    <li>Make your validator key and see its address:<pre class="cmd"><code>bash validator-setup.sh init</code></pre>
+      It installs Docker if needed and prints <b>validator address: 0x…</b>.</li>
+    <li><b>Send that 0x address to the coordinator</b>, with the name or pseudonym to show. It is public; the key stays on your server.</li>
+    <li><b>Back up the key</b> somewhere offline (a password manager or an encrypted USB stick): it is the file <code>~/hyperlane-validator/validator.key</code>. Never send it to anyone.</li>
+    <li>Enter your bucket details from step 2:<pre class="cmd"><code>bash validator-setup.sh s3</code></pre></li>
+  </ol>
+
+  <h2 id="s4"><span class="n">4</span>Start it, when the coordinator says so</h2>
+  <p>The coordinator adds your address to the bridge, sends about 1 ICT to it and publishes the bridge's settings. Then:</p>
+  <pre class="cmd"><code>bash validator-setup.sh start</code></pre>
+  <p>It downloads the settings, starts the validator and shows its status. The validator announces itself on Incentium once (that uses the ICT) and from then on signs every bridge message.</p>
+
+  <h2 id="check">Check that it works</h2>
+  <pre class="cmd"><code>bash validator-setup.sh status   # running? last message number signed
+bash validator-setup.sh logs     # last 40 log lines</code></pre>
+  <p>"last signed index" should go up when people use the bridge.</p>
+
+  <h2 id="care">Looking after it</h2>
+  <ul>
+    <li>The validator restarts by itself after a reboot or a crash.</li>
+    <li>Keep the server updated (<code>sudo apt update && sudo apt -y upgrade</code> now and then).</li>
+    <li>When the coordinator announces a new validator version, run <code>bash validator-setup.sh start</code> again.</li>
+    <li>If your validator is down for a while, nothing is lost: transfers wait until two validators have signed. Just start it again.</li>
+    <li>Want to stop being an operator? Tell the coordinator first, so a replacement is added before you switch off.</li>
+  </ul>
+
+  <h2 id="safety">Your key: the one thing to protect</h2>
+  <div class="stop"><strong>The validator key is what makes your signature count.</strong> Someone with your key and one other operator's key could create ICT on Base without a deposit. The bridge's daily limit and guardian keep such damage small, but protect the key: only you have it, it stays on your server and in your offline backup, and you never paste it into a website, chat or email, not even to the coordinator.</div>
+  <ul>
+    <li>Use SSH keys, not passwords, to log in to the server.</li>
+    <li>Do not run other public services on the same server.</li>
+    <li>If you think your key or server was compromised, tell the coordinator at once. They will replace your address in the bridge.</li>
+  </ul>
+
+  <h2 id="problems">Problems, and what to do</h2>
+  <details><summary>"permission denied" when using Docker.</summary><p>Log out and in again after <code>init</code> (it adds you to the docker group), or run the script with <code>sudo</code>.</p></details>
+  <details><summary>The logs say "Access Denied" for S3.</summary><p>Check the bucket name and region with <code>bash validator-setup.sh s3</code>, and that the IAM policy names your bucket exactly.</p></details>
+  <details><summary>The logs say the validator is not announced, or "insufficient funds".</summary><p>The validator needs a little ICT for its one-time announcement. Ask the coordinator to send about 1 ICT to your validator address.</p></details>
+  <details><summary>"last signed index" stays at "none yet".</summary><p>Normal until the first bridge transfer after you start. If transfers have happened and it stays empty for more than 10 minutes, send the output of <code>logs</code> to the coordinator.</p></details>
+  <details><summary>The server was reinstalled.</summary><p>Restore <code>~/hyperlane-validator/validator.key</code> from your backup before running <code>init</code>, then run <code>s3</code> and <code>start</code>. Without the backup, run <code>init</code> for a new key and send the new address to the coordinator.</p></details>
+</div>
+<footer style="border-top:1px solid #d5dce7;color:#5b6578;font-size:14px"><div style="max-width:860px;margin:0 auto;padding:22px 24px">ICT Swap is a separate website, not part of the Incentium protocol. The bridge uses Hyperlane's standard validator software.</div></footer>
+</body>
+</html>

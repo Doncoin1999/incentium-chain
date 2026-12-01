@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bridge · ICT Swap</title>
+<meta name="description" content="Move ICT from the Incentium network to Base and back, step by step, with what to do when something goes wrong.">
+<link rel="icon" type="image/svg+xml" href="/ict-swap-mark.svg">
+<link rel="stylesheet" href="/pages.css">
+<style>
+  .hero { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 22px 0 6px; }
+  .hero a.big { background: var(--lamp); color: #fff; border-radius: 10px; padding: 12px 22px; font-weight: 700; text-decoration: none; }
+  .hero a.big:hover { filter: brightness(1.08); color: #fff; }
+  .hero a.alt { border: 1px solid var(--line); border-radius: 10px; padding: 11px 18px; text-decoration: none; background: #fff; }
+  .soon { color: var(--muted); font-size: 16px; }
+  header nav a.on { color: var(--lamp); font-weight: 600; }
+</style>
+</head>
+<body>
+<header style="background:#fff;border-bottom:1px solid #d5dce7"><div style="max-width:860px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+  <a href="/" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:#14213d"><img src="/ict-swap-mark.svg" alt="" width="30" height="28"><b style="font:700 21px/1 system-ui,sans-serif">ICT Swap</b></a>
+  <nav style="display:flex;gap:20px;font-size:15px;margin-left:auto"><a href="/#/">Order book</a><a href="/bridge/" class="on">Bridge</a><a href="/pool/">Pool</a><a href="/guide/">Guide</a></nav>
+</div></header>
+<div class="wrap">
+  <div class="kind">Bridge</div>
+  <h1>Move ICT to Base, and back</h1>
+  <p class="lede">The bridge turns ICT on the Incentium network into ICT on Base, where it can be traded on Uniswap and used in Base apps. It works the other way too. One step at a time.</p>
+
+  <div class="hero" id="hero"></div>
+
+  <nav class="toc" aria-label="On this page"><a href="#idea">How it works</a><a href="#ready">Checklist</a><a href="#s1">1 · ICT into MetaMask</a><a href="#s2">2 · Open the bridge</a><a href="#s3">3 · Send to Base</a><a href="#s4">4 · See it on Base</a><a href="#back">5 · The way back</a><a href="#limits">Limits and fees</a><a href="#problems">Problems</a><a href="#safety">Stay safe</a></nav>
+
+  <div class="warn"><strong>Good to know first.</strong> The bridge is a separate service, not part of the Incentium protocol, built on Hyperlane's standard, audited contracts and currently run by Incentium’s launch operator. It is <b>open with limits</b>: at most <b class="cap">10,000</b> ICT can cross in each direction per 24 hours. The setup has had a short review, not a full security audit yet. <b>Use small amounts</b>, and never more than you can afford to lose.</div>
+
+  <h2 id="idea">How it works, in one picture</h2>
+  <p>When you send ICT to Base, the bridge <b>locks</b> your ICT on Incentium and <b>creates</b> the same amount of ICT on Base. When you send it back, the ICT on Base is <b>burned</b> and the locked ICT is <b>released</b> to you on Incentium. So there is never more ICT on Base than is locked on Incentium.</p>
+  <figure>
+<svg viewBox="0 0 760 250" role="img" aria-label="ICT is locked on Incentium and the same amount is created on Base. Going back, ICT on Base is burned and the locked ICT is released.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0e7c86"/></marker></defs>
+  <rect x="20" y="30" width="250" height="170" rx="14" fill="#fff" stroke="#0e7c86" stroke-width="2"/>
+  <text x="145" y="64" text-anchor="middle" fill="#14213d" font-size="18" font-weight="600">Incentium</text>
+  <rect x="85" y="88" width="120" height="58" rx="10" fill="#f1f4f8" stroke="#0e7c86" stroke-width="2"/>
+  <text x="145" y="114" text-anchor="middle" fill="#0e7c86" font-size="16" font-weight="700">ICT locked</text>
+  <text x="145" y="134" text-anchor="middle" fill="#5b6578" font-size="12">in the bridge</text>
+  <text x="145" y="180" text-anchor="middle" fill="#5b6578" font-size="13">MetaMask on Incentium</text>
+  <rect x="490" y="30" width="250" height="170" rx="14" fill="#fff" stroke="#6aa5e8" stroke-width="2"/>
+  <text x="615" y="64" text-anchor="middle" fill="#14213d" font-size="18" font-weight="600">Base</text>
+  <circle cx="615" cy="117" r="30" fill="none" stroke="#6aa5e8" stroke-width="3"/><text x="615" y="123" text-anchor="middle" fill="#6aa5e8" font-size="17" font-weight="700">ICT</text>
+  <text x="615" y="180" text-anchor="middle" fill="#5b6578" font-size="13">MetaMask on Base · Uniswap</text>
+  <path d="M275 95 H485" stroke="#0e7c86" stroke-width="3" marker-end="url(#ar)"/>
+  <text x="380" y="86" text-anchor="middle" fill="#14213d" font-size="14">lock here, create there</text>
+  <path d="M485 145 H275" stroke="#0e7c86" stroke-width="3" marker-end="url(#ar)"/>
+  <text x="380" y="168" text-anchor="middle" fill="#14213d" font-size="14">burn there, release here</text>
+  <text x="380" y="232" text-anchor="middle" fill="#5b6578" font-size="13">Messages need 2 of 3 independent signers, a daily limit, and a guardian that can pause the bridge.</text>
+</svg>
+<figcaption>ICT on Base is always backed one-to-one by ICT locked on Incentium.</figcaption>
+  </figure>
+
+  <h2 id="ready">Checklist</h2>
+  <ul>
+    <li><b>MetaMask</b> (or Rabby, or Talisman's Ethereum account) in your browser.</li>
+    <li>The <b>Incentium</b> and <b>Base</b> networks in MetaMask. <button id="add-inc">Add Incentium</button> <button id="add-base">Add Base</button></li>
+    <li><b>ICT on your 0x address</b> on Incentium (step 1), plus about <b>0.1 ICT</b> for the network fee.</li>
+    <li>For the way back only: a little <b>ETH on Base</b> (about 0.0005 ETH, a few cents) for the fee there.</li>
+  </ul>
+
+  <h2 id="s1"><span class="n">1</span>Put ICT in MetaMask</h2>
+  <p>Your ICT is probably in a 5… wallet (Talisman, SubWallet or Nova). The bridge works with 0x addresses, so first move some ICT to your MetaMask account. You do that by sending it to a 5… <b>deposit address</b> that belongs to your MetaMask account:</p>
+  <ol class="steps">
+    <li>In MetaMask, click your account name at the top to <b>copy your 0x address</b>.</li>
+    <li>Paste it here:
+      <div class="panel" style="margin-top:10px">
+        <label for="eth-in">My MetaMask address (0x…)</label>
+        <div class="row"><input id="eth-in" autocomplete="off" spellcheck="false" placeholder="0x…" style="flex:1"><button class="main" id="eth-go">Get my deposit address</button></div>
+        <div class="result" id="eth-out" hidden></div>
+        <div class="msg" id="eth-msg"></div>
+      </div></li>
+    <li>In your 5… wallet, <b>send a small amount first</b>, for example 1 ICT, to that deposit address.</li>
+    <li>Wait about a minute and switch MetaMask to the <b>Incentium</b> network: the ICT is there. Then send the rest.</li>
+  </ol>
+  <p class="muted">Already have ICT in MetaMask on Incentium? Skip this step.</p>
+
+  <h2 id="s2"><span class="n">2</span>Open the bridge and connect</h2>
+  <ol class="steps">
+    <li>Press <b>Open the bridge</b> at the top of this page.</li>
+    <li>Press <b>Connect wallet</b>, choose <b>MetaMask</b> and approve.</li>
+    <li>The bridge page shows a short status card with the daily limit. Read it once.</li>
+  </ol>
+
+  <h2 id="s3"><span class="n">3</span>Send ICT to Base</h2>
+  <ol class="steps">
+    <li><b>Send:</b> choose <b>ICT</b> on <b>Incentium</b>. <b>Receive:</b> <b>ICT</b> on <b>Base</b>. The arrow button in the middle swaps the direction.</li>
+    <li>Type the <b>amount</b>. Your balance is shown under the box. Keep about 0.1 ICT for the fee.</li>
+    <li>The receiving address is your own MetaMask address unless you change it. Leave it, unless you really mean to send to someone else.</li>
+    <li>Press <b>Send to Base</b>. MetaMask asks to switch to Incentium if needed, then shows the transaction with its fee. Check it and press <b>Confirm</b>.</li>
+  </ol>
+
+  <h2 id="s4"><span class="n">4</span>See your ICT on Base</h2>
+  <ol class="steps">
+    <li>Wait <b>1 to 3 minutes</b>. Two of three independent signers confirm the transfer, then it is delivered.</li>
+    <li>Switch MetaMask to <b>Base</b>. The first time, add the token: <b>Import tokens</b> → paste the ICT address below → <b>Import</b>.
+      <div class="panel" id="tok"></div></li>
+    <li>Your ICT now shows on Base. You can trade it on the <a href="/pool/">ICT/USDC pool</a> or send it like any other token.</li>
+  </ol>
+  <div class="warn"><strong>The status on the bridge page may say "pending" for a long time.</strong> That screen looks the transfer up in Hyperlane's public explorer, which does not follow the Incentium network. Your MetaMask balance on Base is what counts.</div>
+
+  <h2 id="back"><span class="n">5</span>The way back: Base to Incentium</h2>
+  <ol class="steps">
+    <li>Make sure you have a little <b>ETH on Base</b> for the fee.</li>
+    <li>On the bridge page, press the arrow in the middle so it says <b>Send: Base</b>, <b>Receive: Incentium</b>.</li>
+    <li>Type the amount, press <b>Send to Incentium</b>, confirm in MetaMask.</li>
+    <li>After 1 to 3 minutes the ICT is back in MetaMask on the <b>Incentium</b> network.</li>
+  </ol>
+  <div class="stop"><strong>Sending ICT on to a 5… wallet from MetaMask?</strong> MetaMask can only send to 0x addresses, and a 5… account's 0x address only works after that account has been <b>activated</b> once. Sending to the 0x address of an account that is not activated can lose the ICT. If unsure, keep the ICT in MetaMask or ask first.</div>
+
+  <h2 id="limits">Limits and fees</h2>
+  <div class="scroll"><table class="t">
+    <tr><th>What</th><th>How much</th></tr>
+    <tr><td><b>Daily limit</b></td><td>At most <b class="cap">10,000</b> ICT per 24 hours in each direction, for all users together. A transfer that does not fit <b>waits</b> and is delivered automatically when the limit allows; it is not lost.</td></tr>
+    <tr><td><b>Time</b></td><td>Usually 1 to 3 minutes.</td></tr>
+    <tr><td><b>Fee, Incentium → Base</b></td><td>The Incentium network fee, a small amount of ICT. No bridge fee.</td></tr>
+    <tr><td><b>Fee, Base → Incentium</b></td><td>The Base network fee in ETH, normally a few cents. No bridge fee.</td></tr>
+    <tr><td><b>Smallest amount</b></td><td>No minimum, but keep the fee in mind.</td></tr>
+  </table></div>
+
+  <h2 id="problems">Problems, and what to do</h2>
+  <details><summary>My ICT has not arrived after 5 minutes.</summary><p>First check you are looking at the right network in MetaMask (Base for ICT on Base) and that you added the ICT token (step 4). If it is still missing after 30 minutes, the daily limit may be used up or the bridge may be paused: the transfer then waits and is delivered later. Nothing is lost. Write to support with your 0x address and the transaction link from MetaMask.</p></details>
+  <details><summary>The bridge says "insufficient balance".</summary><p>You need the amount plus the network fee. On Incentium, send a little less than your full balance. For the way back you need ETH on Base, not ICT, for the fee.</p></details>
+  <details><summary>MetaMask shows the wrong network or "wrong chain".</summary><p>Press the network name at the top of MetaMask and choose the network you are sending from: Incentium for sending to Base, Base for sending back. Use the buttons in the checklist to add a network that is missing.</p></details>
+  <details><summary>The bridge page says the connection to Incentium is unstable.</summary><p>Reload the page. If it stays, the Incentium endpoint may be busy for a moment. Try again a few minutes later; nothing happens to your ICT while you wait.</p></details>
+  <details><summary>I do not see ICT in MetaMask on Base.</summary><p>Tokens on Base are not shown until you import them once. Use <b>Import tokens</b> with the ICT address in step 4.</p></details>
+  <details><summary>I sent to the wrong address.</summary><p>A transfer that has been delivered cannot be undone by anyone. Always check the receiving address, and send a small amount first.</p></details>
+  <details><summary>The transfer is waiting because of the daily limit.</summary><p>The limit refills continuously over 24 hours. Your transfer is delivered automatically as soon as it fits. You do not need to do anything.</p></details>
+  <details><summary>The bridge is paused.</summary><p>The guardian pauses the bridge if the ICT on Base and the ICT locked on Incentium ever disagree, or for maintenance. Transfers sent meanwhile wait and are delivered when the bridge opens again.</p></details>
+
+  <h2 id="safety">Stay safe</h2>
+  <ul>
+    <li>Only use the bridge from the <b>Open the bridge</b> button on this page. Check the address bar.</li>
+    <li>Nobody from ICT Swap will ever ask for your recovery phrase. Never type it into a website.</li>
+    <li>Start with a small amount, and only bridge what you need on Base.</li>
+    <li>ICT on Base is only worth something because it is backed by locked ICT. If the bridge were ever attacked, ICT on Base could lose that backing. The daily limit and the guardian keep such a loss small, but not zero.</li>
+  </ul>
+
+  <div class="next"><a class="main" href="/pool/">Next: trade on the ICT/USDC pool</a><a href="/guide/">Swap guide</a><a href="/bridge/operators/">Run a bridge validator</a></div>
+</div>
+<footer style="border-top:1px solid #d5dce7;color:#5b6578;font-size:14px"><div style="max-width:860px;margin:0 auto;padding:22px 24px">ICT Swap is a separate website, not part of the Incentium protocol, and is currently run by Incentium&rsquo;s launch operator. The bridge uses Hyperlane's standard contracts; you use it at your own risk.</div></footer>
+<script src="/links.js"></script>
+<script src="/vendor/polkadot.bundle.js"></script>
+<script src="/bridge-pool.js"></script>
+</body>
+</html>

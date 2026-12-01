@@ -149,9 +149,9 @@ async function bookPage() {
   app.innerHTML = `
   <div class="headrow"><h1>ICT ⇄ USDC</h1><p class="muted" style="margin:0;font-size:14px">USDC on Base · prices in USDC per ICT · no fee</p></div>
   <div class="grid2">
-    <section class="panel"><div class="bar"><h2>Sell orders (ICT on Incentium)</h2><a class="btn" href="#/new">Place order</a></div>
+    <section class="panel"><div class="bar"><h2>Sell orders (ICT on Incentium)</h2><a class="btn" href="#/new?side=sell">Place sell order</a></div>
       <div class="scroll"><table><thead><tr><th class="num">Price</th><th class="num">ICT</th><th class="num">USDC</th><th>Ends in</th><th>Fills</th><th></th></tr></thead><tbody>${rows(b.sells, "sell")}</tbody></table></div></section>
-    <section class="panel"><div class="bar"><h2>Buy orders (USDC on Base)</h2></div>
+    <section class="panel"><div class="bar"><h2>Buy orders (USDC on Base)</h2><a class="btn" href="#/new?side=buy">Place buy order</a></div>
       <div class="scroll"><table><thead><tr><th class="num">Price</th><th class="num">ICT</th><th class="num">USDC</th><th>Ends in</th><th>Fills</th><th></th></tr></thead><tbody>${rows(b.buys, "buy")}</tbody></table></div></section>
   </div>
   <p class="muted" style="font-size:14px;margin:0">Buying fills a sell order: you pay USDC on Base and receive ICT on Incentium once the seller confirms (within 12 h, otherwise your USDC comes back). Selling fills a buy order the same way in reverse.</p>`;
@@ -183,6 +183,12 @@ function newPage() {
   </div>`;
   if (state.base) app.querySelector('[data-form="sell"] [name=recipient]').value = state.base.address;
   if (state.inc) app.querySelector('[data-form="buy"] [name=recipient]').value = state.inc.address;
+  const side = new URLSearchParams(location.hash.split("?")[1] || "").get("side");
+  if (side === "buy" || side === "sell") {
+    const f = app.querySelector(`[data-form="${side}"]`);
+    f.closest("section").scrollIntoView({ block: "start" });
+    f.querySelector("[name=qty]").focus({ preventScroll: true });
+  }
 }
 
 // Amounts as typed: a decimal comma (0,5) is read as a point, spaces are ignored.

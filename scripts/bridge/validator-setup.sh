@@ -16,7 +16,7 @@
 set -euo pipefail
 DIR=$HOME/hyperlane-validator
 IMG=${AGENT_IMAGE:-ghcr.io/hyperlane-xyz/hyperlane-agent:agents-v4.0.0}
-CONFIG_URL=${CONFIG_URL:-https://incentium.org/bridge/agent-config.json}
+CONFIG_URL=${CONFIG_URL:-https://ict-swap.com/bridge/agent-config.json}
 ORIGIN=incentium
 D="docker"
 

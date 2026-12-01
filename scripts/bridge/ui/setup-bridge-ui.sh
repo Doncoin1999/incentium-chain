@@ -62,9 +62,17 @@ sudo systemctl enable --now "bridge-ui-$NET"
 sudo systemctl restart "bridge-ui-$NET"
 
 CF=/etc/caddy/Caddyfile
-if ! sudo grep -q "^$HOST" "$CF"; then
+SITE="$HOST {\n\tencode gzip\n\treverse_proxy 127.0.0.1:$PORT\n}\n"
+if [ -d /etc/caddy/sites ] && sudo grep -q "import sites/" "$CF"; then
+  # server with one file per site (server B): replace the placeholder or earlier version
+  SF=/etc/caddy/sites/bridge-ui-$NET.caddy
+  [ -f "$SF" ] && sudo cp "$SF" "$SF.bak"
+  printf "$SITE" | sudo tee "$SF" >/dev/null
+  sudo caddy validate --config "$CF" --adapter caddyfile >/dev/null || { [ -f "$SF.bak" ] && sudo cp "$SF.bak" "$SF" || sudo rm -f "$SF"; echo "Caddy config invalid, restored"; exit 1; }
+  sudo systemctl reload caddy
+elif ! sudo grep -q "^$HOST" "$CF"; then
   sudo cp "$CF" "$CF.bak-bridge-ui"
-  printf '\n%s {\n\tencode gzip\n\treverse_proxy 127.0.0.1:%s\n}\n' "$HOST" "$PORT" | sudo tee -a "$CF" >/dev/null
+  printf "\n$SITE" | sudo tee -a "$CF" >/dev/null
   sudo caddy validate --config "$CF" --adapter caddyfile >/dev/null || { sudo cp "$CF.bak-bridge-ui" "$CF"; echo "Caddy config invalid, restored"; exit 1; }
   sudo systemctl reload caddy
 fi

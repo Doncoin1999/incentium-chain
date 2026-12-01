@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICT/USDC pool · ICT Swap</title>
+<meta name="description" content="Trade ICT for USDC on Uniswap on Base, or add your own ICT and USDC to the pool and earn the trading fee. Step by step, with the risks explained.">
+<link rel="icon" type="image/svg+xml" href="/ict-swap-mark.svg">
+<link rel="stylesheet" href="/pages.css">
+<style>
+  .hero { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 22px 0 6px; }
+  .hero a.big { background: var(--lamp); color: #fff; border-radius: 10px; padding: 12px 22px; font-weight: 700; text-decoration: none; }
+  .hero a.big:hover { filter: brightness(1.08); color: #fff; }
+  .hero a.alt { border: 1px solid var(--line); border-radius: 10px; padding: 11px 18px; text-decoration: none; background: #fff; }
+  .soon { color: var(--muted); font-size: 16px; }
+  header nav a.on { color: var(--lamp); font-weight: 600; }
+</style>
+</head>
+<body>
+<header style="background:#fff;border-bottom:1px solid #d5dce7"><div style="max-width:860px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+  <a href="/" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:#14213d"><img src="/ict-swap-mark.svg" alt="" width="30" height="28"><b style="font:700 21px/1 system-ui,sans-serif">ICT Swap</b></a>
+  <nav style="display:flex;gap:20px;font-size:15px;margin-left:auto"><a href="/#/">Order book</a><a href="/bridge/">Bridge</a><a href="/pool/" class="on">Pool</a><a href="/guide/">Guide</a></nav>
+</div></header>
+<div class="wrap">
+  <div class="kind">Pool</div>
+  <h1>Trade ICT on Uniswap</h1>
+  <p class="lede">On Base, ICT can be traded against USDC in an open Uniswap pool: buy or sell any time, at the pool's price. Anyone who holds ICT and USDC can also put them into the pool and earn the trading fee.</p>
+
+  <div class="hero" id="hero"></div>
+
+  <nav class="toc" aria-label="On this page"><a href="#idea">How a pool works</a><a href="#facts">Pool facts</a><a href="#trade">Buy or sell</a><a href="#add">Add liquidity</a><a href="#remove">Take it out</a><a href="#risks">Risks</a><a href="#problems">Problems</a></nav>
+
+  <div class="warn"><strong>Good to know first.</strong> The pool runs on Uniswap, an independent exchange protocol on Base. Neither ICT Swap nor Incentium runs, owns or controls it, sets its price, or provides its liquidity: the people who add ICT and USDC do. ICT on Base comes through the <a href="/bridge/">bridge</a>, which is open with limits and has not had a full security audit. Prices can move a lot in a small pool.</div>
+
+  <h2 id="idea">How a pool works</h2>
+  <p>A pool is a pot with two tokens in it, here <b>ICT</b> and <b>USDC</b>. When you buy ICT, you put USDC in and take ICT out; when you sell, the other way round. The <b>price</b> follows from how much of each is in the pot: the more ICT people buy, the higher the price goes. Every trade pays a <b>1 % fee</b>, which goes to the people who put ICT and USDC in (the "liquidity providers").</p>
+  <p>The pool is open to everyone. Nobody has to approve a trade or a new liquidity provider.</p>
+
+  <h2 id="facts">Pool facts</h2>
+  <div class="scroll"><table class="net" id="facts-t">
+    <tr><td>Exchange</td><td>Uniswap v3 on Base</td></tr>
+    <tr><td>Pair</td><td>ICT / USDC</td></tr>
+    <tr><td>Fee</td><td>1 % per trade, paid to liquidity providers</td></tr>
+    <tr><td>ICT on Base</td><td id="f-ict">—</td></tr>
+    <tr><td>USDC on Base</td><td><span class="mono">0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913</span></td></tr>
+    <tr><td>Pool page</td><td id="f-pool">—</td></tr>
+  </table></div>
+  <div class="stop"><strong>Check the ICT address.</strong> Anyone can create a token called "ICT" on Base. Only the address shown above is ICT from the Incentium bridge. Uniswap may warn that the token is not on its default list; compare the address before you continue.</div>
+
+  <h2 id="trade">Buy or sell ICT</h2>
+  <ol class="steps">
+    <li>Have <b>MetaMask on Base</b> with a little <b>ETH</b> for fees (about 0.0005 ETH) and the <b>USDC</b> (to buy) or <b>ICT</b> (to sell) you want to trade. ICT gets to Base through the <a href="/bridge/">bridge</a>.</li>
+    <li>Press <b>Open the pool</b> at the top. It opens Uniswap with ICT and USDC already chosen. Press <b>Connect</b> and pick MetaMask.</li>
+    <li>Type the amount. Uniswap shows what you get, the <b>price impact</b> and the fee. If the price impact is more than a few percent, consider a smaller amount.</li>
+    <li>The first time you sell a token, Uniswap asks you to <b>approve</b> it. That is a separate small transaction; confirm it, then confirm the swap.</li>
+    <li>After a few seconds the new balance shows in MetaMask.</li>
+  </ol>
+
+  <h2 id="add">Add your own ICT and USDC (become a liquidity provider)</h2>
+  <p>Anyone who holds ICT and USDC on Base can add them to the pool. You then earn your share of the 1 % fee on every trade, and you can take your tokens out again whenever you like.</p>
+  <ol class="steps">
+    <li>On Uniswap, open <b>Pool</b> → <b>New position</b>. Choose <b>ICT</b> and <b>USDC</b>, and the <b>1 %</b> fee tier.</li>
+    <li>Choose a <b>price range</b>. "Full range" is simplest and always earns fees while you hold it. A narrower range around today's price earns more per trade, but stops earning (and holds only one of the tokens) when the price leaves the range.</li>
+    <li>Type how much ICT or USDC to add. Uniswap fills in the other amount to match the current price.</li>
+    <li>Approve ICT and USDC (once each), then confirm <b>Add</b>. Your position appears under <b>Pool</b> as an NFT in your wallet.</li>
+  </ol>
+  <div class="warn"><strong>If the pool does not exist yet,</strong> the first person to add liquidity creates it and chooses the <b>starting price</b>. Set it carefully: if it is far from what people will pay elsewhere, others can buy from you at a bargain or never trade at all.</div>
+
+  <h2 id="remove">Take your tokens out</h2>
+  <ol class="steps">
+    <li>On Uniswap, open <b>Pool</b> and choose your position.</li>
+    <li><b>Collect fees</b> any time. <b>Remove liquidity</b> to take out your ICT and USDC, all or part.</li>
+    <li>You get back the mix the pool holds for you now, which is usually not the same mix you put in (see risks).</li>
+  </ol>
+
+  <h2 id="risks">Risks, in plain words</h2>
+  <ul>
+    <li><b>Price impact.</b> The pool may be small. A big trade can move the price a lot, and you get a worse price on the last part of your trade. Trade in smaller steps.</li>
+    <li><b>Changing mix ("impermanent loss").</b> As a liquidity provider, when ICT's price goes up the pool sells some of your ICT for USDC, and when it goes down it buys ICT with your USDC. You can end up with less value than if you had simply held the tokens. Fees make up for part of this, not always all.</li>
+    <li><b>Bridge risk.</b> ICT on Base is backed by ICT locked on Incentium. If the bridge were attacked, ICT on Base could lose value. The bridge's daily limit and guardian keep that loss small, not zero.</li>
+    <li><b>USDC.</b> USDC is issued by Circle, which can freeze addresses.</li>
+    <li><b>No guarantee.</b> Nobody guarantees a price, a minimum amount in the pool, or that you can sell at any particular price.</li>
+  </ul>
+
+  <h2 id="problems">Problems, and what to do</h2>
+  <details><summary>Uniswap does not find ICT.</summary><p>Paste the ICT address from the pool facts into the token search. Uniswap may show a warning that the token is not on its default list; check the address, then import it.</p></details>
+  <details><summary>"Insufficient liquidity" or a huge price impact.</summary><p>The pool holds too little for that amount. Use a smaller amount, or wait until more liquidity has been added.</p></details>
+  <details><summary>The transaction failed with "price changed" or "slippage".</summary><p>Someone traded just before you and moved the price. Try again; Uniswap's settings let you allow a little more slippage, but keep it low (0.5–1 %).</p></details>
+  <details><summary>Not enough ETH for the fee.</summary><p>Every transaction on Base pays a small fee in ETH. Keep about 0.0005 ETH in MetaMask on Base.</p></details>
+  <details><summary>My position stopped earning fees.</summary><p>The price has left the range you chose. Remove the position and add a new one around today's price, or use the full range.</p></details>
+
+  <div class="next"><a class="main" href="/bridge/">Bridge guide</a><a href="/#/">Order book (wallet to wallet swap)</a></div>
+</div>
+<footer style="border-top:1px solid #d5dce7;color:#5b6578;font-size:14px"><div style="max-width:860px;margin:0 auto;padding:22px 24px">ICT Swap is a separate website, not part of the Incentium protocol, and is currently run by Incentium&rsquo;s launch operator. Uniswap is an independent protocol; trading and providing liquidity are at your own risk.</div></footer>
+<script src="/links.js"></script>
+<script src="/bridge-pool.js"></script>
+</body>
+</html>
