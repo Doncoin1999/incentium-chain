@@ -569,7 +569,7 @@ window.addEventListener("hashchange", route);
   if (Number(cfg.base_chain_id) !== 8453) {          // anything but Base mainnet: say so on every page
     const n = document.createElement("div");
     n.className = "testnet-note";
-    n.innerHTML = `<div class="wrap"><b>Testnet.</b> Incentium testnet and Base Sepolia: test ICT and test USDC only, no value. The real market is at <a href="https://trade.incentium.org/">trade.incentium.org</a>.</div>`;
+    n.innerHTML = `<div class="wrap"><b>Testnet.</b> Incentium testnet and Base Sepolia: test ICT and test USDC only, no value. The real market is at <a href="https://ict-swap.com/">ict-swap.com</a>.</div>`;
     document.querySelector("header.top").after(n);
   }
   renderWallets();
