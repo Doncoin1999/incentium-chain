@@ -1633,7 +1633,7 @@
 <p>ICT reaches EVM wallets and exchanges through a Hyperlane Warp Route between the Incentium chain and Base, which the project deploys and operates itself without anyone's permission. The bridge is built and tested on testnet ahead of time, but is not switched on for mainnet until day 90; it then opens with caps.</p>
 <h3 id="141-design">14.1 Design<a class="anchor" href="#141-design" aria-label="Link to this section">#</a></h3>
 <ol>
-<li><strong>EVM on the Incentium chain.</strong> The runtime adds <code>pallet-revive</code> (REVM backend, pallet index 30), so MetaMask and Solidity contracts work directly on the chain; Ethereum JSON-RPC comes from Parity's <code>eth-rpc</code> server beside a node. (Frontier was planned first but has no release for the SDK version the chain runs.) Each EVM address maps to a native account; ICT keeps 9 decimals natively and is shown with 18 decimals in the EVM. <strong>Status (29 Nov 2026):</strong> on the testnet since 22 Nov 2026 (RPC <code>https://evm-testnet.incentium.org</code>, chain ID 20261118); planned for mainnet and technically prepared, chain ID 428428. Both IDs applied for in ethereum-lists/chains on 29 Nov 2026 (mainnet with status <em>incubating</em> until its EVM runs).</li>
+<li><strong>EVM on the Incentium chain.</strong> The runtime adds <code>pallet-revive</code> (REVM backend, pallet index 30), so MetaMask and Solidity contracts work directly on the chain; Ethereum JSON-RPC comes from Parity's <code>eth-rpc</code> server beside a node. (Frontier was planned first but has no release for the SDK version the chain runs.) Each EVM address maps to a native account; ICT keeps 9 decimals natively and is shown with 18 decimals in the EVM. <strong>Status (1 Dec 2026):</strong> on the testnet since 22 Nov 2026 (RPC <code>https://evm-testnet.incentium.org</code>, chain ID 20261118); on mainnet since runtime 17 (30 Nov 2026), public RPC <code>https://evm.incentium.org</code>, chain ID 428428. Both IDs applied for in ethereum-lists/chains on 29 Nov 2026; the mainnet entry moves from <em>incubating</em> to <em>active</em> with the public RPC. Still to do on mainnet: <code>pallet-revive</code> benchmarks on the mainnet hardware, and an EVM block explorer.</li>
 <li><strong>Hyperlane core</strong> contracts are deployed on the Incentium EVM with Hyperlane's own tooling (<code>hyperlane core deploy</code>). They are Hyperlane's standard, widely used contracts; no bridge code is written in-house.</li>
 <li><strong>Warp Route Incentium ↔ Base</strong> (<code>hyperlane warp deploy</code>): native ICT is locked as collateral on the Incentium chain, and an equal amount of ICT is minted as an ERC-20 on Base. Moving back burns the ERC-20 and releases the locked ICT. Locked ICT always equals the ERC-20 supply, so the 21,000,000 cap is unchanged.</li>
 <li><strong>Agents run by the project:</strong> Hyperlane validators sign outgoing messages, and a relayer delivers them. The interchain security module (ISM) is a multisig of these validators (proposed: 5 of 7).</li>
@@ -1661,7 +1661,7 @@
 <tr>
 <td>1</td>
 <td>EVM (<code>pallet-revive</code>) in the runtime, address mapping and decimals</td>
-<td>Testnet: done 22 Nov 2026. Mainnet: chain ID 428428 applied for; after benchmarking on the mainnet servers</td>
+<td>Testnet: done 22 Nov 2026. Mainnet: done 30 Nov 2026 (runtime 17), public RPC <code>https://evm.incentium.org</code> 1 Dec 2026; benchmarks on the mainnet servers still to run</td>
 </tr>
 <tr>
 <td>2</td>
@@ -1884,8 +1884,8 @@
 </tr>
 <tr>
 <td>EVM and bridge</td>
-<td>Testnet: <code>pallet-revive</code> since 22 Nov 2026, Hyperlane test route. Mainnet: not yet; chain IDs 20261118 (testnet) and 428428 (mainnet) applied for 29 Nov 2026</td>
-<td>Benchmark <code>pallet-revive</code> on mainnet hardware, then the mainnet upgrade; bridge after an audit</td>
+<td>Testnet: <code>pallet-revive</code> since 22 Nov 2026, Hyperlane test route. Mainnet: <code>pallet-revive</code> in runtime 17 since 30 Nov 2026, public EVM RPC <code>https://evm.incentium.org</code> (1 Dec 2026); chain IDs 20261118 (testnet) and 428428 (mainnet) applied for 29 Nov 2026</td>
+<td>Benchmark <code>pallet-revive</code> on mainnet hardware and install the weights; EVM block explorer; bridge after an audit</td>
 <td>Runtime, contracts</td>
 <td>Decision, then build and audit</td>
 </tr>

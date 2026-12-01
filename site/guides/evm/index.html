@@ -523,7 +523,7 @@
 <script>
 "use strict";
 // Set MAINNET_EVM_RPC when the public mainnet EVM endpoint goes live; the page then offers mainnet in MetaMask.
-const MAINNET_EVM_RPC = "";
+const MAINNET_EVM_RPC = "https://evm.incentium.org";
 const NETS = {
   mainnet: { label: "Incentium", chainId: 428428, evm: MAINNET_EVM_RPC, ws: window.IctRpc ? IctRpc.list(false) : ["wss://rpc.incentium.org", "wss://rpc2.incentium.org"] },
   testnet: { label: "Incentium Testnet", chainId: 20261118, evm: "https://evm-testnet.incentium.org", ws: window.IctRpc ? IctRpc.list(true) : ["wss://testnet-rpc.incentium.org"] },
