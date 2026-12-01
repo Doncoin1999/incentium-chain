@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trade ICT and USDC · Guides · Incentium</title>
-<meta name="description" content="A step-by-step guide to trade.incentium.org: buy and sell ICT for USDC on Base, place orders, confirm trades, and fix common problems.">
+<meta name="description" content="A step-by-step guide to ict-swap.com: buy and sell ICT for USDC on Base, place orders, confirm trades, and fix common problems.">
 <link rel="icon" type="image/svg+xml" href="/brand/incentium-logo-white-on-black.svg">
 <style>
   :root { --slate: #1c2230; --panel: #242b3a; --line: #39425a; --text: #e9ecf2; --muted: #97a1b4; --lamp: #e8a33d; --ok: #6cc28a; --bad: #e07a6a; --blue: #6aa5e8;
@@ -152,7 +152,7 @@
         <button class="ic-tab" type="button" aria-expanded="false">Use</button>
         <div class="ic-menu">
           <a href="https://chat.incentium.org/" data-site="chat"><b>Chat</b><small>Ask the network's AI models</small></a>
-          <a href="https://trade.incentium.org/" data-site="trade"><b>Trade</b><small>ICT ⇄ USDC, wallet to wallet</small></a>
+          <a href="https://ict-swap.com/" data-site="trade"><b>Trade</b><small>ICT ⇄ USDC on ict-swap.com, an external site</small></a>
           <a href="https://incentium.org/wallet/" data-site="wallet"><b>Wallet</b><small>Accounts, balances and transfers</small></a>
           <a href="https://faucet.incentium.org/" data-site="faucet"><b>Faucet</b><small>Free testnet ICT</small></a>
         </div>
@@ -276,8 +276,8 @@
   <nav class="toc" aria-label="On this page"><a href="#idea">How it works</a><a href="#ready">Checklist</a><a href="#connect">1 · Connect</a><a href="#book">2 · Order book</a><a href="#buy">3 · Buy ICT</a><a href="#sell">4 · Sell ICT</a><a href="#placesell">5 · Sell order</a><a href="#placebuy">6 · Buy order</a><a href="#time">7 · The clock</a><a href="#deposit">Deposit</a><a href="#limits">Limits</a><a href="#problems">Problems</a><a href="#safety">Stay safe</a></nav>
 
 
-  <p>On <a href="https://trade.incentium.org/">trade.incentium.org</a> you can swap <b>ICT</b> (on the Incentium network) for <b>USDC</b> (a US-dollar coin on the Base network), and back. You trade directly with another person, from your own wallets. There is no trading fee; you only pay the small network fees.</p>
-  <div class="warn"><strong>Good to know first.</strong> The trade page is run by an independent provider, not by the Incentium protocol. It is a temporary market until ICT is listed on a recognised exchange. The provider never holds your money: it stays in your own wallet or locked in an open contract under your own deadline. Trade only amounts you can afford to have tied up for up to a day.</div>
+  <p>On <a href="https://ict-swap.com/">ict-swap.com</a> you can swap <b>ICT</b> (on the Incentium network) for <b>USDC</b> (a US-dollar coin on the Base network), and back. You trade directly with another person, from your own wallets. There is no trading fee; you only pay the small network fees.</p>
+  <div class="warn"><strong>Good to know first.</strong> ict-swap.com is a separate website, not part of the Incentium protocol, and is currently run by Incentium’s launch operator. It is a temporary market until ICT is listed on a recognised exchange. The site never holds your money: it stays in your own wallet or locked in an open contract under your own deadline. Trade only amounts you can afford to have tied up for up to a day.</div>
 
   <h2 id="idea">How it works, in one picture</h2>
   <p>ICT never leaves Incentium, and USDC never leaves Base. Each trade locks the ICT on one side and the USDC on the other under the <b>same secret</b>. When the seller reveals the secret to collect the USDC, that same secret releases the ICT to the buyer. If nobody confirms in time, each side simply gets its own money back.</p>
@@ -327,7 +327,7 @@
 
   <h2 id="connect"><span class="n">1</span>Open the page and connect your wallets</h2>
   <ol class="steps">
-    <li>Go to <a href="https://trade.incentium.org/">trade.incentium.org</a>.</li>
+    <li>Go to <a href="https://ict-swap.com/">ict-swap.com</a>.</li>
     <li>Click the <b>Incentium</b> button at the top right. Talisman opens and asks which accounts the page may see. <b>Tick your own account</b> and press <b>Connect</b>. If you have several, the page asks which one to use.</li>
     <li>Click the <b>Base</b> button. MetaMask opens; choose your account and press <b>Connect</b>.</li>
     <li>Check that the two buttons show <b>your own</b> addresses (the first and last letters match your wallets).</li>
@@ -511,7 +511,7 @@
   <h2 id="problems">Problems and how to solve them</h2>
   <h3>Connecting</h3>
   <details><summary>"No Polkadot wallet found."</summary><p>Install Talisman (or SubWallet) in this browser, add your account, and reload the page. On a phone, use a computer instead.</p></details>
-  <details><summary>"The source https://trade.incentium.org/ is not allowed to interact with this account."</summary><p>Your wallet has let the page see one account, but the page tried to use another. In Talisman: click the Talisman icon while on the trade page → <b>Connected</b> (or Settings → Connected Sites → trade.incentium.org) → switch <b>on</b> the account you want. In SubWallet or polkadot.js: <b>Manage website access</b>. Reload the page (Cmd+R or Ctrl+R) and connect again.</p></details>
+  <details><summary>"The source https://ict-swap.com/ is not allowed to interact with this account."</summary><p>Your wallet has let the page see one account, but the page tried to use another. In Talisman: click the Talisman icon while on the trade page → <b>Connected</b> (or Settings → Connected Sites → ict-swap.com) → switch <b>on</b> the account you want. In SubWallet or polkadot.js: <b>Manage website access</b>. Reload the page (Cmd+R or Ctrl+R) and connect again.</p></details>
   <details><summary>The wallet buttons show the wrong account, or "My orders" is empty.</summary><p>My orders only shows orders from the accounts that are connected <b>right now</b>. Switch account in MetaMask or Talisman, reload the page, and click the wallet button again. Check that the addresses match the account you traded with.</p></details>
   <details><summary>MetaMask opens on the wrong network, or the page cannot find MetaMask.</summary><p>In MetaMask, switch to <b>Base</b>. If you have several wallets that act like MetaMask (Talisman's Ethereum part, other add-ons), the page looks for MetaMask itself; make sure it is installed and unlocked.</p></details>
 
@@ -548,7 +548,7 @@
   <h2 id="safety">Stay safe</h2>
   <div class="panel"><ul>
     <li><b>Start small.</b> Try one part worth 5–10 USDC first.</li>
-    <li><b>Check the address</b> at the top of the page: it must be <code>trade.incentium.org</code>.</li>
+    <li><b>Check the address</b> at the top of the page: it must be <code>ict-swap.com</code>.</li>
     <li><b>Check both wallet buttons</b> show your own accounts before every trade.</li>
     <li><b>Never</b> type your recovery phrase or private key into any page. The trade page never asks for it.</li>
     <li><b>Keep the backup file and password</b> of each sell order until it is finished.</li>
@@ -565,7 +565,7 @@
     <tr><td>Rules in full</td><td><a href="/spec/">Technical specification</a>, section 18</td></tr>
   </table></div>
   <p class="muted">Problems not covered here? Write to <a href="mailto:mail@incentium.org">mail@incentium.org</a> with the order number shown in My orders (the short code after the price) and, if you have it, the transaction link. Never send your recovery phrase, private key or backup password.</p>
-  <div class="next"><a class="main" href="https://trade.incentium.org/">Open the trade page</a><a href="/wallet/">Wallet guide</a><a href="/guides/">All guides</a></div>
+  <div class="next"><a class="main" href="https://ict-swap.com/">Open the trade page</a><a href="/wallet/">Wallet guide</a><a href="/guides/">All guides</a></div>
 
 </div>
 <!-- ic:footer -->
@@ -592,7 +592,7 @@
     <nav aria-label="Incentium sites">
       <div><h4>Use</h4>
         <a href="https://chat.incentium.org/">Chat</a>
-        <a href="https://trade.incentium.org/">Trade</a>
+        <a href="https://ict-swap.com/">Trade (ict-swap.com)</a>
         <a href="https://incentium.org/wallet/">Wallet</a>
         <a href="https://faucet.incentium.org/">Faucet</a>
       </div>

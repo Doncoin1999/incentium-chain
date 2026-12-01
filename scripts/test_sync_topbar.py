@@ -18,7 +18,7 @@ def test_top_bar_links_home_and_to_every_site():
     assert 'class="ic-brand" href="https://incentium.org/"' in bar
     assert "incentium-mark.svg" in bar
     for url in ("https://incentium.org/mine/", "https://chat.incentium.org/", "https://explorer.incentium.org/",
-                "https://faucet.incentium.org/", "https://incentium.org/spec/", "https://trade.incentium.org/",
+                "https://faucet.incentium.org/", "https://incentium.org/spec/", "https://ict-swap.com/",
                 "https://incentium.org/whitepaper/", "https://incentium.org/events/", "https://incentium.org/subnets/",
                 "https://incentium.org/pools/", "https://incentium.org/validators/", "https://incentium.org/governance/"):
         assert url in bar
