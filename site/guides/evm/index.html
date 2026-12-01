@@ -258,7 +258,7 @@
 
   <nav class="toc" aria-label="On this page">
     <a href="#idea">The idea</a><a href="#s1">1 · Get MetaMask</a><a href="#s2">2 · Add Incentium</a><a href="#s3">3 · Move ICT in</a>
-    <a href="#s4">4 · Use it</a><a href="#s5">5 · Move ICT back</a><a href="#safety">Stay safe</a><a href="#help">Help</a><a href="#dev">Developers</a>
+    <a href="#s4">4 · Use it</a><a href="#fees">Fees</a><a href="#s5">5 · Move ICT back</a><a href="#safety">Stay safe</a><a href="#help">Help</a><a href="#dev">Developers</a>
   </nav>
 
   <h2 id="idea">The idea in one picture</h2>
@@ -383,13 +383,47 @@
   <p class="muted" id="faucet-tip" hidden>Practising on testnet? Paste the deposit address into the <a href="https://faucet.incentium.org/">faucet</a> to get free test ICT.</p>
 
   <h2 id="s4"><span class="n">4</span>Use ICT in MetaMask</h2>
-  <p>Now it works like any other MetaMask network:</p>
+  <p>Now Incentium works like any other MetaMask network. Check that the network name at the top of MetaMask says <b>Incentium</b> before you do anything.</p>
+
+  <h3 id="send">Send ICT to someone with MetaMask</h3>
+  <ol class="steps">
+    <li>Press <b>Send</b>.</li>
+    <li>Paste the other person's <b>0x address</b>. Check the first and last four characters.</li>
+    <li>Type the amount of ICT and press <b>Continue</b>.</li>
+    <li>MetaMask shows the <b>network fee</b> in ICT. Press <b>Confirm</b>.</li>
+    <li>After about 12 seconds (one block) it shows as <b>Confirmed</b> under <b>Activity</b>.</li>
+  </ol>
+
+  <h3 id="receive">Receive ICT</h3>
   <ul>
-    <li><b>Send</b> ICT to another 0x address: press <b>Send</b>, paste the address, type the amount, press <b>Continue</b> and <b>Confirm</b>. MetaMask shows the small fee before you confirm.</li>
-    <li><b>Receive</b> from someone with MetaMask: give them your 0x address.</li>
-    <li><b>Use apps</b>: an Ethereum app built for Incentium asks to connect; check that MetaMask shows <b>Incentium</b> as the network.</li>
+    <li><b>From someone with MetaMask:</b> give them your <b>0x address</b> (click your account name at the top of MetaMask to copy it).</li>
+    <li><b>From someone with Talisman, SubWallet or Nova (a 5… wallet):</b> those wallets cannot send to a 0x address. Give them your <b>deposit address</b> instead: paste your 0x address in <a href="#s3">step 3</a> and send them the 5… address it shows. What they send there appears in your MetaMask.</li>
+    <li><b>From an exchange:</b> not possible yet. No exchange supports ICT on the Incentium network today.</li>
   </ul>
-  <div class="warn"><strong>Keep a little ICT for fees.</strong> Every MetaMask transaction pays a small fee in ICT, just like on Ethereum with ETH.</div>
+
+  <h3 id="fees">What it costs</h3>
+  <p>Every MetaMask transaction pays a small network fee in ICT, the way Ethereum pays in ETH. MetaMask shows it before you confirm. A plain transfer is the cheapest; using a smart contract costs more (on the testnet a simple contract call cost about 0.017 ICT). MetaMask shows the gas price as 100 gwei: that is just how the fee is expressed, not a price in ETH.</p>
+  <div class="warn"><strong>Keep a little ICT for fees.</strong> If you send everything, you cannot pay the fee for the next transaction. Every account must also keep a tiny reserve of 0.001 ICT, so you can never send absolutely all of it.</div>
+
+  <h3 id="history">See your transactions</h3>
+  <ul>
+    <li><b>In MetaMask:</b> the <b>Activity</b> tab lists everything you sent and received with this account.</li>
+    <li><b>Deposits and withdrawals</b> made from a 5… wallet show on <a href="https://explorer.incentium.org/">explorer.incentium.org</a>, under the 5… account.</li>
+    <li>A block explorer for 0x addresses (like Etherscan) is planned but not running yet.</li>
+  </ul>
+
+  <h3 id="apps">Use apps and tokens</h3>
+  <ul>
+    <li><b>Apps:</b> an app built for Incentium asks MetaMask to connect. Check that the request names the right website and that MetaMask shows <b>Incentium</b>. Few apps exist yet.</li>
+    <li><b>Tokens:</b> no tokens besides ICT exist on the Incentium EVM yet. If one is launched, add it with <b>Import tokens</b> and its contract address, taken only from an official source.</li>
+    <li><b>Never approve</b> a request you do not understand, above all "Approve" or "Set approval for all" requests from sites you did not open yourself.</li>
+  </ul>
+
+  <h3 id="other-wallets">Other ways to hold ICT on the EVM side</h3>
+  <ul>
+    <li><b>Talisman:</b> Talisman can also hold an <b>Ethereum account</b> (0x) next to your 5… account. Add the network by hand under Ethereum networks with the details from <a href="#s2">step 2</a>. Everything on this page then works the same with Talisman instead of MetaMask.</li>
+    <li><b>Ledger and other hardware wallets:</b> MetaMask can use a Ledger with its Ethereum app, and it signs Incentium EVM transactions like those of any other EVM network. Try it with 1 ICT first.</li>
+  </ul>
 
   <h2 id="s5"><span class="n">5</span>Move ICT back to your 5… wallet</h2>
   <div class="stop"><strong>Read this before sending from MetaMask to a 5… account.</strong> MetaMask can only send to 0x addresses. Every 5… account has its own 0x address, but it only works after you have <b>activated</b> it once. Sending to the 0x address of an account that is not activated can lose the ICT.</div>
@@ -434,6 +468,9 @@
       <li><b>Send 1 ICT first</b> to any new address, and check that it arrives.</li>
       <li><b>Only send to a 5… account's 0x address after it shows "Activated"</b> on this page.</li>
       <li>ICT on Incentium is <b>not the same</b> as tokens on Ethereum, Base or other chains. Do not send ICT from MetaMask to an exchange address unless the exchange says it supports the Incentium network.</li>
+      <li><b>Never send ICT to a contract address</b> unless an app you trust asks for it in its own window. ICT sent by mistake to a contract usually cannot be returned.</li>
+      <li><b>Check the chain ID</b> when a site asks to add or switch networks: Incentium mainnet is <b>428428</b>, the testnet <b>20261118</b>. A site that shows "Incentium" with another number is not genuine.</li>
+      <li>Smart contracts on Incentium have <b>not been audited</b> by the project. Use apps at your own risk, and only with amounts you can afford to lose.</li>
     </ul>
   </div>
 
@@ -444,11 +481,25 @@
     <p>It should be the same number of ICT. MetaMask counts with 18 decimals and Talisman with 9, but the amount is identical. If a balance looks wrong, check that you are on the right network (mainnet or testnet).</p></details>
   <details><summary>I sent ICT to my deposit address but MetaMask shows 0.</summary>
     <p>Check that MetaMask is on the Incentium network with the right chain ID, and that you used the deposit address made from <i>this</i> MetaMask account. Wait a minute and reopen MetaMask.</p></details>
+  <details><summary>MetaMask says "This network may not be verified" or shows a warning when I add Incentium.</summary>
+    <p>MetaMask checks networks against a public list (chainlist). Incentium's mainnet has been submitted there but may not be listed yet. Check that the details match <a href="#s2">step 2</a> exactly: chain ID 428428, RPC <code>https://evm.incentium.org</code>, symbol ICT. Then you can continue.</p></details>
+  <details><summary>A transaction is stuck as "Pending".</summary>
+    <p>Wait one minute; blocks come every 12 seconds. If it stays pending, press <b>Speed up</b> or <b>Cancel</b> in MetaMask. If later transactions fail with "nonce too low", go to MetaMask <b>Settings → Advanced → Clear activity tab data</b>. This only clears MetaMask's local list; your ICT is not affected.</p></details>
+  <details><summary>"Insufficient funds" although I have ICT.</summary>
+    <p>The fee must be paid on top of the amount, and 0.001 ICT always stays in the account. Send a little less, for example 0.01 ICT less than everything.</p></details>
+  <details><summary>I sent ICT from MetaMask to a 5… account's 0x address that was not activated.</summary>
+    <p>Then the ICT went to a placeholder account made from that 0x address, which no wallet controls, and activating the 5… account afterwards does not move it. It usually cannot be recovered. Write to <a href="mailto:mail@incentium.org">mail@incentium.org</a> with the transaction details so the case is recorded. This is why the page only shows a 5… account's 0x address after it says "Activated".</p></details>
+  <details><summary>I sent ICT to an exchange or to an address on another network.</summary>
+    <p>ICT only exists on the Incentium network. An exchange that does not support Incentium will not see the deposit, and only that exchange can help. Contact its support with the transaction details.</p></details>
+  <details><summary>The page says "No Polkadot wallet found" when I try to activate.</summary>
+    <p>Activation needs your 5… wallet (Talisman, SubWallet or polkadot.js) installed in this browser and unlocked. Reload the page after installing it.</p></details>
+  <details><summary>MetaMask on my phone does not show Incentium.</summary>
+    <p>Open this page in MetaMask's own browser (the menu &rarr; <b>Browser</b>) and press <b>Add Incentium to MetaMask</b>, or add it by hand under <b>Settings → Networks → Add network</b>.</p></details>
   <details><summary>Can I use the same 12 words in MetaMask and Talisman?</summary>
     <p>Yes, but they create different addresses (a 0x account and a 5… account). That is normal. Use this page to move ICT between them.</p></details>
 
   <h2 id="dev">For developers</h2>
-  <p>Incentium runs <code>pallet-revive</code>. It exposes an Ethereum JSON-RPC endpoint, so Hardhat, Foundry, ethers.js and viem connect as to any EVM chain. Anyone can deploy contracts.</p>
+  <p>Incentium runs <code>pallet-revive</code> with Parity's <code>eth-rpc</code>, so Foundry, Hardhat, ethers.js and viem connect as to any EVM chain, and anyone can deploy contracts. Configuration, address mapping, fees, differences from Ethereum and examples: <a href="/guides/evm-developers/"><b>Build on the Incentium EVM</b></a>.</p>
   <div class="panel">
     <table class="net">
       <tr><td>Mainnet chain ID</td><td><code>428428</code> (<code>0x6898c</code>)</td></tr>
@@ -456,7 +507,6 @@
       <tr><td>Testnet chain ID</td><td><code>20261118</code> (<code>0x13528fe</code>)</td></tr>
       <tr><td>Testnet EVM RPC</td><td><code>https://evm-testnet.incentium.org</code></td></tr>
       <tr><td>Native currency</td><td>ICT, 18 decimals on the EVM side (9 on the native side; 1 native unit = 10<sup>9</sup> EVM units)</td></tr>
-      <tr><td>Address mapping</td><td>0x address → native account <code>0x&lt;20 bytes&gt;EEEEEEEEEEEEEEEEEEEEEEEE</code>; native account → 0x = last 20 bytes of keccak256(account), after <code>revive.map_account</code></td></tr>
     </table>
   </div>
 </div>
