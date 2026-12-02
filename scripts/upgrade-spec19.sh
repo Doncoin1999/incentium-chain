@@ -10,13 +10,28 @@
 #     bash upgrade-spec19.sh upgrade    sudo set_code on mainnet (asks before sending)
 #     bash upgrade-spec19.sh rehearse   (optional, from the testnet server, after the upgrade:
 #                                       both forks now accept)
+#   The testnet (runtime 17 -> 18), all on the testnet server, with ~/incentium-testnet-spec18.bundle:
+#     NET=testnet bash upgrade-spec19.sh build | rehearse | upgrade
 set -euo pipefail
-BUNDLE=${BUNDLE:-$HOME/incentium-mainnet-spec17-evm.bundle}
+# NET=testnet: the same fix for the testnet (runtime 17 -> 18, branch testnet-spec18), all on the testnet server.
+NET=${NET:-mainnet}
+if [ "$NET" = testnet ]; then
+  BR=testnet-spec18; SPEC=18
+  BUNDLE=${BUNDLE:-$HOME/incentium-testnet-spec18.bundle}
+  SRC=$HOME/incentium-build/testnet18
+  WASM_OUT=${WASM_OUT:-$HOME/incentium-runtime-spec18-testnet.wasm}
+  MAINNET=${MAINNET:-ws://127.0.0.1:9960}        # the chain the rehearsal forks
+  UP_URL=ws://127.0.0.1:9960; UP_KEY=$HOME/incentium-testnet/secrets/operator.json
+else
+  BR=mainnet-spec17-evm; SPEC=19
+  BUNDLE=${BUNDLE:-$HOME/incentium-mainnet-spec17-evm.bundle}
+  SRC=$HOME/incentium-build/spec19
+  WASM_OUT=${WASM_OUT:-$HOME/incentium-runtime-spec19-mainnet.wasm}
+  MAINNET=${MAINNET:-wss://rpc.incentium.org}
+  UP_URL=ws://127.0.0.1:9946; UP_KEY=$HOME/incentium-mainnet/secrets/operator.json
+fi
 REPO=${REPO:-$HOME/incentium-chain}
-SRC=$HOME/incentium-build/spec19
-export CARGO_TARGET_DIR=$HOME/incentium-build/target-mainnet
-WASM_OUT=${WASM_OUT:-$HOME/incentium-runtime-spec19-mainnet.wasm}
-MAINNET=${MAINNET:-wss://rpc.incentium.org}
+export CARGO_TARGET_DIR=$HOME/incentium-build/target-mainnet   # shared: most crates are already built there
 CHECK=$HOME/spec19-check
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -27,11 +42,11 @@ build() {
   command -v cargo >/dev/null || die "cargo not found"
   rustup target list --installed | grep -q wasm32v1-none || rustup target add wasm32v1-none
   rustup component list --installed | grep -q rust-src || rustup component add rust-src
-  git -C "$REPO" fetch -q "$BUNDLE" mainnet-spec17-evm
+  git -C "$REPO" fetch -q "$BUNDLE" "$BR"
   local c; c=$(git -C "$REPO" rev-parse FETCH_HEAD)
   if [ -d "$SRC" ]; then git -C "$SRC" checkout -q --detach "$c"; else mkdir -p "$(dirname "$SRC")"; git -C "$REPO" worktree add -q --detach "$SRC" "$c"; fi
-  grep -q 'spec_version: 19,' "$SRC/runtime/src/lib.rs" || die "the bundle does not have spec_version 19"
-  echo "building ${c:0:10} (spec 19) with --features metadata-hash; output in $CARGO_TARGET_DIR"
+  grep -q "spec_version: $SPEC," "$SRC/runtime/src/lib.rs" || die "the bundle does not have spec_version $SPEC"
+  echo "building $BR ${c:0:10} (spec $SPEC) with --features metadata-hash; output in $CARGO_TARGET_DIR"
   # The wasm is built in a separate cargo project under wbuild/. It must use the workspace's
   # Cargo.lock: point it at the source and start that project afresh, or it resolves the newest
   # crates (an unlocked alloy-trie breaks pallet-revive 0.22).
@@ -135,11 +150,11 @@ MJS
       npm i -s @polkadot/api @polkadot/keyring @polkadot/util @polkadot/util-crypto @polkadot-api/merkleize-metadata )
   fi
   pkill -f "chopsticks" 2>/dev/null || true
-  echo "=== 1) mainnet as it is now (fork)"
+  echo "=== 1) $NET as it is now (fork of $MAINNET)"
   if fork 8100 "" ""; then echo "   (already accepted: the live runtime has the hash)"; else echo "   rejected, as expected before the upgrade"; fi
   [ -f "$WASM_OUT" ] || { echo "no $WASM_OUT: run build first"; return 0; }
-  echo "=== 2) mainnet with the new runtime 19 (fork with $WASM_OUT)"
-  if fork 8101 19 "$WASM_OUT"; then echo; echo "REHEARSAL PASSED: copy the wasm to server A and run: bash $0 upgrade"
+  echo "=== 2) $NET with the new runtime $SPEC (fork with $WASM_OUT)"
+  if fork 8101 "$SPEC" "$WASM_OUT"; then echo; echo "REHEARSAL PASSED: next, $( [ "$NET" = testnet ] && echo "on this server: NET=testnet bash $0 upgrade" || echo "copy the wasm to server A and run: bash $0 upgrade")"
   else echo; echo "REHEARSAL FAILED: do not upgrade; send this output to Claude"; exit 1; fi
 }
 
@@ -147,8 +162,8 @@ upgrade() {   # on server A
   [ -f "$WASM_OUT" ] || die "missing $WASM_OUT (copy it from the testnet server)"
   [ -f "$HOME/upgrade_runtime_wasm.py" ] || die "missing ~/upgrade_runtime_wasm.py (copy it from the testnet server)"
   echo "wasm sha256 $(sha256sum "$WASM_OUT" | cut -d' ' -f1): compare with the build output on the testnet server"
-  "$HOME/incentium-venv/bin/python" "$HOME/upgrade_runtime_wasm.py" --url ws://127.0.0.1:9946 \
-    --key-file "$HOME/incentium-mainnet/secrets/operator.json" --wasm "$WASM_OUT"
+  "$HOME/incentium-venv/bin/python" "$HOME/upgrade_runtime_wasm.py" --url "$UP_URL" \
+    --key-file "$UP_KEY" --wasm "$WASM_OUT"
 }
 
 case "${1:-}" in build) build ;; rehearse) rehearse ;; upgrade) upgrade ;; *) sed -n '2,13p' "$0" ;; esac
