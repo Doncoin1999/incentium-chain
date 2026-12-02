@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bridge owners: sign a change · ICT Swap</title>
+<link rel="icon" type="image/svg+xml" href="/ict-swap-mark.svg">
+<link rel="stylesheet" href="/pages.css">
+<style>
+  header nav a.on { color: var(--lamp); font-weight: 600; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  .ok { color: var(--ok); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+  textarea { width: 100%; min-height: 120px; font: 14px ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--line); border-radius: 9px; padding: 10px; }
+  .what { font-size: 20px; font-weight: 600; margin: 6px 0; }
+  .hide { display: none; }
+  .sig { font-size: 15px; margin: 4px 0; }
+  #log { font-size: 15px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header style="background:#fff;border-bottom:1px solid #d5dce7"><div style="max-width:860px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+  <a href="/" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:#14213d"><img src="/ict-swap-mark.svg" alt="" width="30" height="28"><b style="font:700 21px/1 system-ui,sans-serif">ICT Swap</b></a>
+  <nav style="display:flex;gap:20px;font-size:15px;margin-left:auto"><a href="/#/">Order book</a><a href="/bridge/" class="on">Bridge</a><a href="/pool/">Pool</a><a href="/guide/">Guide</a></nav>
+</div></header>
+<div class="wrap">
+  <div class="kind">Bridge · for the three owners</div>
+  <h1>Sign a change to the bridge</h1>
+  <p class="lede">The bridge on Incentium is owned by a Safe that needs two of three owner signatures. One owner proposes a change here and signs it; a second owner opens the request, checks it and signs too; then either of them sends it.</p>
+  <div class="warn"><strong>Only for the three owners.</strong> Everyone else can look, but MetaMask will only produce a valid signature from an owner key. Each step shows exactly what will change. Never sign a request you did not expect.</div>
+
+  <h2 id="setup"><span class="n">1</span>Connect</h2>
+  <div class="panel">
+    <label for="net">Network</label>
+    <select id="net"><option value="mainnet">Incentium mainnet (chain 428428)</option><option value="testnet">Incentium testnet (chain 20261118)</option></select>
+    <label for="safe">Safe address (bridge owner)</label><input id="safe" class="mono" placeholder="0x…">
+    <label for="cap">Cap module address</label><input id="cap" class="mono" placeholder="0x…">
+    <div class="row"><button id="load">Load</button><button class="main" id="connect">Connect MetaMask</button><span id="who"></span></div>
+    <table class="net" id="info" style="margin-top:18px"></table>
+  </div>
+
+  <h2 id="propose"><span class="n">2</span>Propose a change</h2>
+  <div class="panel">
+    <label for="action">What should change?</label>
+    <select id="action">
+      <option value="cap">Daily cap (ICT per 24 hours, each way)</option>
+      <option value="swap">Replace an owner key</option>
+      <option value="custom">Other call (advanced)</option>
+    </select>
+    <div id="f-cap"><label for="capv">New cap, ICT per 24 hours</label><input id="capv" inputmode="decimal" placeholder="10000"></div>
+    <div id="f-swap" class="hide"><label for="oldo">Owner to replace</label><select id="oldo" class="mono"></select>
+      <label for="newo">New owner address</label><input id="newo" class="mono" placeholder="0x…"></div>
+    <div id="f-custom" class="hide"><label for="ct">Contract</label><input id="ct" class="mono" placeholder="0x…">
+      <label for="cd">Call data (hex)</label><input id="cd" class="mono" placeholder="0x…"></div>
+    <div class="row"><button class="main" id="prop">Sign as first owner</button></div>
+  </div>
+
+  <h2 id="cosign"><span class="n">3</span>Check, sign and send</h2>
+  <div class="panel">
+    <p style="margin-top:0">A request travels between the owners as one line of text. Paste one you received, or continue with the one you just made.</p>
+    <textarea id="req" placeholder="ICTSAFE1:…"></textarea>
+    <div class="row"><button id="open">Open request</button><button id="copy">Copy request</button></div>
+    <div id="view" class="hide" style="margin-top:16px">
+      <div class="what" id="vwhat"></div>
+      <table class="net" id="vtab"></table>
+      <div id="vsigs" style="margin-top:12px"></div>
+      <div class="row"><button class="main" id="sign">Sign this request</button><button class="main" id="exec">Send to the network</button></div>
+    </div>
+  </div>
+  <p id="log"></p>
+</div>
+<script src="/vendor/ethers.umd.min.js"></script>
+<script src="safe-owners.js"></script>
+</body>
+</html>
