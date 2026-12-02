@@ -21,7 +21,7 @@ PAGES = {                                   # page -> shared parts it carries
     "chat/web/index.html": ["topbar"],         # a full-height app: no footer
     "site/spec/index.html": ["topbar", "footer"],   # made by scripts/build_docs.py
     "site/whitepaper/index.html": ["topbar", "footer"],
-    "site/events/index.html": ["topbar", "footer"],
+    "site/videos/index.html": ["topbar", "footer"],
     "site/research/index.html": ["topbar", "footer"],
     "site/wallet/index.html": ["topbar", "footer"],
     "site/guides/index.html": ["topbar", "footer"],
@@ -41,6 +41,9 @@ PAGES = {                                   # page -> shared parts it carries
     "site/pools/index.html": ["topbar", "footer"],
     "site/validators/index.html": ["topbar", "footer"],
     "site/governance/index.html": ["topbar", "footer"],
+    "site/treasury/index.html": ["topbar", "footer"],
+    "site/parameters/index.html": ["topbar", "footer"],
+    "site/news/index.html": ["topbar", "footer"],
 }
 PARTS = ["topbar", "footer"]
 

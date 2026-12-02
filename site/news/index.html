@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>News · Incentium</title>
+<link rel="icon" type="image/svg+xml" href="/brand/incentium-logo-white-on-black.svg">
+<meta name="description" content="Updates from the Incentium network, and one story a day from the world of open, decentralised AI.">
+<style>
+  :root {
+    --slate: #1c2230; --panel: #242b3a; --line: #39425a; --text: #e9ecf2; --muted: #97a1b4; --lamp: #e8a33d;
+    --good: #6fbf8a; --bad: #d9776b;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--slate); color: var(--text); }
+  body { margin: 0; font: 17px/1.6 var(--sans); }
+  a { color: var(--text); text-decoration-color: var(--lamp); text-underline-offset: 3px; }
+  a:hover { color: var(--lamp); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px 80px; }
+  h1 { font: 500 clamp(36px, 6vw, 60px)/1.05 var(--serif); letter-spacing: -.015em; margin: 40px 0 18px; }
+  h2 { font: 500 28px/1.2 var(--serif); margin: 56px 0 8px; }
+  .lede { font-size: 20px; color: var(--muted); max-width: 36em; margin: 0 0 18px; }
+  .note { color: var(--muted); font-size: 15px; }
+  .status { display: inline-block; border: 1px solid var(--line); border-radius: 20px; padding: 6px 14px; font-size: 15px; margin: 8px 0 0; }
+  .status b { color: var(--lamp); font-weight: 600; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; margin: 18px 0; }
+  .crit { display: grid; grid-template-columns: 1fr auto; gap: 6px 18px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .crit:last-child { border-bottom: 0; }
+  .crit h3 { margin: 0; font: 600 17px/1.3 var(--sans); }
+  .crit .val { font: 15px var(--mono); color: var(--muted); text-align: right; }
+  .crit .val.ok { color: var(--good); }
+  .crit p { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 15px; }
+  .bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: #1a2030; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--lamp); transition: width .6s; }
+  .bar i.full { background: var(--good); }
+  .big { font: 500 44px/1.1 var(--serif); margin: 4px 0 2px; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 16px 0 0; }
+  .grid3 div { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .grid3 span { display: block; color: var(--muted); font-size: 14px; }
+  .grid3 b { font: 500 20px var(--serif); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  td.num, th.num { text-align: right; font-family: var(--mono); }
+  code { font: 14px var(--mono); background: #1a2030; border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; }
+  .scroll { overflow-x: auto; }
+  .tag { font-size: 13px; border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; color: var(--muted); white-space: nowrap; }
+  .tag.dead { color: var(--bad); border-color: var(--bad); }
+  ol.how { padding-left: 22px; color: var(--muted); } ol.how li { margin: 6px 0; }
+  .notice { border-left: 3px solid var(--lamp); }
+  .notice h3 { margin: 0 0 6px; font: 600 18px/1.3 var(--sans); }
+  .notice p { margin: 6px 0; color: var(--muted); }
+  th.num { font-family: var(--sans); }
+  td small { display: block; color: var(--muted); font-size: 13px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .stat b { display: block; font: 600 22px/1.2 var(--sans); color: var(--text); }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .join { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .join h3 { margin: 0 0 8px; font: 600 18px/1.3 var(--sans); }
+  .join ol { padding-left: 20px; } .join li { margin: 6px 0; }
+  #voter label { display: block; margin: 10px 0 4px; }
+  #voter select, #voter input[type=number] { display: block; width: 100%; margin-top: 4px; padding: 7px 8px; background: #11151e; color: inherit; border: 1px solid #2f3749; border-radius: 6px; font: inherit; }
+  #voter .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  #voter .row label { display: inline; margin: 0; }
+  .btn { padding: 8px 14px; border-radius: 6px; border: 1px solid #4f7cff; background: #4f7cff; color: #fff; font: 600 14px/1.2 var(--sans); cursor: pointer; }
+  .btn.ghost { background: transparent; color: #9fb6ff; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .tag { font-size: 12px; color: #97a1b4; border: 1px solid #2f3749; border-radius: 4px; padding: 0 4px; }
+  pre.cmd { margin: 8px 0; }
+  pre.cmd code { display: block; white-space: pre-wrap; word-break: break-all; padding: 10px 12px; }
+  .ref { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .ref h3 { margin: 0 0 4px; font: 600 17px/1.3 var(--sans); }
+  .ref .meta { color: var(--muted); font-size: 14px; }
+  .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 8px 0 4px; }
+  .bar > span { display: block; height: 100%; background: var(--lamp); }
+  .phase { display: inline-block; font-size: 13px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); margin-right: 6px; }
+  code.h { word-break: break-all; }
+</style>
+<style>
+  .item { border-bottom: 1px solid var(--line); padding: 22px 0; }
+  .item:last-child { border-bottom: 0; }
+  .item .meta { color: var(--muted); font-size: 14px; }
+  .item h2 { margin: 4px 0 8px; font: 500 24px/1.25 var(--serif); }
+  .item h2 a { text-decoration: none; }
+  .item p { margin: 0 0 8px; }
+  .kind { display: inline-block; font-size: 12.5px; border: 1px solid var(--line); border-radius: 10px; padding: 0 8px; margin-right: 8px; }
+  .kind.net { color: var(--lamp); border-color: #8a6a35; }
+</style>
+</head>
+<body data-site="news">
+<!-- ic:topbar -->
+<style>
+/* Incentium top bar: the same on every incentium.org site. Edit site/partials/topbar.html, then run
+   python3 scripts/sync_topbar.py (pages served by Python read this file when they start).
+   Six main tabs with menus; planned pages are shown as "soon" so the structure has room for them. */
+.ic-top { display: block; margin: 0; padding: 0; gap: 0; flex: none; position: relative; z-index: 50; background: #161b26; border-bottom: 1px solid #2f3749; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-top *, .ic-top *::before, .ic-top *::after { box-sizing: border-box; }
+.ic-top .ic-in { max-width: 1280px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 20px; }
+.ic-brand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; flex: none; }
+.ic-brand img { width: 30px; height: 28px; display: block; }
+.ic-brand span { font: 600 20px/1 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: .01em; }
+.ic-brand:hover span { color: #e8a33d; }
+.ic-nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.ic-grp { position: relative; }
+.ic-tab { display: flex; align-items: center; gap: 6px; background: none; border: 0; margin: 0; color: #97a1b4; font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+.ic-tab::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); opacity: .7; }
+.ic-tab:hover, .ic-grp.ic-open .ic-tab { color: #e9ecf2; background: #222a3a; }
+.ic-grp.ic-cur .ic-tab { color: #e8a33d; box-shadow: inset 0 -2px 0 #e8a33d; border-radius: 7px 7px 0 0; }
+.ic-menu { display: none; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); min-width: 270px; padding: 8px; background: #1b2130; border: 1px solid #2f3749; border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+.ic-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; } /* keeps hover across the gap */
+.ic-grp.ic-open .ic-menu { display: block; }
+.ic-ext .ic-tab { text-decoration: none; }
+.ic-ext .ic-tab::after { content: "\2197"; width: auto; height: auto; border: 0; transform: none; font-size: 13px; opacity: .8; }
+.ic-leave { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10,13,20,.62); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-leave[hidden] { display: none; }
+.ic-leave .ic-box { max-width: 520px; width: 100%; background: #1b2130; color: #e9ecf2; border: 1px solid #2f3749; border-radius: 14px; padding: 24px 26px; box-shadow: 0 20px 48px rgba(0,0,0,.5); }
+.ic-leave h2 { margin: 0 0 10px; font: 600 22px/1.25 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; color: #e9ecf2; }
+.ic-leave p { margin: 0 0 10px; color: #c3cad8; }
+.ic-leave ul { margin: 0 0 12px; padding-left: 20px; color: #c3cad8; }
+.ic-leave .ic-small { font-size: 14px; color: #97a1b4; }
+.ic-leave .ic-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.ic-leave .ic-btns a, .ic-leave .ic-btns button { font: 600 15px system-ui, sans-serif; border-radius: 9px; padding: 10px 18px; cursor: pointer; text-decoration: none; }
+.ic-leave .ic-go { background: #e8a33d; color: #161b26; border: 1px solid #e8a33d; }
+.ic-leave .ic-stay { background: transparent; color: #e9ecf2; border: 1px solid #2f3749; }
+.ic-grp:nth-last-child(-n+2) .ic-menu { left: auto; right: 0; transform: none; } /* stay inside the window */
+@media (hover: hover) and (min-width: 901px) { .ic-grp:hover .ic-menu, .ic-grp:focus-within .ic-menu { display: block; } }
+.ic-menu a, .ic-menu .ic-soon { display: block; padding: 8px 12px; border-radius: 7px; text-decoration: none; color: #e9ecf2; font-size: 14.5px; }
+.ic-menu a small, .ic-menu .ic-soon small { display: block; color: #8a93a6; font-size: 12.5px; margin-top: 1px; }
+.ic-menu a:hover { background: #262e40; }
+.ic-menu a:hover b { color: #e8a33d; }
+.ic-menu b { font-weight: 600; }
+.ic-menu a.ic-cur b { color: #e8a33d; }
+.ic-menu .ic-soon { color: #6f7889; cursor: default; }
+.ic-menu .ic-soon b::after { content: "soon"; margin-left: 8px; padding: 1px 6px; border: 1px solid #3a4357; border-radius: 9px; font-size: 11px; font-weight: 500; color: #8a93a6; vertical-align: 1px; }
+.ic-net { display: flex; flex: none; border: 1px solid #2f3749; border-radius: 8px; overflow: hidden; margin-left: 8px; }
+.ic-net a { color: #97a1b4; text-decoration: none; font-size: 13px; padding: 5px 10px; }
+.ic-net a:hover { color: #e9ecf2; background: #222a3a; }
+.ic-net a.ic-on { color: #161b26; background: #e8a33d; font-weight: 600; }
+.ic-net[hidden] { display: none; }
+.ic-burger { display: none; margin-left: auto; background: none; border: 1px solid #2f3749; border-radius: 8px; color: #e9ecf2; font: inherit; font-size: 14.5px; padding: 6px 12px; cursor: pointer; }
+.ic-top a:focus-visible, .ic-top button:focus-visible { outline: 2px solid #e8a33d; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .ic-top .ic-in { padding: 0 14px; gap: 12px; }
+  .ic-burger { display: block; }
+  .ic-net { margin-left: 0; }
+  .ic-nav { display: none; position: absolute; left: 0; right: 0; top: 56px; flex-direction: column; align-items: stretch; gap: 0; padding: 8px 14px 14px; background: #161b26; border-bottom: 1px solid #2f3749; max-height: calc(100vh - 56px); overflow-y: auto; }
+  .ic-top.ic-mob .ic-nav { display: flex; }
+  .ic-tab { width: 100%; justify-content: space-between; padding: 12px 6px; font-size: 16px; border-radius: 0; border-bottom: 1px solid #222a3a; }
+  .ic-grp.ic-cur .ic-tab { box-shadow: none; border-radius: 0; }
+  .ic-menu { position: static; transform: none; min-width: 0; border: 0; box-shadow: none; background: none; padding: 4px 0 8px 8px; }
+}
+@media (max-width: 480px) { .ic-brand span { display: none; } }
+</style>
+<header class="ic-top">
+  <div class="ic-in">
+    <a class="ic-brand" href="https://incentium.org/" aria-label="Incentium home">
+      <img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="30" height="28"><span>Incentium</span>
+    </a>
+    <button class="ic-burger" type="button" aria-expanded="false" aria-controls="ic-nav">Menu</button>
+    <nav class="ic-nav" id="ic-nav" aria-label="Incentium">
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Use</button>
+        <div class="ic-menu">
+          <a href="https://chat.incentium.org/" data-site="chat"><b>Chat</b><small>Ask the network's AI models</small></a>
+          <a href="https://incentium.org/wallet/" data-site="wallet"><b>Wallet</b><small>Accounts, balances and transfers</small></a>
+          <a href="https://faucet.incentium.org/" data-site="faucet"><b>Faucet</b><small>Free testnet ICT</small></a>
+        </div>
+      </div>
+      <div class="ic-grp ic-ext">
+        <a class="ic-tab" href="https://ict-swap.com/" data-leave rel="noopener">Trade ICT</a>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Earn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/mine/" data-site="mine"><b>Mine ICT</b><small>Run a miner on your own computer</small></a>
+          <a href="https://incentium.org/run-a-validator/" data-site="run-validator"><b>Run a validator</b><small>Produce blocks, validate SN0, serve RPC</small></a>
+          <a href="https://incentium.org/subnets/" data-site="subnets"><b>Subnets</b><small>Mine or validate in a subnet</small></a>
+          <a href="https://incentium.org/pools/" data-site="pools"><b>Subnet-pools</b><small>Stake ICT in a subnet's Alpha</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Network</button>
+        <div class="ic-menu">
+          <a href="https://explorer.incentium.org/" data-site="explorer"><b>Explorer</b><small>Blocks, accounts and transfers</small></a>
+          <a href="https://incentium.org/validators/" data-site="validators"><b>Validators</b><small>Who produces the blocks</small></a>
+          <span class="ic-soon"><b>Status</b><small>Is the network healthy right now</small></span>
+          <a href="https://incentium.org/#network"><b>Network info</b><small>RPC endpoints, chain ID, bootnodes</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Govern</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/governance/" data-site="governance"><b>Referenda</b><small>Proposals and votes</small></a>
+          <a href="https://incentium.org/treasury/" data-site="treasury"><b>Treasury &amp; bounties</b><small>What the treasury holds and pays for</small></a>
+          <a href="https://incentium.org/subnets/#criteria"><b>SN1 unlock progress</b><small>The open criteria for the first subnet</small></a>
+          <a href="https://incentium.org/parameters/" data-site="parameters"><b>Parameters</b><small>Settings governance can change</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Learn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/whitepaper/" data-site="whitepaper"><b>Whitepaper</b><small>Why Incentium, and how it works</small></a>
+          <a href="https://incentium.org/spec/" data-site="spec"><b>Technical specification</b><small>The protocol in detail</small></a>
+          <a href="https://incentium.org/research/" data-site="research"><b>Research</b><small>Models, simulations and analyses</small></a>
+          <a href="https://incentium.org/guides/" data-site="guides"><b>Guides</b><small>Step by step, for every role</small></a>
+          <a href="https://git.incentium.org/incentium/incentium-chain"><b>Source code</b><small>Open source, on git.incentium.org</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">About</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/news/" data-site="news"><b>News</b><small>Updates from the network</small></a>
+          <a href="https://incentium.org/videos/" data-site="videos"><b>Videos</b><small>Launches, explainers and talks</small></a>
+          <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg"><b>Brand kit</b><small>Logo files</small></a>
+          <a href="mailto:mail@incentium.org"><b>Contact</b><small>mail@incentium.org</small></a>
+        </div>
+      </div>
+    </nav>
+    <div class="ic-net" hidden aria-label="Network"><a href="#" data-net="">Mainnet</a><a href="#" data-net="testnet">Testnet</a></div>
+  </div>
+  <div class="ic-leave" role="dialog" aria-modal="true" aria-labelledby="ic-leave-h" hidden>
+    <div class="ic-box">
+      <h2 id="ic-leave-h">You are leaving incentium.org</h2>
+      <p><b>ict-swap.com</b> is a separate website, not part of the Incentium protocol. There you can:</p>
+      <ul>
+        <li>swap ICT for USDC, wallet to wallet</li>
+        <li>move ICT to Base and back with the bridge</li>
+        <li>trade ICT on Uniswap, or add your own ICT and USDC to the pool</li>
+      </ul>
+      <p>Each comes with a step-by-step guide.</p>
+      <p class="ic-small">Incentium does not run Uniswap, set prices or guarantee any trade. Crypto trading carries risk; use amounts you can afford to lose.</p>
+      <div class="ic-btns"><a class="ic-go" href="https://ict-swap.com/" rel="noopener">Continue to ict-swap.com</a><button class="ic-stay" type="button">Stay here</button></div>
+    </div>
+  </div>
+</header>
+<script>
+(function () {
+  var top = document.currentScript && document.currentScript.previousElementSibling;
+  if (!top || !top.classList.contains("ic-top")) top = document.querySelector(".ic-top");
+  if (!top) return;
+  var groups = top.querySelectorAll(".ic-grp");
+  function closeAll(except) {
+    groups.forEach(function (g) { if (g !== except && !g.classList.contains("ic-ext")) { g.classList.remove("ic-open"); g.querySelector(".ic-tab").setAttribute("aria-expanded", "false"); } });
+  }
+  groups.forEach(function (g) {
+    var tab = g.querySelector(".ic-tab");
+    if (g.classList.contains("ic-ext")) return;
+    tab.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = !g.classList.contains("ic-open");
+      closeAll(g);
+      g.classList.toggle("ic-open", open);
+      tab.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  });
+  document.addEventListener("click", function (e) { if (!top.contains(e.target)) { closeAll(); top.classList.remove("ic-mob"); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeAll(); top.classList.remove("ic-mob"); } });
+  var burger = top.querySelector(".ic-burger");
+  burger.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var on = top.classList.toggle("ic-mob");
+    burger.setAttribute("aria-expanded", on ? "true" : "false");
+    burger.textContent = on ? "Close" : "Menu";
+  });
+  // Links to ict-swap.com (data-leave, in the top bar and footer) first show a "you are leaving" box.
+  var leave = top.querySelector(".ic-leave");
+  if (leave) {
+    document.body ? document.body.appendChild(leave) : document.addEventListener("DOMContentLoaded", function () { document.body.appendChild(leave); });
+    var shut = function () { leave.hidden = true; };
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[data-leave]");
+      if (!a) return;
+      e.preventDefault(); e.stopPropagation();
+      closeAll(); top.classList.remove("ic-mob");
+      leave.querySelector(".ic-go").href = a.href;
+      leave.hidden = false;
+      leave.querySelector(".ic-go").focus();
+    }, true);
+    leave.querySelector(".ic-stay").addEventListener("click", shut);
+    leave.addEventListener("click", function (e) { if (e.target === leave) shut(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") shut(); });
+  }
+  // The current page: mark its menu item and its main tab.
+  function markCurrent() {
+    var site = document.body && document.body.getAttribute("data-site");
+    if (!site) return;
+    var a = top.querySelector('.ic-menu a[data-site="' + site + '"]');
+    if (a) { a.classList.add("ic-cur"); a.setAttribute("aria-current", "page"); a.closest(".ic-grp").classList.add("ic-cur"); }
+  }
+  if (document.body) markCurrent(); else document.addEventListener("DOMContentLoaded", markCurrent);
+  // Mainnet / Testnet: shown on the pages that read ?net=testnet; the choice follows the
+  // links to the other incentium.org pages.
+  var NET_PAGES = ["/subnets/", "/pools/", "/validators/", "/governance/", "/treasury/", "/parameters/"];
+  var here = location.hostname === "incentium.org" || location.hostname === "www.incentium.org";
+  var testnet = new URLSearchParams(location.search).get("net") === "testnet";
+  if (here && NET_PAGES.indexOf(location.pathname) >= 0) {
+    var net = top.querySelector(".ic-net");
+    net.hidden = false;
+    net.querySelectorAll("a").forEach(function (a) {
+      var want = a.getAttribute("data-net");
+      var u = new URL(location.href);
+      if (want) u.searchParams.set("net", want); else u.searchParams.delete("net");
+      a.href = u.pathname + u.search + u.hash;
+      if ((want === "testnet") === testnet) { a.classList.add("ic-on"); a.setAttribute("aria-current", "true"); }
+    });
+  }
+  if (testnet) {
+    top.querySelectorAll('.ic-menu a[href^="https://incentium.org/"]').forEach(function (a) {
+      var u = new URL(a.href);
+      if (NET_PAGES.indexOf(u.pathname) >= 0) { u.searchParams.set("net", "testnet"); a.href = u.href; }
+    });
+  }
+})();
+</script>
+<!-- /ic:topbar -->
+<main class="wrap">
+  <h1>News</h1>
+  <p class="lede">Updates from the Incentium network, and one story a day from the wider world of open, decentralised AI. Every item is a short summary in our own words with a link to its source.</p>
+  <div id="news"><p class="note">Loading…</p></div>
+  <p class="note">Outside stories are picked and summarised with the help of an AI agent and checked by a person before they are posted. Read the source for the full story. Nothing here is financial advice.</p>
+</main>
+<!-- ic:footer -->
+<style>
+/* Incentium footer: the same on every incentium.org page. Edit site/partials/footer.html, then run
+   python3 scripts/sync_topbar.py. Its columns follow the six tabs of the top bar. */
+.ic-foot { border-top: 1px solid #2f3749; background: #161b26; color: #97a1b4; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-foot .ic-in { max-width: 1280px; margin: 0 auto; padding: 28px 24px 36px; display: flex; flex-wrap: wrap; gap: 22px 40px; align-items: flex-start; }
+.ic-foot .ic-fbrand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; font: 600 17px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+.ic-foot .ic-fbrand img { width: 24px; height: 22px; }
+.ic-foot nav { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(120px, 1fr)); gap: 18px 24px; }
+.ic-foot nav div { display: flex; flex-direction: column; gap: 4px; }
+.ic-foot nav h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8a93a6; }
+.ic-foot nav a { color: #c3cad8; text-decoration: none; }
+.ic-foot nav a:hover { color: #e8a33d; }
+.ic-foot p { flex-basis: 100%; margin: 0; max-width: 60em; font-size: 13px; }
+.ic-foot p a { color: #8a93a6; }
+@media (max-width: 900px) { .ic-foot nav { grid-template-columns: repeat(3, minmax(120px, 1fr)); } }
+@media (max-width: 480px) { .ic-foot nav { grid-template-columns: repeat(2, minmax(120px, 1fr)); } }
+</style>
+<footer class="ic-foot">
+  <div class="ic-in">
+    <a class="ic-fbrand" href="https://incentium.org/"><img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="24" height="22">Incentium</a>
+    <nav aria-label="Incentium sites">
+      <div><h4>Use</h4>
+        <a href="https://chat.incentium.org/">Chat</a>
+        <a href="https://incentium.org/wallet/">Wallet</a>
+        <a href="https://faucet.incentium.org/">Faucet</a>
+      </div>
+      <div><h4>Trade ICT</h4>
+        <a href="https://ict-swap.com/" data-leave rel="noopener">ict-swap.com &#8599;</a>
+      </div>
+      <div><h4>Earn</h4>
+        <a href="https://incentium.org/mine/">Mine ICT</a>
+        <a href="https://incentium.org/run-a-validator/">Run a validator</a>
+        <a href="https://incentium.org/subnets/">Subnets</a>
+        <a href="https://incentium.org/pools/">Subnet-pools</a>
+      </div>
+      <div><h4>Network</h4>
+        <a href="https://explorer.incentium.org/">Explorer</a>
+        <a href="https://incentium.org/validators/">Validators</a>
+        <a href="https://incentium.org/#network">Network info</a>
+      </div>
+      <div><h4>Govern</h4>
+        <a href="https://incentium.org/governance/">Referenda</a>
+        <a href="https://incentium.org/subnets/#criteria">SN1 unlock progress</a>
+        <a href="https://incentium.org/treasury/">Treasury &amp; bounties</a>
+        <a href="https://incentium.org/parameters/">Parameters</a>
+      </div>
+      <div><h4>Learn</h4>
+        <a href="https://incentium.org/whitepaper/">Whitepaper</a>
+        <a href="https://incentium.org/spec/">Technical specification</a>
+        <a href="https://incentium.org/research/">Research</a>
+        <a href="https://incentium.org/guides/">Guides</a>
+        <a href="https://git.incentium.org/incentium/incentium-chain">Source code</a>
+      </div>
+      <div><h4>About</h4>
+        <a href="https://incentium.org/news/">News</a>
+        <a href="https://incentium.org/videos/">Videos</a>
+        <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg">Brand kit</a>
+        <a href="mailto:mail@incentium.org">Contact</a>
+      </div>
+    </nav>
+    <p>Incentium is open-source software, published and run by no company or foundation. Nothing here is an offer to sell or a solicitation to buy anything. Test ICT has no value. · <a href="https://auth.incentium.org/admin">Admin</a></p>
+  </div>
+</footer>
+<!-- /ic:footer -->
+<script>
+(() => {
+  const box = document.getElementById("news");
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safeUrl = (u) => { try { const x = new URL(u); return x.protocol === "https:" || x.protocol === "http:" ? x.href : null; } catch (e) { return null; } };
+  const day = (d) => { const t = new Date(d + "T12:00:00Z"); return isNaN(t) ? esc(d) : t.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); };
+  fetch("/news/news.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((items) => {
+    if (!Array.isArray(items) || !items.length) { box.innerHTML = '<p class="note">No news yet.</p>'; return; }
+    items.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    box.innerHTML = items.slice(0, 100).map((n) => {
+      const url = safeUrl(n.url);
+      const host = url ? new URL(url).hostname.replace(/^www\./, "") : "";
+      const net = n.kind === "network";
+      return `<article class="item">
+        <div class="meta"><span class="kind${net ? " net" : ""}">${net ? "Incentium network" : "Open AI world"}</span>${day(n.date)}${n.source ? " · " + esc(n.source) : ""}</div>
+        <h2>${url ? `<a href="${esc(url)}" rel="noopener">${esc(n.title)}</a>` : esc(n.title)}</h2>
+        <p>${esc(n.summary)}</p>
+        ${url ? `<div class="meta"><a href="${esc(url)}" rel="noopener">Read at ${esc(host)} &#8599;</a></div>` : ""}
+      </article>`;
+    }).join("");
+  });
+})();
+</script>
+</body>
+</html>

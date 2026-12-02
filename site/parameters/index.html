@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parameters · Incentium</title>
+<link rel="icon" type="image/svg+xml" href="/brand/incentium-logo-white-on-black.svg">
+<meta name="description" content="The rules Incentium runs by, with today's values read from the chain, and what it takes to change each one.">
+<style>
+  :root {
+    --slate: #1c2230; --panel: #242b3a; --line: #39425a; --text: #e9ecf2; --muted: #97a1b4; --lamp: #e8a33d;
+    --good: #6fbf8a; --bad: #d9776b;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--slate); color: var(--text); }
+  body { margin: 0; font: 17px/1.6 var(--sans); }
+  a { color: var(--text); text-decoration-color: var(--lamp); text-underline-offset: 3px; }
+  a:hover { color: var(--lamp); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px 80px; }
+  h1 { font: 500 clamp(36px, 6vw, 60px)/1.05 var(--serif); letter-spacing: -.015em; margin: 40px 0 18px; }
+  h2 { font: 500 28px/1.2 var(--serif); margin: 56px 0 8px; }
+  .lede { font-size: 20px; color: var(--muted); max-width: 36em; margin: 0 0 18px; }
+  .note { color: var(--muted); font-size: 15px; }
+  .status { display: inline-block; border: 1px solid var(--line); border-radius: 20px; padding: 6px 14px; font-size: 15px; margin: 8px 0 0; }
+  .status b { color: var(--lamp); font-weight: 600; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; margin: 18px 0; }
+  .crit { display: grid; grid-template-columns: 1fr auto; gap: 6px 18px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .crit:last-child { border-bottom: 0; }
+  .crit h3 { margin: 0; font: 600 17px/1.3 var(--sans); }
+  .crit .val { font: 15px var(--mono); color: var(--muted); text-align: right; }
+  .crit .val.ok { color: var(--good); }
+  .crit p { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 15px; }
+  .bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: #1a2030; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--lamp); transition: width .6s; }
+  .bar i.full { background: var(--good); }
+  .big { font: 500 44px/1.1 var(--serif); margin: 4px 0 2px; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 16px 0 0; }
+  .grid3 div { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .grid3 span { display: block; color: var(--muted); font-size: 14px; }
+  .grid3 b { font: 500 20px var(--serif); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  td.num, th.num { text-align: right; font-family: var(--mono); }
+  code { font: 14px var(--mono); background: #1a2030; border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; }
+  .scroll { overflow-x: auto; }
+  .tag { font-size: 13px; border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; color: var(--muted); white-space: nowrap; }
+  .tag.dead { color: var(--bad); border-color: var(--bad); }
+  ol.how { padding-left: 22px; color: var(--muted); } ol.how li { margin: 6px 0; }
+  .notice { border-left: 3px solid var(--lamp); }
+  .notice h3 { margin: 0 0 6px; font: 600 18px/1.3 var(--sans); }
+  .notice p { margin: 6px 0; color: var(--muted); }
+  th.num { font-family: var(--sans); }
+  td small { display: block; color: var(--muted); font-size: 13px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .stat b { display: block; font: 600 22px/1.2 var(--sans); color: var(--text); }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .join { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .join h3 { margin: 0 0 8px; font: 600 18px/1.3 var(--sans); }
+  .join ol { padding-left: 20px; } .join li { margin: 6px 0; }
+  #voter label { display: block; margin: 10px 0 4px; }
+  #voter select, #voter input[type=number] { display: block; width: 100%; margin-top: 4px; padding: 7px 8px; background: #11151e; color: inherit; border: 1px solid #2f3749; border-radius: 6px; font: inherit; }
+  #voter .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  #voter .row label { display: inline; margin: 0; }
+  .btn { padding: 8px 14px; border-radius: 6px; border: 1px solid #4f7cff; background: #4f7cff; color: #fff; font: 600 14px/1.2 var(--sans); cursor: pointer; }
+  .btn.ghost { background: transparent; color: #9fb6ff; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .tag { font-size: 12px; color: #97a1b4; border: 1px solid #2f3749; border-radius: 4px; padding: 0 4px; }
+  pre.cmd { margin: 8px 0; }
+  pre.cmd code { display: block; white-space: pre-wrap; word-break: break-all; padding: 10px 12px; }
+  .ref { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .ref h3 { margin: 0 0 4px; font: 600 17px/1.3 var(--sans); }
+  .ref .meta { color: var(--muted); font-size: 14px; }
+  .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 8px 0 4px; }
+  .bar > span { display: block; height: 100%; background: var(--lamp); }
+  .phase { display: inline-block; font-size: 13px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); margin-right: 6px; }
+  code.h { word-break: break-all; }
+</style>
+<style>
+  .lvl { display: inline-block; font-size: 12.5px; border-radius: 10px; padding: 1px 9px; white-space: nowrap; border: 1px solid var(--line); color: var(--muted); }
+  .lvl.p { color: #9fd0ff; border-color: #4a6d8f; }
+  .lvl.x { color: var(--lamp); border-color: #8a6a35; }
+  .lvl.r { color: #d6b3ff; border-color: #6b5590; }
+  .lvl.c { color: var(--muted); }
+  td.v { font-family: var(--mono); font-size: 14.5px; min-width: 150px; }
+  td:first-child { min-width: 210px; }
+  .levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .levels .card { margin: 0; }
+  .levels h3 { margin: 6px 0 6px; font: 600 17px/1.3 var(--sans); }
+  .levels p { margin: 0; color: var(--muted); font-size: 15px; }
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .flow .card { margin: 0; }
+  .flow b.big { display: block; }
+</style>
+<script src="/assets/rpc.js"></script>
+</head>
+<body data-site="parameters">
+<!-- ic:topbar -->
+<style>
+/* Incentium top bar: the same on every incentium.org site. Edit site/partials/topbar.html, then run
+   python3 scripts/sync_topbar.py (pages served by Python read this file when they start).
+   Six main tabs with menus; planned pages are shown as "soon" so the structure has room for them. */
+.ic-top { display: block; margin: 0; padding: 0; gap: 0; flex: none; position: relative; z-index: 50; background: #161b26; border-bottom: 1px solid #2f3749; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-top *, .ic-top *::before, .ic-top *::after { box-sizing: border-box; }
+.ic-top .ic-in { max-width: 1280px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 20px; }
+.ic-brand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; flex: none; }
+.ic-brand img { width: 30px; height: 28px; display: block; }
+.ic-brand span { font: 600 20px/1 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: .01em; }
+.ic-brand:hover span { color: #e8a33d; }
+.ic-nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.ic-grp { position: relative; }
+.ic-tab { display: flex; align-items: center; gap: 6px; background: none; border: 0; margin: 0; color: #97a1b4; font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+.ic-tab::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); opacity: .7; }
+.ic-tab:hover, .ic-grp.ic-open .ic-tab { color: #e9ecf2; background: #222a3a; }
+.ic-grp.ic-cur .ic-tab { color: #e8a33d; box-shadow: inset 0 -2px 0 #e8a33d; border-radius: 7px 7px 0 0; }
+.ic-menu { display: none; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); min-width: 270px; padding: 8px; background: #1b2130; border: 1px solid #2f3749; border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+.ic-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; } /* keeps hover across the gap */
+.ic-grp.ic-open .ic-menu { display: block; }
+.ic-ext .ic-tab { text-decoration: none; }
+.ic-ext .ic-tab::after { content: "\2197"; width: auto; height: auto; border: 0; transform: none; font-size: 13px; opacity: .8; }
+.ic-leave { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10,13,20,.62); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-leave[hidden] { display: none; }
+.ic-leave .ic-box { max-width: 520px; width: 100%; background: #1b2130; color: #e9ecf2; border: 1px solid #2f3749; border-radius: 14px; padding: 24px 26px; box-shadow: 0 20px 48px rgba(0,0,0,.5); }
+.ic-leave h2 { margin: 0 0 10px; font: 600 22px/1.25 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; color: #e9ecf2; }
+.ic-leave p { margin: 0 0 10px; color: #c3cad8; }
+.ic-leave ul { margin: 0 0 12px; padding-left: 20px; color: #c3cad8; }
+.ic-leave .ic-small { font-size: 14px; color: #97a1b4; }
+.ic-leave .ic-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.ic-leave .ic-btns a, .ic-leave .ic-btns button { font: 600 15px system-ui, sans-serif; border-radius: 9px; padding: 10px 18px; cursor: pointer; text-decoration: none; }
+.ic-leave .ic-go { background: #e8a33d; color: #161b26; border: 1px solid #e8a33d; }
+.ic-leave .ic-stay { background: transparent; color: #e9ecf2; border: 1px solid #2f3749; }
+.ic-grp:nth-last-child(-n+2) .ic-menu { left: auto; right: 0; transform: none; } /* stay inside the window */
+@media (hover: hover) and (min-width: 901px) { .ic-grp:hover .ic-menu, .ic-grp:focus-within .ic-menu { display: block; } }
+.ic-menu a, .ic-menu .ic-soon { display: block; padding: 8px 12px; border-radius: 7px; text-decoration: none; color: #e9ecf2; font-size: 14.5px; }
+.ic-menu a small, .ic-menu .ic-soon small { display: block; color: #8a93a6; font-size: 12.5px; margin-top: 1px; }
+.ic-menu a:hover { background: #262e40; }
+.ic-menu a:hover b { color: #e8a33d; }
+.ic-menu b { font-weight: 600; }
+.ic-menu a.ic-cur b { color: #e8a33d; }
+.ic-menu .ic-soon { color: #6f7889; cursor: default; }
+.ic-menu .ic-soon b::after { content: "soon"; margin-left: 8px; padding: 1px 6px; border: 1px solid #3a4357; border-radius: 9px; font-size: 11px; font-weight: 500; color: #8a93a6; vertical-align: 1px; }
+.ic-net { display: flex; flex: none; border: 1px solid #2f3749; border-radius: 8px; overflow: hidden; margin-left: 8px; }
+.ic-net a { color: #97a1b4; text-decoration: none; font-size: 13px; padding: 5px 10px; }
+.ic-net a:hover { color: #e9ecf2; background: #222a3a; }
+.ic-net a.ic-on { color: #161b26; background: #e8a33d; font-weight: 600; }
+.ic-net[hidden] { display: none; }
+.ic-burger { display: none; margin-left: auto; background: none; border: 1px solid #2f3749; border-radius: 8px; color: #e9ecf2; font: inherit; font-size: 14.5px; padding: 6px 12px; cursor: pointer; }
+.ic-top a:focus-visible, .ic-top button:focus-visible { outline: 2px solid #e8a33d; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .ic-top .ic-in { padding: 0 14px; gap: 12px; }
+  .ic-burger { display: block; }
+  .ic-net { margin-left: 0; }
+  .ic-nav { display: none; position: absolute; left: 0; right: 0; top: 56px; flex-direction: column; align-items: stretch; gap: 0; padding: 8px 14px 14px; background: #161b26; border-bottom: 1px solid #2f3749; max-height: calc(100vh - 56px); overflow-y: auto; }
+  .ic-top.ic-mob .ic-nav { display: flex; }
+  .ic-tab { width: 100%; justify-content: space-between; padding: 12px 6px; font-size: 16px; border-radius: 0; border-bottom: 1px solid #222a3a; }
+  .ic-grp.ic-cur .ic-tab { box-shadow: none; border-radius: 0; }
+  .ic-menu { position: static; transform: none; min-width: 0; border: 0; box-shadow: none; background: none; padding: 4px 0 8px 8px; }
+}
+@media (max-width: 480px) { .ic-brand span { display: none; } }
+</style>
+<header class="ic-top">
+  <div class="ic-in">
+    <a class="ic-brand" href="https://incentium.org/" aria-label="Incentium home">
+      <img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="30" height="28"><span>Incentium</span>
+    </a>
+    <button class="ic-burger" type="button" aria-expanded="false" aria-controls="ic-nav">Menu</button>
+    <nav class="ic-nav" id="ic-nav" aria-label="Incentium">
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Use</button>
+        <div class="ic-menu">
+          <a href="https://chat.incentium.org/" data-site="chat"><b>Chat</b><small>Ask the network's AI models</small></a>
+          <a href="https://incentium.org/wallet/" data-site="wallet"><b>Wallet</b><small>Accounts, balances and transfers</small></a>
+          <a href="https://faucet.incentium.org/" data-site="faucet"><b>Faucet</b><small>Free testnet ICT</small></a>
+        </div>
+      </div>
+      <div class="ic-grp ic-ext">
+        <a class="ic-tab" href="https://ict-swap.com/" data-leave rel="noopener">Trade ICT</a>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Earn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/mine/" data-site="mine"><b>Mine ICT</b><small>Run a miner on your own computer</small></a>
+          <a href="https://incentium.org/run-a-validator/" data-site="run-validator"><b>Run a validator</b><small>Produce blocks, validate SN0, serve RPC</small></a>
+          <a href="https://incentium.org/subnets/" data-site="subnets"><b>Subnets</b><small>Mine or validate in a subnet</small></a>
+          <a href="https://incentium.org/pools/" data-site="pools"><b>Subnet-pools</b><small>Stake ICT in a subnet's Alpha</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Network</button>
+        <div class="ic-menu">
+          <a href="https://explorer.incentium.org/" data-site="explorer"><b>Explorer</b><small>Blocks, accounts and transfers</small></a>
+          <a href="https://incentium.org/validators/" data-site="validators"><b>Validators</b><small>Who produces the blocks</small></a>
+          <span class="ic-soon"><b>Status</b><small>Is the network healthy right now</small></span>
+          <a href="https://incentium.org/#network"><b>Network info</b><small>RPC endpoints, chain ID, bootnodes</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Govern</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/governance/" data-site="governance"><b>Referenda</b><small>Proposals and votes</small></a>
+          <a href="https://incentium.org/treasury/" data-site="treasury"><b>Treasury &amp; bounties</b><small>What the treasury holds and pays for</small></a>
+          <a href="https://incentium.org/subnets/#criteria"><b>SN1 unlock progress</b><small>The open criteria for the first subnet</small></a>
+          <a href="https://incentium.org/parameters/" data-site="parameters"><b>Parameters</b><small>Settings governance can change</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Learn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/whitepaper/" data-site="whitepaper"><b>Whitepaper</b><small>Why Incentium, and how it works</small></a>
+          <a href="https://incentium.org/spec/" data-site="spec"><b>Technical specification</b><small>The protocol in detail</small></a>
+          <a href="https://incentium.org/research/" data-site="research"><b>Research</b><small>Models, simulations and analyses</small></a>
+          <a href="https://incentium.org/guides/" data-site="guides"><b>Guides</b><small>Step by step, for every role</small></a>
+          <a href="https://git.incentium.org/incentium/incentium-chain"><b>Source code</b><small>Open source, on git.incentium.org</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">About</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/news/" data-site="news"><b>News</b><small>Updates from the network</small></a>
+          <a href="https://incentium.org/videos/" data-site="videos"><b>Videos</b><small>Launches, explainers and talks</small></a>
+          <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg"><b>Brand kit</b><small>Logo files</small></a>
+          <a href="mailto:mail@incentium.org"><b>Contact</b><small>mail@incentium.org</small></a>
+        </div>
+      </div>
+    </nav>
+    <div class="ic-net" hidden aria-label="Network"><a href="#" data-net="">Mainnet</a><a href="#" data-net="testnet">Testnet</a></div>
+  </div>
+  <div class="ic-leave" role="dialog" aria-modal="true" aria-labelledby="ic-leave-h" hidden>
+    <div class="ic-box">
+      <h2 id="ic-leave-h">You are leaving incentium.org</h2>
+      <p><b>ict-swap.com</b> is a separate website, not part of the Incentium protocol. There you can:</p>
+      <ul>
+        <li>swap ICT for USDC, wallet to wallet</li>
+        <li>move ICT to Base and back with the bridge</li>
+        <li>trade ICT on Uniswap, or add your own ICT and USDC to the pool</li>
+      </ul>
+      <p>Each comes with a step-by-step guide.</p>
+      <p class="ic-small">Incentium does not run Uniswap, set prices or guarantee any trade. Crypto trading carries risk; use amounts you can afford to lose.</p>
+      <div class="ic-btns"><a class="ic-go" href="https://ict-swap.com/" rel="noopener">Continue to ict-swap.com</a><button class="ic-stay" type="button">Stay here</button></div>
+    </div>
+  </div>
+</header>
+<script>
+(function () {
+  var top = document.currentScript && document.currentScript.previousElementSibling;
+  if (!top || !top.classList.contains("ic-top")) top = document.querySelector(".ic-top");
+  if (!top) return;
+  var groups = top.querySelectorAll(".ic-grp");
+  function closeAll(except) {
+    groups.forEach(function (g) { if (g !== except && !g.classList.contains("ic-ext")) { g.classList.remove("ic-open"); g.querySelector(".ic-tab").setAttribute("aria-expanded", "false"); } });
+  }
+  groups.forEach(function (g) {
+    var tab = g.querySelector(".ic-tab");
+    if (g.classList.contains("ic-ext")) return;
+    tab.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = !g.classList.contains("ic-open");
+      closeAll(g);
+      g.classList.toggle("ic-open", open);
+      tab.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  });
+  document.addEventListener("click", function (e) { if (!top.contains(e.target)) { closeAll(); top.classList.remove("ic-mob"); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeAll(); top.classList.remove("ic-mob"); } });
+  var burger = top.querySelector(".ic-burger");
+  burger.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var on = top.classList.toggle("ic-mob");
+    burger.setAttribute("aria-expanded", on ? "true" : "false");
+    burger.textContent = on ? "Close" : "Menu";
+  });
+  // Links to ict-swap.com (data-leave, in the top bar and footer) first show a "you are leaving" box.
+  var leave = top.querySelector(".ic-leave");
+  if (leave) {
+    document.body ? document.body.appendChild(leave) : document.addEventListener("DOMContentLoaded", function () { document.body.appendChild(leave); });
+    var shut = function () { leave.hidden = true; };
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[data-leave]");
+      if (!a) return;
+      e.preventDefault(); e.stopPropagation();
+      closeAll(); top.classList.remove("ic-mob");
+      leave.querySelector(".ic-go").href = a.href;
+      leave.hidden = false;
+      leave.querySelector(".ic-go").focus();
+    }, true);
+    leave.querySelector(".ic-stay").addEventListener("click", shut);
+    leave.addEventListener("click", function (e) { if (e.target === leave) shut(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") shut(); });
+  }
+  // The current page: mark its menu item and its main tab.
+  function markCurrent() {
+    var site = document.body && document.body.getAttribute("data-site");
+    if (!site) return;
+    var a = top.querySelector('.ic-menu a[data-site="' + site + '"]');
+    if (a) { a.classList.add("ic-cur"); a.setAttribute("aria-current", "page"); a.closest(".ic-grp").classList.add("ic-cur"); }
+  }
+  if (document.body) markCurrent(); else document.addEventListener("DOMContentLoaded", markCurrent);
+  // Mainnet / Testnet: shown on the pages that read ?net=testnet; the choice follows the
+  // links to the other incentium.org pages.
+  var NET_PAGES = ["/subnets/", "/pools/", "/validators/", "/governance/", "/treasury/", "/parameters/"];
+  var here = location.hostname === "incentium.org" || location.hostname === "www.incentium.org";
+  var testnet = new URLSearchParams(location.search).get("net") === "testnet";
+  if (here && NET_PAGES.indexOf(location.pathname) >= 0) {
+    var net = top.querySelector(".ic-net");
+    net.hidden = false;
+    net.querySelectorAll("a").forEach(function (a) {
+      var want = a.getAttribute("data-net");
+      var u = new URL(location.href);
+      if (want) u.searchParams.set("net", want); else u.searchParams.delete("net");
+      a.href = u.pathname + u.search + u.hash;
+      if ((want === "testnet") === testnet) { a.classList.add("ic-on"); a.setAttribute("aria-current", "true"); }
+    });
+  }
+  if (testnet) {
+    top.querySelectorAll('.ic-menu a[href^="https://incentium.org/"]').forEach(function (a) {
+      var u = new URL(a.href);
+      if (NET_PAGES.indexOf(u.pathname) >= 0) { u.searchParams.set("net", "testnet"); a.href = u.href; }
+    });
+  }
+})();
+</script>
+<!-- /ic:topbar -->
+<main class="wrap">
+  <h1>Parameters</h1>
+  <p class="lede">These are the rules the network runs by, with today's values read straight from the chain. Next to each one: what it takes to change it. No person can change any of them alone.</p>
+  <span class="status" id="status">Connecting to the chain…</span>
+
+  <h2>Three levels of change</h2>
+  <div class="levels">
+    <div class="card"><span class="lvl p">Parameters track</span><h3>Settings from a fixed list</h3><p>A referendum: 7 days of voting, at least 60 % approval at the end, then 1 day before it takes effect. Only the settings on this list, each within its pallet's own limits.</p></div>
+    <div class="card"><span class="lvl x">Protected track</span><h3>Rules that protect everyone</h3><p>A referendum with at least 75 % approval, then 30 days before it takes effect, so anyone who disagrees has time to react.</p></div>
+    <div class="card"><span class="lvl r">Root track</span><h3>Everything else</h3><p>A runtime upgrade decided by referendum: 7 days of voting, at least 75 % approval at the end, then 7 days before it takes effect.</p></div>
+  </div>
+
+  <h2>Coin and issuance</h2>
+  <div class="card scroll"><table id="t-coin"></table></div>
+
+  <h2>Who gets the issuance</h2>
+  <div class="card scroll"><table id="t-split"></table></div>
+
+  <h2>Subnets</h2>
+  <div class="card scroll"><table id="t-subnets"></table></div>
+
+  <h2>Block producers and public nodes</h2>
+  <div class="card scroll"><table id="t-nodes"></table></div>
+
+  <h2>Treasury</h2>
+  <div class="card scroll"><table id="t-treasury"></table></div>
+
+  <h2>Voting tracks</h2>
+  <div class="card scroll">
+    <table>
+      <tr><th>Track</th><th>What it can do</th><th class="num">Decision deposit</th><th>Timing</th><th>Needed to pass</th></tr>
+      <tr><td>Root</td><td>Anything, including runtime upgrades</td><td class="num">100 ICT</td><td>1 day preparing, up to 7 days deciding, 1 day confirming, takes effect 7 days later</td><td>Approval 100 % → 75 %; support 50 % → 5 %</td></tr>
+      <tr><td>Protected</td><td>Protected rules only (SN0's floor)</td><td class="num">100 ICT</td><td>1 day preparing, up to 7 days deciding, 1 day confirming, takes effect 30 days later</td><td>Approval 100 % → 75 %; support 50 % → 5 %</td></tr>
+      <tr><td>Parameters</td><td>Settings from the fixed list on this page</td><td class="num">50 ICT</td><td>1 day preparing, up to 7 days deciding, 1 day confirming, takes effect 1 day later</td><td>Approval 100 % → 60 %; support 30 % → 3 %</td></tr>
+      <tr><td>Treasurer</td><td>Spend from the fund, any amount</td><td class="num">10 ICT</td><td>1 day preparing, up to 7 days deciding, 1 day confirming, takes effect 1 day later</td><td>Approval 100 % → 50 %; support 25 % → 2 %</td></tr>
+      <tr><td>Small spender</td><td>Spend up to 1,000 ICT</td><td class="num">1 ICT</td><td>4 hours preparing, up to 3 days deciding, 6 hours confirming, takes effect 1 day later</td><td>Approval 100 % → 50 %; support 10 % → 1 %</td></tr>
+      <tr><td>Emergency</td><td>Only authorize a runtime upgrade that fixes a bug</td><td class="num">1,000 ICT</td><td>1 hour preparing, up to 2 days deciding, 3 hours confirming, takes effect 1 hour later</td><td>Approval 100 % → 90 %; support 50 % → 20 %</td></tr>
+    </table>
+    <p class="note">Approval is the share of aye votes; support is the aye votes as a share of all ICT. Both thresholds fall in a straight line over the decision period. Votes can be locked for longer to weigh more (conviction). Changing the tracks themselves takes the Root track.</p>
+  </div>
+  <p class="note">Data from <code id="rpc-name">wss://rpc.incentium.org</code>, runtime <span id="ver">…</span>. Values marked <span class="lvl c">in code</span> are fixed in the runtime and change only with a runtime upgrade (Root track). Add <code>?net=testnet</code> to the address to see the testnet.</p>
+</main>
+<!-- ic:footer -->
+<style>
+/* Incentium footer: the same on every incentium.org page. Edit site/partials/footer.html, then run
+   python3 scripts/sync_topbar.py. Its columns follow the six tabs of the top bar. */
+.ic-foot { border-top: 1px solid #2f3749; background: #161b26; color: #97a1b4; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-foot .ic-in { max-width: 1280px; margin: 0 auto; padding: 28px 24px 36px; display: flex; flex-wrap: wrap; gap: 22px 40px; align-items: flex-start; }
+.ic-foot .ic-fbrand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; font: 600 17px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+.ic-foot .ic-fbrand img { width: 24px; height: 22px; }
+.ic-foot nav { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(120px, 1fr)); gap: 18px 24px; }
+.ic-foot nav div { display: flex; flex-direction: column; gap: 4px; }
+.ic-foot nav h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8a93a6; }
+.ic-foot nav a { color: #c3cad8; text-decoration: none; }
+.ic-foot nav a:hover { color: #e8a33d; }
+.ic-foot p { flex-basis: 100%; margin: 0; max-width: 60em; font-size: 13px; }
+.ic-foot p a { color: #8a93a6; }
+@media (max-width: 900px) { .ic-foot nav { grid-template-columns: repeat(3, minmax(120px, 1fr)); } }
+@media (max-width: 480px) { .ic-foot nav { grid-template-columns: repeat(2, minmax(120px, 1fr)); } }
+</style>
+<footer class="ic-foot">
+  <div class="ic-in">
+    <a class="ic-fbrand" href="https://incentium.org/"><img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="24" height="22">Incentium</a>
+    <nav aria-label="Incentium sites">
+      <div><h4>Use</h4>
+        <a href="https://chat.incentium.org/">Chat</a>
+        <a href="https://incentium.org/wallet/">Wallet</a>
+        <a href="https://faucet.incentium.org/">Faucet</a>
+      </div>
+      <div><h4>Trade ICT</h4>
+        <a href="https://ict-swap.com/" data-leave rel="noopener">ict-swap.com &#8599;</a>
+      </div>
+      <div><h4>Earn</h4>
+        <a href="https://incentium.org/mine/">Mine ICT</a>
+        <a href="https://incentium.org/run-a-validator/">Run a validator</a>
+        <a href="https://incentium.org/subnets/">Subnets</a>
+        <a href="https://incentium.org/pools/">Subnet-pools</a>
+      </div>
+      <div><h4>Network</h4>
+        <a href="https://explorer.incentium.org/">Explorer</a>
+        <a href="https://incentium.org/validators/">Validators</a>
+        <a href="https://incentium.org/#network">Network info</a>
+      </div>
+      <div><h4>Govern</h4>
+        <a href="https://incentium.org/governance/">Referenda</a>
+        <a href="https://incentium.org/subnets/#criteria">SN1 unlock progress</a>
+        <a href="https://incentium.org/treasury/">Treasury &amp; bounties</a>
+        <a href="https://incentium.org/parameters/">Parameters</a>
+      </div>
+      <div><h4>Learn</h4>
+        <a href="https://incentium.org/whitepaper/">Whitepaper</a>
+        <a href="https://incentium.org/spec/">Technical specification</a>
+        <a href="https://incentium.org/research/">Research</a>
+        <a href="https://incentium.org/guides/">Guides</a>
+        <a href="https://git.incentium.org/incentium/incentium-chain">Source code</a>
+      </div>
+      <div><h4>About</h4>
+        <a href="https://incentium.org/news/">News</a>
+        <a href="https://incentium.org/videos/">Videos</a>
+        <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg">Brand kit</a>
+        <a href="mailto:mail@incentium.org">Contact</a>
+      </div>
+    </nav>
+    <p>Incentium is open-source software, published and run by no company or foundation. Nothing here is an offer to sell or a solicitation to buy anything. Test ICT has no value. · <a href="https://auth.incentium.org/admin">Admin</a></p>
+  </div>
+</footer>
+<!-- /ic:footer -->
+<script>
+/*ic:lib*/
+const IC = (() => {
+  const UNIT = 1000000000n;
+
+  // ---- SCALE decoding (little endian)
+  class Reader {
+    constructor(hex) {
+      const h = hex.startsWith("0x") ? hex.slice(2) : hex;
+      this.b = new Uint8Array(h.length / 2);
+      for (let i = 0; i < this.b.length; i++) this.b[i] = parseInt(h.substr(2 * i, 2), 16);
+      this.i = 0;
+    }
+    u8() { return this.b[this.i++]; }
+    bool() { return this.u8() === 1; }
+    uint(n) { let x = 0n; for (let k = 0; k < n; k++) x |= BigInt(this.b[this.i + k]) << BigInt(8 * k); this.i += n; return x; }
+    u16() { return Number(this.uint(2)); }
+    u32() { return Number(this.uint(4)); }
+    u128() { return this.uint(16); }
+    compact() {
+      const m = this.b[this.i] & 3;
+      if (m === 0) return this.u8() >> 2;
+      if (m === 1) return this.u16() >> 2;
+      if (m === 2) return this.u32() >>> 2;
+      const len = (this.u8() >> 2) + 4;
+      return Number(this.uint(len));
+    }
+    bytes(n) { const out = this.b.slice(this.i, this.i + n); this.i += n; return out; }
+    vecBytes() { return this.bytes(this.compact()); }
+    option(f) { return this.u8() === 1 ? f() : null; }
+    vec(f) { const n = this.compact(), out = []; for (let k = 0; k < n; k++) out.push(f()); return out; }
+  }
+
+  const decode = {
+    unlockStatus(hex) {
+      const r = new Reader(hex);
+      return {
+        unlocked: r.bool(), block: r.u32(), minBlock: r.u32(),
+        minersAvg: r.option(() => r.u32()), minerDays: r.u32(), minMiners: r.u32(),
+        sudoRemoved: r.bool(), approvedReferenda: r.u32(), minReferenda: r.u32(),
+        swapAttested: r.bool(),
+      };
+    },
+    auction(hex) {
+      const r = new Reader(hex);
+      return {
+        now: r.u32(), price: r.option(() => r.u128()), startBlock: r.option(() => r.u32()),
+        startPrice: r.u128(), floor: r.u128(), nextSale: r.u32(), subnetCount: r.u16(),
+        maxSubnets: r.u16(), minSpacing: r.u32(), fullSince: r.option(() => r.u32()),
+        lastCapRaise: r.option(() => r.u32()),
+      };
+    },
+    optionU128(hex) { const r = new Reader(hex); return r.option(() => r.u128()); },
+    bpOverview(hex) {
+      const r = new Reader(hex);
+      return {
+        era: r.u32(), slots: r.u32(), elected: r.u32(), producing: r.u32(), candidates: r.u32(),
+        nominators: r.u32(), totalBacking: r.u128(), minValidatorBond: r.u128(), minNominatorBond: r.u128(),
+        reserveActive: r.bool(), streak: r.u32(), streakNeeded: r.u32(), minIndependent: r.u32(),
+        pot: r.u128(), lastEraPayout: r.u128(), toHalt: r.u32(),
+      };
+    },
+    bpValidators(hex) {
+      const r = new Reader(hex);
+      return r.vec(() => ({
+        stash: r.bytes(32), candidate: r.bool(), producing: r.bool(), genesis: r.bool(),
+        selfBond: r.u128(), backing: r.u128(), nominators: r.u32(), commissionPpb: r.u32(),
+        blocked: r.bool(), pointsLastEra: r.u32(), pointsThisEra: r.u32(),
+      }));
+    },
+    subnets(hex) {
+      const r = new Reader(hex);
+      const td = new TextDecoder();
+      return r.vec(() => ({
+        netuid: r.u16(), owner: r.option(() => r.bytes(32)),
+        control: ["Key", "Multisig", "DAO"][r.u8()] || "?",
+        created: r.u32(), pricePaid: r.u128(),
+        name: td.decode(r.vecBytes()), description: td.decode(r.vecBytes()),
+        codeHash: r.bytes(32), neurons: r.u16(), stake: r.u128(), emissionPpm: r.u32(),
+        immuneUntil: r.u32(), minersAvg: r.option(() => r.u32()), dead: r.bool(),
+      }));
+    },
+  };
+
+  // ---- BLAKE2b (RFC 7693), for SS58 checksums
+  function blake2b(input, outlen) {
+    const MASK = (1n << 64n) - 1n;
+    const IV = [0x6a09e667f3bcc908n, 0xbb67ae8584caa73bn, 0x3c6ef372fe94f82bn, 0xa54ff53a5f1d36f1n,
+      0x510e527fade682d1n, 0x9b05688c2b3e6c1fn, 0x1f83d9abfb41bd6bn, 0x5be0cd19137e2179n];
+    const S = [[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],[14,10,4,8,9,15,13,6,1,12,0,2,11,7,5,3],
+      [11,8,12,0,5,2,15,13,10,14,3,6,7,1,9,4],[7,9,3,1,13,12,11,14,2,6,5,10,4,0,15,8],
+      [9,0,5,7,2,4,10,15,14,1,11,12,6,8,3,13],[2,12,6,10,0,11,8,3,4,13,7,5,15,14,1,9],
+      [12,5,1,15,14,13,4,10,0,7,6,3,9,2,8,11],[13,11,7,14,12,1,3,9,5,0,15,4,8,6,2,10],
+      [6,15,14,9,11,3,0,8,12,2,13,7,1,4,10,5],[10,2,8,4,7,6,1,5,15,11,9,14,3,12,13,0]];
+    const rotr = (x, n) => ((x >> BigInt(n)) | (x << BigInt(64 - n))) & MASK;
+    const h = IV.slice();
+    h[0] ^= 0x01010000n ^ BigInt(outlen);
+    const blocks = Math.max(1, Math.ceil(input.length / 128));
+    let t = 0n;
+    for (let b = 0; b < blocks; b++) {
+      const chunk = new Uint8Array(128);
+      chunk.set(input.subarray(b * 128, b * 128 + 128));
+      t += BigInt(Math.max(0, Math.min(128, input.length - b * 128)));
+      const m = [];
+      for (let i = 0; i < 16; i++) {
+        let w = 0n;
+        for (let j = 7; j >= 0; j--) w = (w << 8n) | BigInt(chunk[i * 8 + j]);
+        m.push(w);
+      }
+      const v = h.concat(IV);
+      v[12] ^= t & MASK; v[13] ^= t >> 64n;
+      if (b === blocks - 1) v[14] ^= MASK;
+      const G = (a, bb, c, d, x, y) => {
+        v[a] = (v[a] + v[bb] + x) & MASK; v[d] = rotr(v[d] ^ v[a], 32);
+        v[c] = (v[c] + v[d]) & MASK; v[bb] = rotr(v[bb] ^ v[c], 24);
+        v[a] = (v[a] + v[bb] + y) & MASK; v[d] = rotr(v[d] ^ v[a], 16);
+        v[c] = (v[c] + v[d]) & MASK; v[bb] = rotr(v[bb] ^ v[c], 63);
+      };
+      for (let r = 0; r < 12; r++) {
+        const s = S[r % 10];
+        G(0, 4, 8, 12, m[s[0]], m[s[1]]); G(1, 5, 9, 13, m[s[2]], m[s[3]]);
+        G(2, 6, 10, 14, m[s[4]], m[s[5]]); G(3, 7, 11, 15, m[s[6]], m[s[7]]);
+        G(0, 5, 10, 15, m[s[8]], m[s[9]]); G(1, 6, 11, 12, m[s[10]], m[s[11]]);
+        G(2, 7, 8, 13, m[s[12]], m[s[13]]); G(3, 4, 9, 14, m[s[14]], m[s[15]]);
+      }
+      for (let i = 0; i < 8; i++) h[i] ^= v[i] ^ v[i + 8];
+    }
+    const out = new Uint8Array(outlen);
+    for (let i = 0; i < outlen; i++) out[i] = Number((h[i >> 3] >> BigInt(8 * (i & 7))) & 0xffn);
+    return out;
+  }
+
+  // ---- SS58 address (generic prefix 42: addresses start with 5)
+  const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  function base58(bytes) {
+    let x = 0n;
+    for (const b of bytes) x = (x << 8n) | BigInt(b);
+    let s = "";
+    while (x > 0n) { s = B58[Number(x % 58n)] + s; x /= 58n; }
+    for (const b of bytes) { if (b === 0) s = "1" + s; else break; }
+    return s;
+  }
+  function ss58(pubkey, prefix = 42) {
+    const payload = new Uint8Array(33);
+    payload[0] = prefix; payload.set(pubkey, 1);
+    const pre = new TextEncoder().encode("SS58PRE");
+    const msg = new Uint8Array(pre.length + payload.length);
+    msg.set(pre); msg.set(payload, pre.length);
+    const sum = blake2b(msg, 64);
+    const full = new Uint8Array(35);
+    full.set(payload); full[33] = sum[0]; full[34] = sum[1];
+    return base58(full);
+  }
+
+  // ---- formatting
+  function ict(x, digits = 0) {
+    const neg = x < 0n; if (neg) x = -x;
+    const whole = x / UNIT, frac = x % UNIT;
+    let s = whole.toLocaleString("en-US");
+    if (digits > 0) s += "." + frac.toString().padStart(9, "0").slice(0, digits);
+    return (neg ? "-" : "") + s;
+  }
+  function u32hex(n) {
+    let s = "0x";
+    for (let i = 0; i < 4; i++) s += ((n >>> (8 * i)) & 255).toString(16).padStart(2, "0");
+    return s;
+  }
+  // ---- storage keys: xxHash64 (twox) and blake2_128_concat
+  const M64 = (1n << 64n) - 1n;
+  const P1 = 11400714785074694791n, P2 = 14029467366897019727n, P3 = 1609587929392839161n,
+        P4 = 9650029242287828579n, P5 = 2870177450012600261n;
+  const rotl = (x, r) => ((x << BigInt(r)) | (x >> BigInt(64 - r))) & M64;
+  const rd64 = (b, i) => { let v = 0n; for (let k = 7; k >= 0; k--) v = (v << 8n) | BigInt(b[i + k]); return v; };
+  const rd32 = (b, i) => BigInt(b[i] | (b[i + 1] << 8) | (b[i + 2] << 16)) + (BigInt(b[i + 3]) << 24n);
+  const round = (acc, v) => rotl((acc + v * P2) & M64, 31) * P1 & M64;
+  const merge = (acc, v) => ((acc ^ round(0n, v)) * P1 + P4) & M64;
+  function xxh64(b, seed) {
+    seed = BigInt(seed);
+    const n = b.length; let i = 0, h;
+    if (n >= 32) {
+      let v1 = (seed + P1 + P2) & M64, v2 = (seed + P2) & M64, v3 = seed, v4 = (seed - P1) & M64;
+      for (; i + 32 <= n; i += 32) {
+        v1 = round(v1, rd64(b, i)); v2 = round(v2, rd64(b, i + 8));
+        v3 = round(v3, rd64(b, i + 16)); v4 = round(v4, rd64(b, i + 24));
+      }
+      h = (rotl(v1, 1) + rotl(v2, 7) + rotl(v3, 12) + rotl(v4, 18)) & M64;
+      h = merge(h, v1); h = merge(h, v2); h = merge(h, v3); h = merge(h, v4);
+    } else h = (seed + P5) & M64;
+    h = (h + BigInt(n)) & M64;
+    for (; i + 8 <= n; i += 8) h = (rotl(h ^ round(0n, rd64(b, i)), 27) * P1 + P4) & M64;
+    if (i + 4 <= n) { h = (rotl(h ^ (rd32(b, i) * P1 & M64), 23) * P2 + P3) & M64; i += 4; }
+    for (; i < n; i++) h = rotl(h ^ (BigInt(b[i]) * P5 & M64), 11) * P1 & M64;
+    h ^= h >> 33n; h = h * P2 & M64; h ^= h >> 29n; h = h * P3 & M64; h ^= h >> 32n;
+    return h;
+  }
+  const le8 = (v) => { const o = []; for (let k = 0; k < 8; k++) { o.push(Number(v & 255n)); v >>= 8n; } return o; };
+  const toHex = (a) => Array.from(a, (x) => x.toString(16).padStart(2, "0")).join("");
+  const utf8 = (s) => new TextEncoder().encode(s);
+  function twox128(s) { const b = typeof s === "string" ? utf8(s) : s; return toHex([...le8(xxh64(b, 0)), ...le8(xxh64(b, 1))]); }
+  function twox64(b) { return toHex(le8(xxh64(b, 0))); }
+  function u32le(n) { return new Uint8Array([n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255]); }
+  function storageKey(pallet, item, ...keys) {
+    return "0x" + twox128(pallet) + twox128(item) + keys.join("");
+  }
+  const blake2_128concat = (b) => toHex(blake2b(b, 16)) + toHex(b);
+  const twox64concat = (b) => twox64(b) + toHex(b);
+
+  // ---- governance decoders (pallet_referenda 50, conviction voting tally, bounties 50)
+  const TRACK_NAMES = { 0: "Root", 1: "Treasurer", 2: "Small spender", 3: "Emergency", 4: "Parameters" };
+  const CUSTOM_ORIGINS = ["Treasurer", "SmallSpender", "Emergency", "Parameters"];
+  // known calls: [pallet index, call index] -> name
+  const CALLS = {
+    "0,0": "System.remark", "0,2": "System.set_code", "0,7": "System.remark_with_event",
+    "0,9": "System.authorize_upgrade", "0,10": "System.authorize_upgrade_without_checks",
+    "4,0": "Balances.transfer_allow_death", "4,3": "Balances.transfer_keep_alive",
+    "10,0": "Emission.set_fund_share", "10,1": "Emission.set_validator_share",
+    "22,3": "Treasury.spend_local", "22,5": "Treasury.spend",
+    "23,0": "Bounties.propose_bounty", "23,1": "Bounties.approve_bounty",
+    "31,0": "Emergency.authorize_upgrade", "34,0": "Parameters.set",
+  };
+  function origin(r) {
+    const p = r.u8();
+    if (p === 0) {
+      const v = r.u8();
+      if (v === 0) return "Root";
+      if (v === 1) { r.bytes(32); return "Signed"; }
+      return v === 2 ? "None" : "System";
+    }
+    if (p === 28) return CUSTOM_ORIGINS[r.u8()] || "Custom";
+    return "pallet " + p;
+  }
+  function proposal(r) {
+    const kind = r.u8();
+    if (kind === 0) return { kind: "hash", hash: "0x" + toHex(r.bytes(32)) };
+    if (kind === 1) {
+      const call = r.vecBytes();
+      const name = CALLS[call[0] + "," + call[1]] || `call ${call[0]}.${call[1]}`;
+      let arg = "";
+      if (name.endsWith("authorize_upgrade") && call.length >= 34) arg = "0x" + toHex(call.slice(2, 34));
+      return { kind: "inline", name, arg };
+    }
+    const hash = "0x" + toHex(r.bytes(32)); const len = r.u32();
+    return { kind: "lookup", hash, len };
+  }
+  const deposit = (r) => ({ who: r.bytes(32), amount: r.u128() });
+  decode.referendum = (hex) => {
+    const r = new Reader(hex);
+    const v = r.u8();
+    if (v === 0) {
+      const track = r.u16();
+      return {
+        state: "Ongoing", track, trackName: TRACK_NAMES[track] || "track " + track,
+        origin: origin(r), proposal: proposal(r),
+        enactment: (() => { const k = r.u8(); const n = r.u32(); return { at: k === 0, n }; })(),
+        submitted: r.u32(), submissionDeposit: deposit(r),
+        decisionDeposit: r.option(() => deposit(r)),
+        deciding: r.option(() => ({ since: r.u32(), confirming: r.option(() => r.u32()) })),
+        tally: { ayes: r.u128(), nays: r.u128(), support: r.u128() },
+        inQueue: r.bool(),
+        alarm: r.option(() => ({ at: r.u32(), addr: [r.u32(), r.u32()] })),
+      };
+    }
+    const names = ["Ongoing", "Approved", "Rejected", "Cancelled", "TimedOut", "Killed"];
+    return { state: names[v] || "Unknown", at: r.u32() };
+  };
+  decode.accountFree = (hex) => { if (!hex) return 0n; const r = new Reader(hex); r.u32(); r.u32(); r.u32(); r.u32(); return r.u128(); };
+  decode.u32 = (hex) => (hex ? new Reader(hex).u32() : 0);
+  decode.u128 = (hex) => (hex ? new Reader(hex).u128() : 0n);
+  decode.bool = (hex) => (hex ? new Reader(hex).bool() : false);
+  decode.authorizedUpgrade = (hex) => (hex ? "0x" + toHex(new Reader(hex).bytes(32)) : null);
+  decode.bounty = (hex) => {
+    const r = new Reader(hex);
+    r.bytes(32);
+    const value = r.u128(), fee = r.u128(); r.u128(); r.u128();
+    const st = ["Proposed", "Approved", "Funded", "Curator proposed", "Active", "Pending payout", "Approved with curator"][r.u8()] || "Unknown";
+    return { value, fee, status: st };
+  };
+  decode.text = (hex) => (hex ? new TextDecoder().decode(new Reader(hex).vecBytes()) : "");
+  const keys = { storageKey, twox128, twox64concat, blake2_128concat, u32le, toHex };
+  return { Reader, decode, blake2b, ss58, ict, u32hex, UNIT, keys };
+})();
+/*ic:endlib*/
+
+(() => {
+  if (typeof document === "undefined") return;
+
+  const testnet = new URLSearchParams(location.search).get("net") === "testnet";
+  const RPCS = window.IctRpc ? IctRpc.list(testnet) : testnet ? ["wss://testnet-rpc.incentium.org"] : ["wss://rpc.incentium.org", "wss://rpc2.incentium.org"];
+  if (window.IctRpc) IctRpc.refresh(testnet, RPCS);
+  let rpcAt = 0, RPC = RPCS[0];
+  const $ = (id) => document.getElementById(id);
+  $("rpc-name").textContent = RPC;
+  const K = IC.keys, D = IC.decode;
+  const DAY = 7200;
+  let ws, nextId = 1, pending = new Map(), busy = false, lastRun = 0;
+  const call = (method, params) => new Promise((resolve, reject) => {
+    const id = nextId++;
+    pending.set(id, { resolve, reject });
+    ws.send(JSON.stringify({ id, jsonrpc: "2.0", method, params }));
+  });
+  const get = (key) => call("state_getStorage", [key]);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ict = (x, d = 0) => IC.ict(x, d);
+  const pct = (ppm, d = 1) => (ppm / 10000).toFixed(d).replace(/\.0+$/, "") + " %";
+  const stat = (v, label) => `<div class="stat"><b>${v}</b><span>${label}</span></div>`;
+  const u8 = (hex) => (hex ? new IC.Reader(hex).u8() : 0);
+  const u32or = (hex, dflt) => (hex ? D.u32(hex) : dflt);
+  async function safe(f, dflt = null) { try { return await f(); } catch (e) { return dflt; } }
+  function connect() {
+    try { ws = new WebSocket(RPC); } catch (e) { return down(); }
+    let opened = false;
+    ws.onopen = () => {
+      opened = true;
+      ws.send(JSON.stringify({ id: 0, jsonrpc: "2.0", method: "chain_subscribeNewHeads", params: [] }));
+      refresh();
+    };
+    ws.onmessage = (m) => {
+      const d = JSON.parse(m.data);
+      if (d.id && pending.has(d.id)) {
+        const p = pending.get(d.id); pending.delete(d.id);
+        return d.error ? p.reject(d.error) : p.resolve(d.result);
+      }
+      if (d.params && d.params.result && d.params.result.number) refresh();
+    };
+    ws.onerror = down;
+    ws.onclose = () => {
+      for (const p of pending.values()) p.reject("closed"); pending.clear();
+      if (!opened && RPCS.length > 1) {
+        rpcAt = (rpcAt + 1) % RPCS.length; RPC = RPCS[rpcAt];
+        $("rpc-name").textContent = RPC;
+        return setTimeout(connect, rpcAt ? 1000 : 10000);
+      }
+      setTimeout(connect, 10000);
+    };
+  }
+  function down() { $("status").textContent = "The chain cannot be reached right now. This page tries again every 10 seconds."; }
+
+  const L = { p: '<span class="lvl p">Parameters</span>', x: '<span class="lvl x">Protected</span>', r: '<span class="lvl r">Root</span>', c: '<span class="lvl c">in code</span> <span class="lvl r">Root</span>' };
+  const row = (name, val, how, note) => `<tr><td>${name}${note ? `<small>${note}</small>` : ""}</td><td class="v">${val}</td><td>${how}</td></tr>`;
+  const head = '<tr><th>Rule</th><th>Value now</th><th>Changed by</th></tr>';
+  const days = (blocks) => { const d = blocks / DAY; return (Number.isInteger(d) ? d : d.toFixed(1)) + " days"; };
+  const NA = "—";
+  async function refresh() {
+    if (busy || Date.now() - lastRun < 30000) return;
+    busy = true; lastRun = Date.now();
+    try {
+      const now = D.u32(await get(K.storageKey("System", "Number")));
+      const ver = await call("state_getRuntimeVersion", []);
+      $("ver").textContent = ver.specVersion;
+      const issued = D.u128(await get(K.storageKey("Emission", "TotalIssued")));
+      const halvings = u8(await get(K.storageKey("Emission", "Halvings")));
+      const fundShare = u32or(await get(K.storageKey("Emission", "FundShare")), 100000);
+      const bpShare = u32or(await get(K.storageKey("Emission", "ValidatorShare")), 20000);
+      const epShare = u32or(await get(K.storageKey("Emission", "EndpointShare")), 0);
+      const floor = u32or(await get(K.storageKey("Consensus", "Sn0FloorPpm")), 500000);
+      const auction = await safe(async () => D.auction(await call("state_call", ["SubnetRegistryApi_auction", "0x"])));
+      const bp = await safe(async () => D.bpOverview(await call("state_call", ["BlockProducersApi_overview", "0x"])));
+      const ep = await safe(async () => {
+        const h = await get(K.storageKey("Endpoints", "CurrentParams"));
+        if (!h) return { deposit: 100n * IC.UNIT, minScore: 90, capPpm: 100000 };
+        const r = new IC.Reader(h); return { deposit: r.u128(), minScore: r.u8(), capPpm: r.u32() };
+      });
+      const reqReturn = u32or(await safe(() => get(K.storageKey("SubnetPools", "RequiredReturnPpm"))), 200000);
+      const bonus = u32or(await safe(() => get(K.storageKey("SubnetPools", "NextBonusPpm"))), 500000);
+      const perDay = 7200n * IC.UNIT >> BigInt(halvings);
+      const sn0Rest = 1000000 - fundShare;
+
+      $("status").innerHTML = `Runtime <b>${ver.specVersion}</b> at block ${now.toLocaleString()}`;
+      $("t-coin").innerHTML = head + [
+        row("Maximum supply", "21,000,000 ICT", L.c, "Never more ICT than this, ever."),
+        row("Issuance today", `${ict(perDay)} ICT a day`, L.c, `7,200 ICT a day at the start, halving about every four years. Halvings so far: ${halvings}.`),
+        row("Issued so far", `${ict(issued)} ICT`, "", "Read from the chain; grows every block."),
+        row("Allocation to investors or the team", "none", L.c, "Every ICT is mined or earned. 100 ICT at genesis paid the first fees."),
+      ].join("");
+      $("t-split").innerHTML = head + [
+        row("SN0's minimum share of all issuance", pct(floor), L.x, "As subnets open, SN0 never drops below this."),
+        row("Fund's share of SN0's issuance", pct(fundShare), L.p, "Pays the block producers and the public nodes below; the community fund keeps the rest."),
+        row("&nbsp;&nbsp;of which: block producers", pct(bpShare), L.p, "Plus all transaction fees."),
+        row("&nbsp;&nbsp;of which: public RPC and archive nodes", epShare ? `up to ${pct(epShare)}` : "0 % (not switched on yet)", L.p, "Paid only to endpoints that pass their health checks."),
+        row("&nbsp;&nbsp;of which: the community fund keeps", pct(Math.max(0, fundShare - bpShare - epShare)), L.p),
+        row("SN0 miners and validators", `${pct(sn0Rest)} of SN0's issuance`, L.c, "Split by the SN0 rules: miners 2/3, validators 1/3."),
+        row("Each new subnet", "miners 50 % · validators and stakers 38 % · owner 12 %", L.c),
+      ].join("");
+      $("t-subnets").innerHTML = head + [
+        row("When Subnet 1 can open", "day 180 · 300 active miners · admin key gone and 3 referenda passed · Alpha live", L.c, "All four must hold; then it opens by itself. Progress on the Subnets page."),
+        row("Number of subnet slots", auction ? `${auction.subnetCount} of ${auction.maxSubnets} used` : NA, L.p, "Rises by itself on an automatic ladder; governance can also raise it."),
+        row("Time between new subnets", auction ? days(auction.minSpacing) : NA, L.p, "Never under 30 days."),
+        row("Auction start price", auction ? `${ict(auction.startPrice)} ICT` : NA, L.c, "Subnet 1 starts at 50,000 ICT; later slots at 4 × the previous sale. Falls 25 % a day."),
+        row("Auction floor", auction ? `${ict(auction.floor)} ICT` : NA, L.c, "1,000 ICT for SN1, lower for later slots."),
+        row("Alpha pool: required return", pct(reqReturn, 0), L.p, "Used to set a new pool's start price."),
+        row("Alpha bonus to participants", pct(bonus, 0) + " of daily Alpha", L.p, "The rest goes to the pool."),
+      ].join("");
+      $("t-nodes").innerHTML = head + [
+        row("Block producer slots", bp ? String(bp.slots) : NA, L.p, bp ? `${bp.elected} elected now, ${bp.candidates} candidates.` : ""),
+        row("Minimum bond to produce blocks", bp ? `${ict(bp.minValidatorBond)} ICT` : NA, L.p),
+        row("Minimum to nominate", bp ? `${ict(bp.minNominatorBond)} ICT` : NA, L.p),
+        row("Public endpoint deposit", ep ? `${ict(ep.deposit)} ICT` : NA, L.p, "Held while an RPC or archive endpoint is registered."),
+        row("Endpoint health score for pay", ep ? `${ep.minScore} %` : NA, L.p),
+        row("Most one owner can get from the endpoint pot", ep ? `${pct(ep.capPpm, 0)} a day` : NA, L.p),
+      ].join("");
+      $("t-treasury").innerHTML = head + [
+        row("Burn of unspent funds", "0 %", L.c, "Nothing is burned; unspent funds stay in the fund."),
+        row("Spend period", "1 day", L.c, "Approved spends are paid out once a day."),
+        row("Time to claim a payout", "30 days", L.c),
+        row("Small spends", "up to 1,000 ICT", L.c, "Faster track with lower thresholds."),
+      ].join("");
+    } catch (e) {
+      $("status").textContent = "Could not read the parameters from the chain right now.";
+    } finally { busy = false; }
+  }
+  connect();
+})();
+
+</script>
+</body>
+</html>

@@ -166,9 +166,9 @@
         <button class="ic-tab" type="button" aria-expanded="false">Govern</button>
         <div class="ic-menu">
           <a href="https://incentium.org/governance/" data-site="governance"><b>Referenda</b><small>Proposals and votes</small></a>
-          <span class="ic-soon"><b>Treasury &amp; bounties</b><small>What the treasury holds and pays for</small></span>
+          <a href="https://incentium.org/treasury/" data-site="treasury"><b>Treasury &amp; bounties</b><small>What the treasury holds and pays for</small></a>
           <a href="https://incentium.org/subnets/#criteria"><b>SN1 unlock progress</b><small>The open criteria for the first subnet</small></a>
-          <span class="ic-soon"><b>Parameters</b><small>Settings governance can change</small></span>
+          <a href="https://incentium.org/parameters/" data-site="parameters"><b>Parameters</b><small>Settings governance can change</small></a>
         </div>
       </div>
       <div class="ic-grp">
@@ -184,8 +184,8 @@
       <div class="ic-grp">
         <button class="ic-tab" type="button" aria-expanded="false">About</button>
         <div class="ic-menu">
-          <span class="ic-soon"><b>News</b><small>Updates from the network</small></span>
-          <a href="https://incentium.org/events/" data-site="events"><b>Events &amp; Presentations</b><small>Talks, slides and meetings</small></a>
+          <a href="https://incentium.org/news/" data-site="news"><b>News</b><small>Updates from the network</small></a>
+          <a href="https://incentium.org/videos/" data-site="videos"><b>Videos</b><small>Launches, explainers and talks</small></a>
           <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg"><b>Brand kit</b><small>Logo files</small></a>
           <a href="mailto:mail@incentium.org"><b>Contact</b><small>mail@incentium.org</small></a>
         </div>
@@ -265,7 +265,7 @@
   if (document.body) markCurrent(); else document.addEventListener("DOMContentLoaded", markCurrent);
   // Mainnet / Testnet: shown on the pages that read ?net=testnet; the choice follows the
   // links to the other incentium.org pages.
-  var NET_PAGES = ["/subnets/", "/pools/", "/validators/", "/governance/"];
+  var NET_PAGES = ["/subnets/", "/pools/", "/validators/", "/governance/", "/treasury/", "/parameters/"];
   var here = location.hostname === "incentium.org" || location.hostname === "www.incentium.org";
   var testnet = new URLSearchParams(location.search).get("net") === "testnet";
   if (here && NET_PAGES.indexOf(location.pathname) >= 0) {
@@ -2241,6 +2241,8 @@
       <div><h4>Govern</h4>
         <a href="https://incentium.org/governance/">Referenda</a>
         <a href="https://incentium.org/subnets/#criteria">SN1 unlock progress</a>
+        <a href="https://incentium.org/treasury/">Treasury &amp; bounties</a>
+        <a href="https://incentium.org/parameters/">Parameters</a>
       </div>
       <div><h4>Learn</h4>
         <a href="https://incentium.org/whitepaper/">Whitepaper</a>
@@ -2250,7 +2252,8 @@
         <a href="https://git.incentium.org/incentium/incentium-chain">Source code</a>
       </div>
       <div><h4>About</h4>
-        <a href="https://incentium.org/events/">Events &amp; Presentations</a>
+        <a href="https://incentium.org/news/">News</a>
+        <a href="https://incentium.org/videos/">Videos</a>
         <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg">Brand kit</a>
         <a href="mailto:mail@incentium.org">Contact</a>
       </div>
