@@ -67,7 +67,9 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     // 16: launch period ends on 1 January 2027; SN0's floor is a protected parameter; the
     //     fund and the endpoints take their shares from SN0's part only.
     // 17: swap retire keys (`swap.retire`, one-way); SN1 no longer needs the swap attestation.
-    spec_version: 17,
+    // 18 (testnet): no code change: built with `--features metadata-hash`, so CheckMetadataHash
+    //     works (17 was built without it; Talisman/Ledger got "Unknown Transaction Validity").
+    spec_version: 18,
     impl_version: 1,
     apis: apis::RUNTIME_API_VERSIONS,
     // 2: the transaction extensions changed (EthSetOrigin added).
