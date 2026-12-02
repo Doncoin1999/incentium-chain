@@ -52,11 +52,22 @@ key() {
 
 balance() { echo "$(ME): $(cast balance --rpc-url "$RPC" --ether "$(ME)") ICT"; }
 
-deploy_one() {
-  local bc out
+deploy_one() {   # $1 artifact -> address. A fresh gas price each try gives a new transaction hash, so a
+  local bc out gp  # transaction the node rejected earlier (and banned for ~30 min) is never resent as is.
   bc=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['bytecode'])" "$1")
-  out=$(cast send --rpc-url "$RPC" --private-key "$(PK)" --json --create "$bc")
-  python3 -c "import json,sys; r=json.loads(sys.argv[1]); assert r['status'] in ('0x1',1), r; print(r['contractAddress'])" "$out"
+  gp=$(( $(cast gas-price --rpc-url "$RPC") + RANDOM % 1000 + 1 ))
+  out=$(cast send --rpc-url "$RPC" --private-key "$(PK)" --gas-price "$gp" --json --create "$bc" 2>&1 || true)
+  python3 - "$out" <<'P'
+import json, sys
+t = sys.argv[1].strip()
+try: r = json.loads(t[t.index("{"):])
+except Exception: sys.exit("cast said: " + t[:600])
+if "success" in r and "schema_version" in r:
+    if not r["success"]: sys.exit("cast error: " + "; ".join(e.get("message", "") for e in r.get("errors", [])))
+    r = r["data"]
+if str(r.get("status")) not in ("0x1", "1"): sys.exit("transaction failed: " + json.dumps(r)[:600])
+print(r["contractAddress"])
+P
 }
 
 deploy() {
@@ -66,8 +77,10 @@ deploy() {
     mkdir -p "$A"; ( cd "$A" && npm pack -q @safe-global/safe-contracts@1.4.1 >/dev/null && tar xzf safe-global-safe-contracts-1.4.1.tgz )
   fi
   local B=$A/package/build/artifacts/contracts
-  echo "deploying SafeProxyFactory…";            FACTORY=$(deploy_one "$B/proxies/SafeProxyFactory.sol/SafeProxyFactory.json")
-  echo "deploying CompatibilityFallbackHandler…"; HANDLER=$(deploy_one "$B/handler/CompatibilityFallbackHandler.sol/CompatibilityFallbackHandler.json")
+  echo "deploying SafeProxyFactory…";            FACTORY=$(deploy_one "$B/proxies/SafeProxyFactory.sol/SafeProxyFactory.json") || die "factory not deployed"
+  echo "   $FACTORY"
+  echo "deploying CompatibilityFallbackHandler…"; HANDLER=$(deploy_one "$B/handler/CompatibilityFallbackHandler.sol/CompatibilityFallbackHandler.json") || die "handler not deployed"
+  echo "   $HANDLER"
   echo "deploying SafeL2 (singleton)…"
   if ! SINGLETON=$(deploy_one "$B/SafeL2.sol/SafeL2.json" 2>/dev/null); then
     echo "SafeL2 failed, deploying Safe instead…"; SINGLETON=$(deploy_one "$B/Safe.sol/Safe.json")
