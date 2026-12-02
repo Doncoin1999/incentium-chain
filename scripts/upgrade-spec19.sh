@@ -15,7 +15,7 @@ BUNDLE=${BUNDLE:-$HOME/incentium-mainnet-spec17-evm.bundle}
 REPO=${REPO:-$HOME/incentium-chain}
 SRC=$HOME/incentium-build/spec19
 export CARGO_TARGET_DIR=$HOME/incentium-build/target-mainnet
-WASM_OUT=$HOME/incentium-runtime-spec19-mainnet.wasm
+WASM_OUT=${WASM_OUT:-$HOME/incentium-runtime-spec19-mainnet.wasm}
 MAINNET=${MAINNET:-wss://rpc.incentium.org}
 CHECK=$HOME/spec19-check
 die() { echo "error: $*" >&2; exit 1; }
