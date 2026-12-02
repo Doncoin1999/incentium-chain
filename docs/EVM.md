@@ -76,9 +76,12 @@ rustup target add wasm32v1-none wasm32-unknown-unknown    # this SDK builds the 
 rustup component add rust-src
 
 cargo test -p incentium-runtime                 # 15 tests
-cargo build --release -p incentium-runtime      # only the runtime: what an upgrade needs
+cargo build --release -p incentium-runtime --features metadata-hash   # only the runtime: what an upgrade needs
 ```
 
+- **Always pass `--features metadata-hash`.** Built without it, the wasm lacks the metadata hash and
+  every wallet with CheckMetadataHash on (Talisman, Ledger) gets "Unknown Transaction Validity"
+  (this happened with runtimes 17 and 18; fixed in 19). The node build turns it on by itself.
 - Without `wasm32v1-none`, cargo prints a warning and **skips the wasm**; the tests still pass, so
   check that the wasm file exists.
 - The node itself needs `protoc` (`protobuf-compiler`).

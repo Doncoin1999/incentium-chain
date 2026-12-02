@@ -2,7 +2,7 @@
 """Upgrade a chain's runtime with sudo(set_code) and check the result.
 
 Unlike upgrade_runtime.py (which takes the wasm embedded in a node binary), this installs a wasm
-file directly, e.g. one built with `cargo build --release -p incentium-runtime`, and afterwards
+file directly, e.g. one built with `cargo build --release -p incentium-runtime --features metadata-hash`, and afterwards
 checks that blocks advance and that the EVM (pallet-revive) is in place.
 
 Rehearsal on a throwaway dev chain (sudo is //Alice):

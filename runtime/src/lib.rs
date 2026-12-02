@@ -69,7 +69,11 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     // 17: swap retire keys (`swap.retire`, one-way); SN1 no longer needs the swap attestation.
     //     Mainnet runtime 17 (from 8/9): everything above, the EVM with chain ID 428428 and the
     //     SwapTermsToV2 migration.
-    spec_version: 18,
+    // 18: no swap order size limit.
+    // 19: no code change: built with `--features metadata-hash`, so CheckMetadataHash works again
+    //     (17 and 18 were built without it and wallets with the check on, such as Talisman and
+    //     Ledger, got "Unknown Transaction Validity").
+    spec_version: 19,
     impl_version: 1,
     apis: apis::RUNTIME_API_VERSIONS,
     // 2: the transaction extensions changed (EthSetOrigin added).

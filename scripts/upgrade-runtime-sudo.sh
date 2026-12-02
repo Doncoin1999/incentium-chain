@@ -74,7 +74,7 @@ grep -E "^test result" "$HOME/incentium-build/upgrade-$NET-tests.log" | sed 's/^
 echo "  all tests passed"
 
 step "6/7 Build the runtime (wasm)"
-cargo build --release -q -p incentium-runtime
+cargo build --release -q -p incentium-runtime --features metadata-hash
 WASM="$BUILD/target/release/wbuild/incentium-runtime/incentium_runtime.compact.compressed.wasm"
 [ -f "$WASM" ] || { echo "wasm not found at $WASM"; exit 1; }
 cp "$WASM" "$HOME/incentium-runtime-spec$TARGET-$NET.wasm"
