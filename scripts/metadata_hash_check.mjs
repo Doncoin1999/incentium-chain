@@ -2,7 +2,7 @@
 // Talisman and Ledger sign? Meant for a Chopsticks fork (it gives //Alice 1,000 ICT there with
 // dev_setStorage). Exit code 0 = accepted, 3 = rejected.
 //
-//   node metadata_hash_check.mjs ws://127.0.0.1:8000
+//   node metadata_hash_check.mjs ws://127.0.0.1:8000 [expected specVersion]
 import { ApiPromise, WsProvider } from "@polkadot/api";
 import { Keyring } from "@polkadot/keyring";
 import { cryptoWaitReady } from "@polkadot/util-crypto";
@@ -15,6 +15,11 @@ const provider = new WsProvider(url);
 const api = await ApiPromise.create({ provider, noInitWarn: true });
 const v = api.runtimeVersion;
 console.log(`chain ${(await api.rpc.system.chain()).toString()}, specVersion ${v.specVersion}, transactionVersion ${v.transactionVersion}`);
+const want = process.argv[3];
+if (want && String(v.specVersion) !== want) {
+  console.log(`  WRONG RUNTIME: expected specVersion ${want}; this is not the fork that was meant to be tested`);
+  await api.disconnect(); process.exit(4);
+}
 
 const kr = new Keyring({ type: "sr25519", ss58Format: 42 });
 const alice = kr.addFromUri("//Alice"), bob = kr.addFromUri("//Bob");

@@ -44,34 +44,94 @@ build() {
   [ -f "$w" ] || die "wasm not built (is wasm32v1-none installed?)"
   cp "$w" "$WASM_OUT"
   echo "wasm: $WASM_OUT  $(du -h "$WASM_OUT" | cut -f1)  sha256 $(sha256sum "$WASM_OUT" | cut -d' ' -f1)"
-  cp "$SRC/scripts/upgrade_runtime_wasm.py" "$SRC/scripts/metadata_hash_check.mjs" "$HOME/"
+  cp "$SRC/scripts/upgrade_runtime_wasm.py" "$HOME/"
   echo "next: bash $0 rehearse"
 }
 
-fork() {   # $1 = "" or a wasm to override with; runs the check against a fresh fork; prints its result
-  local log=$CHECK/chopsticks.log pid rc
-  ( cd "$CHECK" && npx -y @acala-network/chopsticks@latest --endpoint "$MAINNET" --port 8000 \
-      --build-block-mode Instant ${1:+--wasm-override "$1"} > "$log" 2>&1 ) & pid=$!
-  for _ in $(seq 1 120); do
-    curl -s -m 2 -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"system_chain","params":[]}' http://127.0.0.1:8000 2>/dev/null | grep -q result && break
+fork() {   # $1 port  $2 expected specVersion  $3 "" or a wasm to override with; prints the check's result
+  local port=$1 want=$2 log=$CHECK/chopsticks-$1.log rc=0
+  pkill -f "chopsticks.*--port $port" 2>/dev/null || true; sleep 1
+  ( cd "$CHECK" && exec npx -y @acala-network/chopsticks@latest --endpoint "$MAINNET" --port "$port" \
+      --build-block-mode Instant ${3:+--wasm-override "$3"} ) > "$log" 2>&1 &
+  for _ in $(seq 1 150); do
+    curl -s -m 2 -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"system_chain","params":[]}' "http://127.0.0.1:$port" 2>/dev/null | grep -q result && break
     sleep 2
   done
-  set +e; ( cd "$CHECK" && node metadata_hash_check.mjs ws://127.0.0.1:8000 ); rc=$?; set -e
-  pkill -P $pid 2>/dev/null || true; kill $pid 2>/dev/null || true; sleep 2
+  set +e; ( cd "$CHECK" && node metadata_hash_check.mjs "ws://127.0.0.1:$port" "$want" ); rc=$?; set -e
+  pkill -f "chopsticks.*--port $port" 2>/dev/null || true; sleep 1
   return $rc
 }
 
 rehearse() {
-  mkdir -p "$CHECK"; cp "$HOME/metadata_hash_check.mjs" "$CHECK/" 2>/dev/null || cp "$SRC/scripts/metadata_hash_check.mjs" "$CHECK/"
+  mkdir -p "$CHECK"
+  # the check itself (same as scripts/metadata_hash_check.mjs), written fresh every time
+  cat > "$CHECK/metadata_hash_check.mjs" <<'MJS'
+// Does the chain at <url> accept a transaction signed with CheckMetadataHash ON (mode 1), the way
+// Talisman and Ledger sign? Meant for a Chopsticks fork (it gives //Alice 1,000 ICT there with
+// dev_setStorage). Exit code 0 = accepted, 3 = rejected.
+//
+//   node metadata_hash_check.mjs ws://127.0.0.1:8000 [expected specVersion]
+import { ApiPromise, WsProvider } from "@polkadot/api";
+import { Keyring } from "@polkadot/keyring";
+import { cryptoWaitReady } from "@polkadot/util-crypto";
+import { u8aToHex } from "@polkadot/util";
+import { merkleizeMetadata } from "@polkadot-api/merkleize-metadata";
+
+const url = process.argv[2] || "ws://127.0.0.1:8000";
+await cryptoWaitReady();
+const provider = new WsProvider(url);
+const api = await ApiPromise.create({ provider, noInitWarn: true });
+const v = api.runtimeVersion;
+console.log(`chain ${(await api.rpc.system.chain()).toString()}, specVersion ${v.specVersion}, transactionVersion ${v.transactionVersion}`);
+const want = process.argv[3];
+if (want && String(v.specVersion) !== want) {
+  console.log(`  WRONG RUNTIME: expected specVersion ${want}; this is not the fork that was meant to be tested`);
+  await api.disconnect(); process.exit(4);
+}
+
+const kr = new Keyring({ type: "sr25519", ss58Format: 42 });
+const alice = kr.addFromUri("//Alice"), bob = kr.addFromUri("//Bob");
+await provider.send("dev_setStorage", [{ System: { Account: [[[alice.address], { providers: 1, data: { free: "1000000000000" } }]] } }]);
+
+const opaque = await api.call.metadata.metadataAtVersion(15);
+const bytes = opaque.unwrap().toU8a(true);
+const hash = u8aToHex(merkleizeMetadata(bytes, { decimals: 9, tokenSymbol: "ICT" }).digest());
+console.log(`metadata hash (computed from the runtime's metadata, ICT, 9 decimals): ${hash}`);
+
+async function send(label, opts) {
+  const tx = api.tx.balances.transferKeepAlive(bob.address, 1_000_000_000n);
+  try {
+    await new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error("no block within 60 s")), 60000);
+      tx.signAndSend(alice, opts, ({ status, dispatchError }) => {
+        if (dispatchError) { clearTimeout(t); reject(new Error("dispatch error " + dispatchError.toString())); }
+        if (status.isInBlock || status.isFinalized) { clearTimeout(t); resolve(); }
+      }).catch((e) => { clearTimeout(t); reject(e); });
+    });
+    console.log(`  ${label}: ACCEPTED`);
+    return true;
+  } catch (e) {
+    console.log(`  ${label}: REJECTED (${e.message.split("\n")[0]})`);
+    return false;
+  }
+}
+
+const off = await send("check off (mode 0, like scripts)", {});
+const on = await send("check on  (mode 1, like Talisman/Ledger)", { mode: 1, metadataHash: hash });
+await api.disconnect();
+console.log(on && off ? "RESULT: OK, wallets with CheckMetadataHash can sign" : "RESULT: NOT OK");
+process.exit(on && off ? 0 : 3);
+MJS
   if [ ! -d "$CHECK/node_modules/@polkadot-api/merkleize-metadata" ]; then
     ( cd "$CHECK" && { [ -f package.json ] || echo '{"type":"module"}' > package.json; } && \
       npm i -s @polkadot/api @polkadot/keyring @polkadot/util @polkadot/util-crypto @polkadot-api/merkleize-metadata )
   fi
-  echo "=== 1) mainnet as it is now"
-  if fork ""; then echo "   (already accepted: the live runtime has the hash)"; else echo "   rejected, as expected before the upgrade"; fi
+  pkill -f "chopsticks" 2>/dev/null || true
+  echo "=== 1) mainnet as it is now (fork, port 8100)"
+  if fork 8100 "" ""; then echo "   (already accepted: the live runtime has the hash)"; else echo "   rejected, as expected before the upgrade"; fi
   [ -f "$WASM_OUT" ] || { echo "no $WASM_OUT: run build first"; return 0; }
-  echo "=== 2) mainnet with the new runtime 19 ($WASM_OUT)"
-  if fork "$WASM_OUT"; then echo; echo "REHEARSAL PASSED: copy the wasm to server A and run: bash $0 upgrade"
+  echo "=== 2) mainnet with the new runtime 19 (fork with $WASM_OUT, port 8101)"
+  if fork 8101 19 "$WASM_OUT"; then echo; echo "REHEARSAL PASSED: copy the wasm to server A and run: bash $0 upgrade"
   else echo; echo "REHEARSAL FAILED: do not upgrade; send this output to Claude"; exit 1; fi
 }
 
