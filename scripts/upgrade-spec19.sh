@@ -48,17 +48,23 @@ build() {
   echo "next: bash $0 rehearse"
 }
 
-fork() {   # $1 port  $2 expected specVersion  $3 "" or a wasm to override with; prints the check's result
-  local port=$1 want=$2 log=$CHECK/chopsticks-$1.log rc=0
-  pkill -f "chopsticks.*--port $port" 2>/dev/null || true; sleep 1
-  ( cd "$CHECK" && exec npx -y @acala-network/chopsticks@latest --endpoint "$MAINNET" --port "$port" \
-      --build-block-mode Instant ${3:+--wasm-override "$3"} ) > "$log" 2>&1 &
+fork() {   # $1 port to ask for  $2 expected specVersion ("" = any)  $3 "" or a wasm to override with
+  # Chopsticks moves to the next free port when the one asked for is busy, so the port is read
+  # from its log. It runs in its own process group so that all of it can be stopped afterwards.
+  local want=$2 log=$CHECK/chopsticks-$1.log rc=0 pid port=""
+  setsid bash -c 'cd "$1" && shift && exec npx -y @acala-network/chopsticks@latest "$@"' _ "$CHECK" \
+    --endpoint "$MAINNET" --port "$1" --build-block-mode Instant ${3:+--wasm-override "$3"} > "$log" 2>&1 &
+  pid=$!
   for _ in $(seq 1 150); do
-    curl -s -m 2 -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"system_chain","params":[]}' "http://127.0.0.1:$port" 2>/dev/null | grep -q result && break
+    port=$(grep -oE 'listening on http://[^ ]*:[0-9]+' "$log" 2>/dev/null | grep -oE '[0-9]+$' | head -1 || true)
+    [ -n "$port" ] && break
+    kill -0 $pid 2>/dev/null || break
     sleep 2
   done
-  set +e; ( cd "$CHECK" && node metadata_hash_check.mjs "ws://127.0.0.1:$port" "$want" ); rc=$?; set -e
-  pkill -f "chopsticks.*--port $port" 2>/dev/null || true; sleep 1
+  if [ -z "$port" ]; then echo "   the fork did not start; last lines of $log:"; tail -20 "$log"; kill -- -$pid 2>/dev/null || true; return 5; fi
+  echo "   fork listening on port $port"
+  set +e; ( cd "$CHECK" && timeout 300 node metadata_hash_check.mjs "ws://127.0.0.1:$port" "$want" ); rc=$?; set -e
+  kill -- -$pid 2>/dev/null || true; sleep 2; kill -9 -- -$pid 2>/dev/null || true
   return $rc
 }
 
@@ -127,10 +133,10 @@ MJS
       npm i -s @polkadot/api @polkadot/keyring @polkadot/util @polkadot/util-crypto @polkadot-api/merkleize-metadata )
   fi
   pkill -f "chopsticks" 2>/dev/null || true
-  echo "=== 1) mainnet as it is now (fork, port 8100)"
+  echo "=== 1) mainnet as it is now (fork)"
   if fork 8100 "" ""; then echo "   (already accepted: the live runtime has the hash)"; else echo "   rejected, as expected before the upgrade"; fi
   [ -f "$WASM_OUT" ] || { echo "no $WASM_OUT: run build first"; return 0; }
-  echo "=== 2) mainnet with the new runtime 19 (fork with $WASM_OUT, port 8101)"
+  echo "=== 2) mainnet with the new runtime 19 (fork with $WASM_OUT)"
   if fork 8101 19 "$WASM_OUT"; then echo; echo "REHEARSAL PASSED: copy the wasm to server A and run: bash $0 upgrade"
   else echo; echo "REHEARSAL FAILED: do not upgrade; send this output to Claude"; exit 1; fi
 }
