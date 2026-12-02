@@ -84,9 +84,10 @@ async function connect() {
     }
     const signer = await new E.BrowserProvider(window.ethereum).getSigner();
     account = E.getAddress(await signer.getAddress());
-    await load();
+    if (!$("safe").value.trim()) { owners = []; $("who").innerHTML = `${short(account)} connected · <span class="bad">enter the Safe address and press Load</span>`; return; }
+    if (!(await load())) { $("who").textContent = short(account) + " connected"; return; }
     const isOwner = owners.includes(account);
-    $("who").innerHTML = `${short(account)} ${isOwner ? '<span class="ok">is an owner</span>' : '<span class="bad">is not an owner</span>'}`;
+    $("who").innerHTML = `${short(account)} ${isOwner ? '<span class="ok">is an owner</span>' : '<span class="bad">is not an owner of this Safe</span>'}`;
   } catch (e) { log("MetaMask: " + (e.shortMessage || e.message), true); }
 }
 async function signer() {
@@ -212,7 +213,7 @@ async function execute() {
 }
 
 // ---- wiring ----
-$("load").onclick = load;
+$("load").onclick = async () => { if (await load() && account) $("who").innerHTML = `${short(account)} ${owners.includes(account) ? '<span class="ok">is an owner</span>' : '<span class="bad">is not an owner of this Safe</span>'}`; };
 $("connect").onclick = connect;
 $("action").onchange = () => { for (const k of ["cap", "swap", "custom"]) $("f-" + k).classList.toggle("hide", $("action").value !== k); };
 $("prop").onclick = propose;
