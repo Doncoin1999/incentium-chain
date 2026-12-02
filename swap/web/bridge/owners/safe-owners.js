@@ -48,16 +48,20 @@ function safeC(runner) { return new E.Contract(addr("safe"), SAFE_ABI, runner ||
 async function load() {
   try {
     net = NETS[$("net").value];
-    ro = new E.JsonRpcProvider(net.rpc, net.chainId, { staticNetwork: true });
+    ro = new E.JsonRpcProvider(net.rpc, net.chainId, { staticNetwork: true, batchMaxCount: 1 });
     const s = safeC();
-    [owners, threshold, nonce] = await Promise.all([s.getOwners(), s.getThreshold(), s.nonce()]);
+    if ((await ro.getCode(addr("safe"))) === "0x") throw new Error(`there is no contract at ${addr("safe")} on ${net.name} (chain ${net.chainId}). Check the network and the address.`);
+    try { [owners, threshold, nonce] = await Promise.all([s.getOwners(), s.getThreshold(), s.nonce()]); }
+    catch { throw new Error(`${addr("safe")} is a contract, but not a Safe.`); }
     owners = owners.map(E.getAddress);
     const rows = [["Safe", `<span class="mono">${esc(addr("safe"))}</span>`],
       ["Owners", owners.map((o) => `<div class="mono">${o}${account && o === account ? ' <span class="ok">(you)</span>' : ""}</div>`).join("")],
       ["Signatures needed", `${threshold} of ${owners.length}`], ["Next request number (nonce)", String(nonce)]];
     if ($("cap").value.trim()) {
       const c = new E.Contract(addr("cap"), CAP_ABI, ro);
-      const [mx, lvl, own] = await Promise.all([c.maxCapacity(), c.calculateCurrentLevel(), c.owner()]);
+      let mx, lvl, own;
+      try { [mx, lvl, own] = await Promise.all([c.maxCapacity(), c.calculateCurrentLevel(), c.owner()]); }
+      catch { throw new Error(`the cap module address ${addr("cap")} is not a cap module on ${net.name}. Leave that field empty until the bridge is deployed.`); }
       rows.push(["Daily cap now", `${fmt(mx)} ICT per 24 h`], ["Left in the cap right now", `${fmt(lvl)} ICT`],
         ["Cap module owner", E.getAddress(own) === addr("safe") ? '<span class="ok">the Safe ✓</span>' : `<span class="bad">${esc(own)} (not the Safe!)</span>`]);
     }
