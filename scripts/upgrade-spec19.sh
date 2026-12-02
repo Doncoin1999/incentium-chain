@@ -32,7 +32,14 @@ build() {
   if [ -d "$SRC" ]; then git -C "$SRC" checkout -q --detach "$c"; else mkdir -p "$(dirname "$SRC")"; git -C "$REPO" worktree add -q --detach "$SRC" "$c"; fi
   grep -q 'spec_version: 19,' "$SRC/runtime/src/lib.rs" || die "the bundle does not have spec_version 19"
   echo "building ${c:0:10} (spec 19) with --features metadata-hash; output in $CARGO_TARGET_DIR"
-  ( cd "$SRC" && nice -n 19 cargo build --release -j 2 -p incentium-runtime --features metadata-hash )
+  # The wasm is built in a separate cargo project under wbuild/. It must use the workspace's
+  # Cargo.lock: point it at the source and start that project afresh, or it resolves the newest
+  # crates (an unlocked alloy-trie breaks pallet-revive 0.22).
+  export WASM_BUILD_WORKSPACE_HINT="$SRC"
+  rm -rf "$CARGO_TARGET_DIR/release/wbuild/incentium-runtime"
+  ( cd "$SRC" && nice -n 19 cargo build --release --locked -j 2 -p incentium-runtime --features metadata-hash )
+  local lock=$CARGO_TARGET_DIR/release/wbuild/incentium-runtime/Cargo.lock
+  grep -A1 'name = "alloy-trie"' "$lock" | grep -q '0.9.8' || die "the wasm build did not use the locked versions ($lock)"
   local w=$CARGO_TARGET_DIR/release/wbuild/incentium-runtime/incentium_runtime.compact.compressed.wasm
   [ -f "$w" ] || die "wasm not built (is wasm32v1-none installed?)"
   cp "$w" "$WASM_OUT"
