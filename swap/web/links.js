@@ -6,5 +6,5 @@ window.ICT_LINKS = {
   poolChart: "",                    // e.g. a DEXScreener page for the pool
   testnetBridge: "https://bridge-testnet.incentium.org/",
   testnetIctOnBase: "0xfcFc8a96858cEDD9e0F480DcF4dc9874B7E1c311",
-  capPerDay: "10,000",              // ICT per 24 hours, each direction
+  capPerDay: "25,000",              // ICT per 24 hours, each direction
 };

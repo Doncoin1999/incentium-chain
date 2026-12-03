@@ -125,14 +125,14 @@ options: {{}}
     # status card
     tip = c("src/components/tip/TipCard.tsx")
     sub(tip, "Bridge Tokens with Hyperlane Warp Routes!",
-        "Testnet rehearsal: test ICT only" if n["is_testnet"] else "Open with caps; full audit pending")
+        "Testnet rehearsal: test ICT only" if n["is_testnet"] else "Beta: still being tested")
     sub(tip, """Warp Routes make it easy to permissionlessly take your tokens interchain. Fork this template
         to get started!""",
         f"""Moves ICT between {n['inc_name']} and {n['base_name']}. At most {a.cap} ICT per 24 hours can cross
         in each direction; larger transfers wait until the limit allows them. Messages from Incentium
-        need 2 of 3 independent validators; a guardian pauses the bridge if the books ever disagree.
-        The configuration has had a short review, not a full audit: use small amounts.""")
-    sub(tip, "href={links.github}", "href=\"https://incentium.org/trade-evm/\"")
+        need 2 of 3 validator signatures, checked automatically; a guardian pauses the bridge if the
+        books ever disagree. Start with a small amount.""")
+    sub(tip, "href={links.github}", "href=\"https://ict-swap.com/bridge/\"")
 
     # logos
     for f in ("app-logo.svg", "app-name.svg", "app-title.svg"):

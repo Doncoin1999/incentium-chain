@@ -30,7 +30,7 @@
 
   <nav class="toc" aria-label="On this page"><a href="#idea">How it works</a><a href="#ready">Checklist</a><a href="#s1">1 · ICT into MetaMask</a><a href="#s2">2 · Open the bridge</a><a href="#s3">3 · Send to Base</a><a href="#s4">4 · See it on Base</a><a href="#back">5 · The way back</a><a href="#limits">Limits and fees</a><a href="#problems">Problems</a><a href="#safety">Stay safe</a></nav>
 
-  <div class="warn"><strong>Good to know first.</strong> The bridge is a separate service, not part of the Incentium protocol, built on Hyperlane's standard, audited contracts and currently run by Incentium’s launch operator. It is <b>open with limits</b>: at most <b class="cap">10,000</b> ICT can cross in each direction per 24 hours. The setup has had a short review, not a full security audit yet. <b>Use small amounts</b>, and never more than you can afford to lose.</div>
+  <div class="warn"><strong>Beta.</strong> The bridge is still being tested. It is a separate service run by ict-swap.com, not part of the Incentium protocol, and built on Hyperlane's standard contracts. At most <b class="cap">25,000</b> ICT can cross in each direction per 24 hours. Start with a small amount.</div>
 
   <h2 id="idea">How it works, in one picture</h2>
   <p>When you send ICT to Base, the bridge <b>locks</b> your ICT on Incentium and <b>creates</b> the same amount of ICT on Base. When you send it back, the ICT on Base is <b>burned</b> and the locked ICT is <b>released</b> to you on Incentium. So there is never more ICT on Base than is locked on Incentium.</p>
@@ -51,7 +51,7 @@
   <text x="380" y="86" text-anchor="middle" fill="#14213d" font-size="14">lock here, create there</text>
   <path d="M485 145 H275" stroke="#0e7c86" stroke-width="3" marker-end="url(#ar)"/>
   <text x="380" y="168" text-anchor="middle" fill="#14213d" font-size="14">burn there, release here</text>
-  <text x="380" y="232" text-anchor="middle" fill="#5b6578" font-size="13">Messages need 2 of 3 independent signers, a daily limit, and a guardian that can pause the bridge.</text>
+  <text x="380" y="232" text-anchor="middle" fill="#5b6578" font-size="13">Messages need 2 of 3 validator signatures, a daily limit, and a guardian that can pause the bridge.</text>
 </svg>
 <figcaption>ICT on Base is always backed one-to-one by ICT locked on Incentium.</figcaption>
   </figure>
@@ -97,7 +97,7 @@
 
   <h2 id="s4"><span class="n">4</span>See your ICT on Base</h2>
   <ol class="steps">
-    <li>Wait <b>1 to 3 minutes</b>. Two of three independent signers confirm the transfer, then it is delivered.</li>
+    <li>Wait <b>1 to 3 minutes</b>. Two of three validators confirm the transfer automatically, then it is delivered.</li>
     <li>Switch MetaMask to <b>Base</b>. The first time, add the token: <b>Import tokens</b> → paste the ICT address below → <b>Import</b>.
       <div class="panel" id="tok"></div></li>
     <li>Your ICT now shows on Base. You can trade it on the <a href="/pool/">ICT/USDC pool</a> or send it like any other token.</li>
@@ -116,7 +116,7 @@
   <h2 id="limits">Limits and fees</h2>
   <div class="scroll"><table class="t">
     <tr><th>What</th><th>How much</th></tr>
-    <tr><td><b>Daily limit</b></td><td>At most <b class="cap">10,000</b> ICT per 24 hours in each direction, for all users together. A transfer that does not fit <b>waits</b> and is delivered automatically when the limit allows; it is not lost.</td></tr>
+    <tr><td><b>Daily limit</b></td><td>At most <b class="cap">25,000</b> ICT per 24 hours in each direction, for all users together. A transfer that does not fit <b>waits</b> and is delivered automatically when the limit allows; it is not lost.</td></tr>
     <tr><td><b>Time</b></td><td>Usually 1 to 3 minutes.</td></tr>
     <tr><td><b>Fee, Incentium → Base</b></td><td>The Incentium network fee, a small amount of ICT. No bridge fee.</td></tr>
     <tr><td><b>Fee, Base → Incentium</b></td><td>The Base network fee in ETH, normally a few cents. No bridge fee.</td></tr>
@@ -143,7 +143,7 @@
 
   <div class="next"><a class="main" href="/pool/">Next: trade on the ICT/USDC pool</a><a href="/guide/">Swap guide</a><a href="/bridge/operators/">Run a bridge validator</a></div>
 </div>
-<footer style="border-top:1px solid #d5dce7;color:#5b6578;font-size:14px"><div style="max-width:860px;margin:0 auto;padding:22px 24px">ICT Swap is a separate website, not part of the Incentium protocol, and is currently run by Incentium&rsquo;s launch operator. The bridge uses Hyperlane's standard contracts; you use it at your own risk.</div></footer>
+<footer style="border-top:1px solid #d5dce7;color:#5b6578;font-size:14px"><div style="max-width:860px;margin:0 auto;padding:22px 24px">ICT Swap is a separate website, not part of the Incentium protocol, and is run by ict-swap.com. The bridge uses Hyperlane's standard contracts; you use it at your own risk.</div></footer>
 <script src="/links.js"></script>
 <script src="/vendor/polkadot.bundle.js"></script>
 <script src="/bridge-pool.js"></script>

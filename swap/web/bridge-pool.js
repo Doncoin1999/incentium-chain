@@ -17,7 +17,7 @@
       if (L.poolChart) h += '<a class="alt" href="' + esc(L.poolChart) + '" rel="noopener">Price chart</a>';
       h += '<a class="alt" href="/bridge/">Get ICT onto Base</a>';
     } else {
-      h = L.bridge ? '<a class="big" href="' + esc(L.bridge) + '" rel="noopener">Open the bridge</a>'
+      h = L.bridge ? '<a class="big" href="' + esc(L.bridge) + '" rel="noopener">Open the bridge (Beta)</a>'
                    : '<span class="soon"><b>The bridge opens soon.</b> You can practise on the test network now with free test ICT.</span>';
       if (L.testnetBridge) h += '<a class="alt" href="' + esc(L.testnetBridge) + '" rel="noopener">Practise on testnet</a>';
     }
