@@ -308,8 +308,158 @@ PARAMS_JS = r"""
 })();
 """
 
+# --------------------------------------------------------------------------------------------- status
+STATUS_EXTRA = """<style>
+  .banner { display: flex; align-items: center; gap: 16px; padding: 20px 24px; border-radius: 14px; border: 1px solid var(--line); background: #1b2130; margin: 18px 0 8px; }
+  .banner b { font: 600 24px/1.2 var(--serif); }
+  .banner .note { margin: 2px 0 0; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; background: #5b6475; display: inline-block; }
+  .dot.ok { background: #3fb950; box-shadow: 0 0 0 4px rgba(63,185,80,.18); }
+  .dot.warn { background: #e8a33d; box-shadow: 0 0 0 4px rgba(232,163,61,.18); }
+  .dot.bad { background: #f85149; box-shadow: 0 0 0 4px rgba(248,81,73,.18); }
+  .banner .dot { width: 18px; height: 18px; }
+  td .dot { width: 10px; height: 10px; margin-right: 8px; vertical-align: 1px; box-shadow: none; }
+  .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  .checks .card { margin: 0; }
+  .checks .card b.big { display: block; margin: 4px 0; font-size: 30px; line-height: 1.15; }
+  .checks .card .note .dot { margin-right: 8px; vertical-align: 0; width: 10px; height: 10px; box-shadow: none; }
+</style>"""
 
-def page(slug, title, desc, main, js):
+STATUS_MAIN = """<main class="wrap">
+  <h1>Network status</h1>
+  <p class="lede">Is Incentium healthy right now? Everything below is measured live, from your own browser, against the public network. Nothing is stored.</p>
+  <div class="banner" id="banner"><span class="dot" id="b-dot"></span><div><b id="b-text">Checking…</b><p class="note" id="b-sub">Connecting to the chain.</p></div></div>
+
+  <h2>The chain</h2>
+  <div class="checks" id="chain"></div>
+
+  <h2>Public endpoints</h2>
+  <p class="note">The public RPC nodes wallets and apps connect to, including those operators have registered on chain. “Behind” is how many blocks a node trails the newest block.</p>
+  <div class="card scroll"><table id="eps"><tr><td class="note">Checking…</td></tr></table></div>
+
+  <h2>Services</h2>
+  <div class="card scroll"><table id="svc"><tr><td class="note">Checking…</td></tr></table></div>
+
+  <p class="note">Last checked <span id="checked">…</span>; this page checks again every 30 seconds. Chain data from <code id="rpc-name">wss://rpc.incentium.org</code>. A service your browser cannot reach may still be up for others, for example behind a strict network or ad blocker.</p>
+</main>"""
+
+STATUS_JS = r"""
+(() => {
+  if (typeof document === "undefined") return;
+""" + COMMON_JS + r"""
+  const T = 5000;
+  const dot = (lvl) => `<span class="dot ${lvl}"></span>`;
+  const card = (lvl, label, big, sub) => `<div class="card"><span class="note">${dot(lvl)}${label}</span><b class="big">${big}</b><span class="note">${sub}</span></div>`;
+  const ago = (ms) => (ms < 90000 ? Math.round(ms / 1000) + " s" : ms < 5400000 ? Math.round(ms / 60000) + " min" : (ms / 3600000).toFixed(1) + " h");
+  const hexNum = (h) => parseInt(h, 16);
+
+  function probe(url, calls) {   // one WebSocket, several calls; resolves with results and the time to answer
+    return new Promise((ok) => {
+      const t0 = performance.now(); let w, n = 0, out = {}, done = false;
+      const end = (err) => { if (done) return; done = true; clearTimeout(tm); try { w.close(); } catch (e) {} ok(err ? { err } : { ms: Math.round(performance.now() - t0), out }); };
+      const tm = setTimeout(() => end("no answer"), T);
+      try { w = new WebSocket(url); } catch (e) { return end("bad address"); }
+      w.onopen = () => calls.forEach(([m, p], i) => w.send(JSON.stringify({ id: i + 1, jsonrpc: "2.0", method: m, params: p })));
+      w.onmessage = (m) => { const d = JSON.parse(m.data); out[calls[d.id - 1][0]] = d.result; if (++n === calls.length) end(); };
+      w.onerror = () => end("unreachable");
+    });
+  }
+  async function evm(url, chainId) {
+    const t0 = performance.now(); const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), T);
+    try {
+      const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, signal: ctl.signal,
+        body: JSON.stringify([{ id: 1, jsonrpc: "2.0", method: "eth_chainId", params: [] }, { id: 2, jsonrpc: "2.0", method: "eth_blockNumber", params: [] }]) });
+      const d = await r.json(); clearTimeout(tm);
+      const by = Object.fromEntries((Array.isArray(d) ? d : [d]).map((x) => [x.id, x.result]));
+      return { ms: Math.round(performance.now() - t0), chain: parseInt(by[1], 16), block: parseInt(by[2], 16), want: chainId };
+    } catch (e) { clearTimeout(tm); return { err: "no answer from this browser" }; }
+  }
+  async function reach(url) {
+    const t0 = performance.now(); const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), T);
+    try { await fetch(url, { mode: "no-cors", cache: "no-store", signal: ctl.signal }); clearTimeout(tm); return { ms: Math.round(performance.now() - t0) }; }
+    catch (e) { clearTimeout(tm); return { err: "no answer" }; }
+  }
+
+  async function refresh() {
+    if (busy || Date.now() - lastRun < 25000) return;
+    busy = true; lastRun = Date.now();
+    const levels = [];
+    try {
+      const head = await call("chain_getHeader", []);
+      const best = hexNum(head.number);
+      const finHash = await call("chain_getFinalizedHead", []);
+      const fin = hexNum((await call("chain_getHeader", [finHash])).number);
+      const tsKey = K.storageKey("Timestamp", "Now");
+      const bestHash = await call("chain_getBlockHash", [best]);
+      const tNow = Number(new IC.Reader(await call("state_getStorage", [tsKey, bestHash])).uint(8));
+      const back = Math.min(100, best - 1);
+      const oldHash = await call("chain_getBlockHash", [best - back]);
+      const tOld = Number(new IC.Reader(await call("state_getStorage", [tsKey, oldHash])).uint(8));
+      const avg = back > 0 ? (tNow - tOld) / back / 1000 : 0;
+      const age = Math.max(0, Date.now() - tNow);
+      const lag = best - fin;
+      const ver = await call("state_getRuntimeVersion", []);
+      const health = await safe(() => call("system_health", []));
+      const bp = await safe(async () => D.bpOverview(await call("state_call", ["BlockProducersApi_overview", "0x"])));
+      const launchDone = await safe(async () => D.bool(await get(K.storageKey("Launch", "Done"))), null);
+
+      const lb = age < 60000 ? "ok" : age < 300000 ? "warn" : "bad";
+      const lf = lag <= 10 ? "ok" : lag <= 100 ? "warn" : "bad";
+      const lt = avg && avg < 18 ? "ok" : avg < 40 ? "warn" : "bad";
+      levels.push(lb, lf, lt);
+      $("chain").innerHTML = [
+        card(lb, "New blocks", "#" + best.toLocaleString(), `last block ${ago(age)} ago`),
+        card(lf, "Finality", lag + " block" + (lag === 1 ? "" : "s") + " behind", `finalized up to #${fin.toLocaleString()}`),
+        card(lt, "Block time", avg ? avg.toFixed(1) + " s" : "—", "average over the last " + back + " blocks (target 12 s)"),
+        card("ok", "Runtime", "version " + ver.specVersion, `transaction version ${ver.transactionVersion}`),
+        bp ? card(bp.elected > 0 ? "ok" : "bad", "Block producers", bp.elected + " producing", `${bp.candidates} candidates for ${bp.slots} slots`) : "",
+        health ? card(health.peers > 0 ? "ok" : "warn", "Peers of this node", String(health.peers), health.isSyncing ? "this node is catching up" : "in sync") : "",
+        launchDone === null ? "" : card("ok", "Phase", launchDone ? "Open to everyone" : "Launch period", launchDone ? "since 1 January 2027" : "ends by itself on 1 January 2027"),
+      ].join("");
+
+      // public endpoints: seeds, the on-chain register, the EVM and the testnet
+      let list = window.IctRpc ? IctRpc.list(false).slice() : [];
+      for (const u of ["wss://rpc.incentium.org", "wss://rpc2.incentium.org"]) if (!list.includes(u)) list.push(u);
+      const rows = await Promise.all(list.map(async (u) => {
+        const r = await probe(u, [["system_chain", []], ["chain_getHeader", []]]);
+        if (r.err) { levels.push(u.includes("rpc.incentium.org") ? "bad" : "warn"); return `<tr><td>${dot("bad")}${esc(u)}</td><td>Mainnet RPC</td><td>${esc(r.err)}</td><td class="num">—</td></tr>`; }
+        const b = r.out.chain_getHeader ? hexNum(r.out.chain_getHeader.number) : 0, behind = Math.max(0, best - b);
+        const l = behind <= 3 && r.ms < 2000 ? "ok" : behind <= 30 ? "warn" : "bad"; levels.push(l === "bad" ? "warn" : l);
+        return `<tr><td>${dot(l)}${esc(u)}</td><td>Mainnet RPC</td><td>${r.ms} ms · ${behind ? behind + " behind" : "in step"}</td><td class="num">#${b.toLocaleString()}</td></tr>`;
+      }));
+      const ev = await evm("https://evm.incentium.org", 428428);
+      const evl = ev.err ? "warn" : ev.chain === 428428 && Math.abs(ev.block - best) <= 5 ? "ok" : "warn";
+      levels.push(evl);
+      rows.push(`<tr><td>${dot(evl)}https://evm.incentium.org</td><td>Mainnet EVM (chain 428428)</td><td>${ev.err ? esc(ev.err) : ev.ms + " ms" + (ev.chain !== 428428 ? " · wrong chain id" : "")}</td><td class="num">${ev.err ? "—" : "#" + ev.block.toLocaleString()}</td></tr>`);
+      const tn = await probe("wss://testnet-rpc.incentium.org", [["chain_getHeader", []]]);
+      rows.push(`<tr><td>${dot(tn.err ? "warn" : "ok")}wss://testnet-rpc.incentium.org</td><td>Testnet RPC</td><td>${tn.err ? esc(tn.err) : tn.ms + " ms"}</td><td class="num">${tn.err ? "—" : "#" + hexNum(tn.out.chain_getHeader.number).toLocaleString()}</td></tr>`);
+      $("eps").innerHTML = `<tr><th>Endpoint</th><th>What</th><th>Answer</th><th class="num">Newest block</th></tr>${rows.join("")}`;
+
+      const SV = [["https://explorer.incentium.org/", "Explorer"], ["https://chat.incentium.org/", "AI chat"], ["https://faucet.incentium.org/", "Testnet faucet"],
+        ["https://git.incentium.org/", "Source code (Forgejo)"], ["https://ict-swap.com/", "ict-swap.com (external trading service)"]];
+      const sv = await Promise.all(SV.map(async ([u, name]) => {
+        const r = await reach(u); const l = r.err ? "warn" : "ok"; levels.push(l);
+        return `<tr><td>${dot(l)}<a href="${u}" rel="noopener">${esc(name)}</a></td><td>${r.err ? "no answer from this browser" : "up · " + r.ms + " ms"}</td></tr>`;
+      }));
+      $("svc").innerHTML = `<tr><th>Service</th><th>Answer</th></tr>${sv.join("")}`;
+
+      const worst = levels.includes("bad") ? "bad" : levels.includes("warn") ? "warn" : "ok";
+      $("b-dot").className = "dot " + worst;
+      $("b-text").textContent = worst === "ok" ? "All systems normal" : worst === "warn" ? "Working, with something slow or unreachable" : "Something is wrong";
+      $("b-sub").textContent = worst === "bad" && lb === "bad" ? `No new block for ${ago(age)}.` : `Block #${best.toLocaleString()}, finalized #${fin.toLocaleString()}.`;
+      $("checked").textContent = new Date().toLocaleTimeString("en-GB");
+    } catch (e) {
+      $("b-dot").className = "dot bad"; $("b-text").textContent = "Cannot reach the chain";
+      $("b-sub").textContent = "The public RPC did not answer. This page tries again every 30 seconds.";
+    } finally { busy = false; }
+  }
+  setInterval(() => { lastRun = 0; refresh(); }, 30000);
+  connect();
+})();
+"""
+
+
+def page(slug, title, desc, main, js, extra=EXTRA):
     out = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -319,7 +469,7 @@ def page(slug, title, desc, main, js):
 <link rel="icon" type="image/svg+xml" href="/brand/incentium-logo-white-on-black.svg">
 <meta name="description" content="{desc}">
 {style}
-{EXTRA}
+{extra}
 <script src="/assets/rpc.js"></script>
 </head>
 <body data-site="{slug}">
@@ -345,3 +495,6 @@ page("treasury", "Treasury & bounties",
 page("parameters", "Parameters",
      "The rules Incentium runs by, with today's values read from the chain, and what it takes to change each one.",
      PARAMS_MAIN, PARAMS_JS)
+page("status", "Network status",
+     "Is the Incentium network healthy right now? Blocks, finality, block time, public endpoints and services, measured live.",
+     STATUS_MAIN, STATUS_JS, EXTRA + "\n" + STATUS_EXTRA)

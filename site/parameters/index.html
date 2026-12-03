@@ -194,7 +194,7 @@
         <div class="ic-menu">
           <a href="https://explorer.incentium.org/" data-site="explorer"><b>Explorer</b><small>Blocks, accounts and transfers</small></a>
           <a href="https://incentium.org/validators/" data-site="validators"><b>Validators</b><small>Who produces the blocks</small></a>
-          <span class="ic-soon"><b>Status</b><small>Is the network healthy right now</small></span>
+          <a href="https://incentium.org/status/" data-site="status"><b>Status</b><small>Is the network healthy right now</small></a>
           <a href="https://incentium.org/#network"><b>Network info</b><small>RPC endpoints, chain ID, bootnodes</small></a>
         </div>
       </div>
@@ -301,7 +301,7 @@
   if (document.body) markCurrent(); else document.addEventListener("DOMContentLoaded", markCurrent);
   // Mainnet / Testnet: shown on the pages that read ?net=testnet; the choice follows the
   // links to the other incentium.org pages.
-  var NET_PAGES = ["/subnets/", "/pools/", "/validators/", "/governance/", "/treasury/", "/parameters/"];
+  var NET_PAGES = ["/subnets/", "/pools/", "/validators/", "/governance/", "/treasury/", "/parameters/", "/status/"];
   var here = location.hostname === "incentium.org" || location.hostname === "www.incentium.org";
   var testnet = new URLSearchParams(location.search).get("net") === "testnet";
   if (here && NET_PAGES.indexOf(location.pathname) >= 0) {
@@ -405,6 +405,7 @@
       <div><h4>Network</h4>
         <a href="https://explorer.incentium.org/">Explorer</a>
         <a href="https://incentium.org/validators/">Validators</a>
+        <a href="https://incentium.org/status/">Status</a>
         <a href="https://incentium.org/#network">Network info</a>
       </div>
       <div><h4>Govern</h4>
