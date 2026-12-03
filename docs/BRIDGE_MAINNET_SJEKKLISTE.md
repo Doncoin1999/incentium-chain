@@ -24,9 +24,14 @@ Tidsbruk: omtrent 2–3 timer i alt, det meste venting.
 
 1. **DNS hos Njalla:** A-record `evm-bridge.incentium.org` → `94.72.107.58` (server C).
    Og `bridge.ict-swap.com` → samme server som `bridge-testnet.incentium.org` i dag.
-2. **Tre S3-bøtter hos AWS** (én per validator, region `eu-central-1`), med offentlig lesetilgang. Til hver bøtte en
-   egen IAM-bruker som bare kan skrive til den bøtta. Noter bøttenavn og tilgangsnøkkel; de skrives inn på serveren i
-   fase 2, aldri i en chat. Koster noen øre i måneden.
+2. **Tre lagringsbøtter, én per validator**, der signaturene legges ut offentlig. Velg én av to:
+   - **Google Cloud Storage** (console.cloud.google.com): tre bøtter med offentlig lesetilgang («allUsers»,
+     rollen «Storage Object Viewer»), og tre tjenestekontoer som hver har rollen «Storage Object Admin» på bare sin
+     egen bøtte. Last ned en JSON-nøkkel per tjenestekonto og kopier den til riktig server. Brukes med
+     `validator-setup.sh gcs`.
+   - **Amazon S3** (aws.amazon.com): tre bøtter med offentlig lesetilgang og en IAM-bruker per bøtte som bare kan
+     skrive til sin egen. Brukes med `validator-setup.sh s3`.
+   Nøkler skrives bare inn på serveren, aldri i en chat. Koster noen øre i måneden.
 3. **E-postkonto som sender varsler**, for eksempel `bridge@incentium.org` hos e-postleverandøren din: du trenger
    SMTP-server, port, brukernavn og passord.
 4. **Eier-lommeboka** `0x01C6…41Da`: på en Ledger, eller i en MetaMask som bare brukes til dette.
@@ -67,7 +72,8 @@ Legg `~/bridge-mainnet/agent-config.json` ut som **https://ict-swap.com/bridge/a
 ```bash
 curl -fsSLO https://ict-swap.com/bridge/validator-setup.sh
 bash validator-setup.sh init     # lager validatornøkkelen, skriver ut adressen. Ta backup av nøkkelfila offline.
-bash validator-setup.sh s3       # bøttenavn, region og tilgangsnøkkel for DENNE serverens bøtte
+bash validator-setup.sh gcs      # Google: bøttenavn og stien til DENNE serverens JSON-nøkkel
+                                 # (eller: bash validator-setup.sh s3   for Amazon S3)
 ```
 
 **På server C**, med de tre adressene fra `init`:
@@ -87,7 +93,7 @@ bash validator-setup.sh status
 **På server C:**
 
 ```bash
-bash bridge_mainnet.sh announced  # må vise tre s3://-adresser før du går videre
+bash bridge_mainnet.sh announced  # må vise tre gs://- (eller s3://-) adresser før du går videre
 ```
 
 ## Fase 3: broen, relayer og vakt (server C)

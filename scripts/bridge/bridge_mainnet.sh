@@ -363,7 +363,7 @@ deploy() {
   python3 - "$locs" <<'P' || die "not all three validators have announced yet (run 'announced' and check each validator's logs)"
 import sys
 s = sys.argv[1]
-sys.exit(0 if s.count("s3://") >= 3 else 1)
+sys.exit(0 if s.count("s3://") + s.count("gs://") >= 3 else 1)
 P
   need deployer 4 0.002
   local cap; cap=$(wei "$CAP_ICT"); cap=$(( cap / 86400 * 86400 ))   # the SDK rounds to a multiple of 86400
