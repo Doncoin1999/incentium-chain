@@ -12,15 +12,26 @@ runs `publish` every five minutes: a video whose time has come is copied into th
   python3 videos.py publish              # what the timer runs (needs sudo to write the site)
   sudo python3 videos.py install-timer   # once: publish every five minutes
 
+YouTube: every public video on youtube.com/@Incentium-ai shows up on the page by itself within five
+minutes of going public (the channel's public feed is read at each run; nothing else to do).
+For a countdown card before a scheduled release or Premiere:
+  python3 videos.py upcoming https://youtu.be/VIDEOID --at "2027-01-01 10:00" --title "..."
+  python3 videos.py hide VIDEOID         # keep a YouTube video off the page (unhide: show VIDEOID)
+
 --at is Oslo time unless you add --tz (e.g. --tz UTC). Use "now" to publish at the next run.
 """
-import argparse, datetime as dt, json, os, re, shutil, subprocess, sys, tempfile
+import argparse, datetime as dt, json, os, re, shutil, subprocess, sys, tempfile, urllib.request
+import xml.etree.ElementTree as ET
 from zoneinfo import ZoneInfo
 
 HOME = os.path.expanduser(os.environ.get("VIDEOS_HOME", "~/incentium-videos"))
 SCHED = os.path.join(HOME, "schedule.json")
 FILES = os.path.join(HOME, "files")
 SAFE = re.compile(r"[^a-z0-9-]+")
+YT_CHANNEL = os.environ.get("YOUTUBE_CHANNEL", "UCw4o-pvdIrhjzOQOJuEjrQQ")   # youtube.com/@Incentium-ai
+YT_CACHE = os.path.join(HOME, "youtube.json")
+YT_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
+NS = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015", "m": "http://search.yahoo.com/mrss/"}
 
 
 def load():
@@ -127,6 +138,98 @@ def cmd_remove(a):
     print(f"removed {a.id} from the schedule; run publish (or wait for the timer) to take it off the site")
 
 
+def yt_id(text):
+    m = re.search(r"(?:v=|youtu\.be/|shorts/|live/|embed/)([A-Za-z0-9_-]{11})", text) or re.match(r"^([A-Za-z0-9_-]{11})$", text)
+    if not m:
+        sys.exit("not a YouTube link or video id")
+    return m.group(1)
+
+
+def yt_load():
+    try:
+        with open(YT_CACHE, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {"videos": {}, "hidden": [], "upcoming": []}
+
+
+def yt_save(c):
+    os.makedirs(HOME, exist_ok=True)
+    tmp = YT_CACHE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(c, f, indent=1, ensure_ascii=False)
+    os.replace(tmp, YT_CACHE)
+    if os.geteuid() == 0:   # the timer runs as root: leave the files to the user who owns the home folder
+        st = os.stat(os.path.dirname(HOME))
+        for path in (HOME, YT_CACHE):
+            os.chown(path, st.st_uid, st.st_gid)
+
+
+def yt_fetch(c, quiet):
+    """Read the channel's public feed (its 15 newest public videos) and remember every video seen."""
+    url = "https://www.youtube.com/feeds/videos.xml?channel_id=" + YT_CHANNEL
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "incentium.org video page"})
+        root = ET.fromstring(urllib.request.urlopen(req, timeout=20).read())
+    except Exception as e:  # keep what we already know when YouTube cannot be reached
+        if not quiet:
+            print(f"YouTube feed not read this time ({e}); keeping {len(c['videos'])} known video(s)")
+        return
+    for e in root.findall("a:entry", NS):
+        vid = e.findtext("yt:videoId", "", NS)
+        if not YT_ID.match(vid):
+            continue
+        desc = (e.findtext("m:group/m:description", "", NS) or "").strip()
+        if len(desc) > 400:
+            desc = desc[:400].rsplit(" ", 1)[0] + " …"
+        c["videos"][vid] = {"title": e.findtext("a:title", "", NS), "description": desc,
+                            "date": e.findtext("a:published", "", NS)}
+
+
+def thumb(vid, media, wanted):
+    """Keep a copy of the YouTube thumbnail on our own server, so visitors load nothing from Google until they press play."""
+    name = f"yt-{vid}.jpg"
+    dst = os.path.join(media, name)
+    if not os.path.isfile(dst):
+        for size in ("maxresdefault", "hqdefault"):
+            try:
+                data = urllib.request.urlopen(f"https://i.ytimg.com/vi/{vid}/{size}.jpg", timeout=20).read()
+                if len(data) > 2000:
+                    open(dst + ".part", "wb").write(data)
+                    os.replace(dst + ".part", dst)
+                    os.chmod(dst, 0o644)
+                    break
+            except Exception:
+                continue
+    if os.path.isfile(dst):
+        wanted.add(name)
+        return "/videos/media/" + name
+    return None
+
+
+def cmd_upcoming(a):
+    vid = yt_id(a.url)
+    try:
+        when = dt.datetime.strptime(a.at, "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(a.tz)).astimezone(dt.timezone.utc)
+    except ValueError:
+        sys.exit('--at must look like "2027-01-01 10:00"')
+    c = yt_load()
+    c["upcoming"] = [u for u in c["upcoming"] if u["youtube"] != vid] + [
+        {"youtube": vid, "title": a.title, "description": a.desc or "", "at": when.isoformat(timespec="minutes")}]
+    yt_save(c)
+    print(f"countdown card for {vid} until {when.astimezone(ZoneInfo('Europe/Oslo')).strftime('%d %b %Y %H:%M')} Oslo time")
+
+
+def cmd_hide(a, show=False):
+    vid = yt_id(a.id)
+    c = yt_load()
+    c["hidden"] = [h for h in c["hidden"] if h != vid] + ([] if show else [vid])
+    if not show:
+        c["upcoming"] = [u for u in c["upcoming"] if u["youtube"] != vid]
+    yt_save(c)
+    print(("showing " if show else "hiding ") + vid + " (takes effect at the next run)")
+
+
 def cmd_publish(a):
     root = a.webroot or webroot()
     out = os.path.join(root, "videos")
@@ -152,6 +255,30 @@ def cmd_publish(a):
                 entry["video" if key == "file" else "poster"] = "/videos/media/" + name
         if "video" in entry:
             public.append(entry)
+    if YT_CHANNEL:
+        c = yt_load()
+        yt_fetch(c, a.quiet)
+        yt_save(c)
+        hidden = set(c["hidden"])
+        for vid, v in c["videos"].items():
+            if vid in hidden:
+                continue
+            e = {"id": "yt-" + vid, "title": v["title"], "description": v["description"], "date": v["date"], "youtube": vid}
+            t = thumb(vid, media, wanted)
+            if t:
+                e["poster"] = t
+            public.append(e)
+        for u in c["upcoming"]:
+            if u["youtube"] in hidden or u["youtube"] in c["videos"]:
+                continue   # already out: the real entry has taken its place
+            e = {"id": "yt-" + u["youtube"], "title": u["title"], "description": u["description"], "date": u["at"], "youtube": u["youtube"]}
+            if dt.datetime.fromisoformat(u["at"]) > now:
+                e["upcoming"] = True
+            t = thumb(u["youtube"], media, wanted)
+            if t:
+                e["poster"] = t
+            public.append(e)
+        public.sort(key=lambda e: e["date"], reverse=True)
     for name in os.listdir(media):          # unpublished or removed videos leave the site
         if name not in wanted:
             os.remove(os.path.join(media, name))
@@ -210,6 +337,10 @@ def main():
     s = sub.add_parser("remove"); s.add_argument("id"); s.set_defaults(f=cmd_remove)
     s = sub.add_parser("publish"); s.add_argument("--webroot"); s.add_argument("--quiet", action="store_true"); s.set_defaults(f=cmd_publish)
     sub.add_parser("install-timer").set_defaults(f=cmd_install_timer)
+    s = sub.add_parser("upcoming"); s.add_argument("url"); s.add_argument("--at", required=True); s.add_argument("--title", required=True)
+    s.add_argument("--desc"); s.add_argument("--tz", default="Europe/Oslo"); s.set_defaults(f=cmd_upcoming)
+    s = sub.add_parser("hide"); s.add_argument("id"); s.set_defaults(f=cmd_hide)
+    s = sub.add_parser("show"); s.add_argument("id"); s.set_defaults(f=lambda a: cmd_hide(a, show=True))
     a = p.parse_args()
     a.f(a)
 

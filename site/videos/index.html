@@ -81,12 +81,26 @@
   code.h { word-break: break-all; }
 </style>
 <style>
-  .vid { border-bottom: 1px solid var(--line); padding: 28px 0; }
-  .vid:last-child { border-bottom: 0; }
-  .vid video { width: 100%; border-radius: 12px; background: #000; display: block; aspect-ratio: 16 / 9; }
-  .vid .meta { color: var(--muted); font-size: 14px; margin-top: 14px; }
-  .vid h2 { margin: 4px 0 8px; font: 500 26px/1.25 var(--serif); }
-  .vid p { margin: 0; color: var(--muted); }
+  .player { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; }
+  .player img, .player iframe, .player video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+  .player button.play { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; cursor: pointer; }
+  .player button.play::after { content: ""; position: absolute; left: 50%; top: 50%; width: 84px; height: 60px; margin: -30px 0 0 -42px; border-radius: 16px; background: rgba(232,163,61,.95); box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+  .player button.play::before { content: ""; position: absolute; left: 50%; top: 50%; z-index: 1; margin: -13px 0 0 -8px; border-style: solid; border-width: 13px 0 13px 22px; border-color: transparent transparent transparent #161b26; }
+  .now h2 { margin: 16px 0 6px; font: 500 28px/1.25 var(--serif); }
+  .now .meta, .card-v .meta { color: var(--muted); font-size: 14px; }
+  .now p { color: var(--muted); margin: 8px 0 0; white-space: pre-line; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 22px; margin-top: 14px; }
+  .card-v { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; }
+  .card-v .thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #0d1119; }
+  .card-v .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s; }
+  .card-v:hover .thumb img, .card-v:focus-visible .thumb img { transform: scale(1.04); }
+  .card-v b { display: block; margin: 10px 0 2px; font-weight: 600; line-height: 1.35; }
+  .card-v.on .thumb { outline: 3px solid var(--lamp); outline-offset: 2px; }
+  .soon .thumb img { opacity: .55; }
+  .soon .badge { position: absolute; left: 10px; bottom: 10px; background: rgba(22,27,38,.9); color: var(--lamp); border: 1px solid #8a6a35; border-radius: 8px; padding: 4px 10px; font-size: 14px; font-weight: 600; }
+  .now { margin-top: 34px; }
+  h2.sec { margin: 40px 0 0; font: 500 22px/1.3 var(--serif); }
+  .yt { margin-top: 30px; }
 </style>
 </head>
 <body data-site="videos">
@@ -317,8 +331,11 @@
 <!-- /ic:topbar -->
 <main class="wrap">
   <h1>Videos</h1>
-  <p class="lede">Launches, explainers and talks about Incentium. New videos appear here as they are released.</p>
-  <div id="videos"><p class="note">Loading…</p></div>
+  <p class="lede">Launches, explainers and talks about Incentium. New videos appear here as soon as they are released.</p>
+  <div id="soon-box" hidden><h2 class="sec">Coming soon</h2><div class="grid" id="soon"></div></div>
+  <section class="now" id="now"><p class="note">Loading…</p></section>
+  <div id="more-box" hidden><h2 class="sec">More videos</h2><div class="grid" id="more"></div></div>
+  <p class="note yt">Also on YouTube: <a href="https://www.youtube.com/@Incentium-ai" rel="noopener">youtube.com/@Incentium-ai</a>. YouTube videos load from youtube-nocookie.com only when you press play.</p>
 </main>
 <!-- ic:footer -->
 <style>
@@ -387,20 +404,71 @@
 <!-- /ic:footer -->
 <script>
 (() => {
-  const box = document.getElementById("videos");
+  const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const local = (p) => (typeof p === "string" && /^\/videos\/media\/[A-Za-z0-9._-]+$/.test(p) ? p : null);
+  const ytOk = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{11}$/.test(id);
   const day = (d) => { const t = new Date(d); return isNaN(t) ? "" : t.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); };
+  const when = (d) => { const t = new Date(d); return isNaN(t) ? "" : t.toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }); };
+  const left = (d) => {
+    const ms = new Date(d) - Date.now();
+    if (ms <= 0) return "Out now on YouTube";
+    const m = Math.floor(ms / 60000), dd = Math.floor(m / 1440), hh = Math.floor((m % 1440) / 60), mm = m % 60;
+    return "Premieres in " + (dd ? dd + " d " : "") + (dd || hh ? hh + " h " : "") + mm + " min";
+  };
+  const poster = (v) => local(v.poster) || "";
+  let list = [], current = null;
+
+  function show(v, play) {
+    current = v;
+    document.querySelectorAll(".card-v").forEach((c) => c.classList.toggle("on", c.dataset.id === v.id));
+    let player;
+    if (v.youtube) {
+      player = play
+        ? `<iframe src="https://www.youtube-nocookie.com/embed/${v.youtube}?autoplay=1&rel=0" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
+        : `${poster(v) ? `<img src="${esc(poster(v))}" alt="">` : ""}<button class="play" aria-label="Play ${esc(v.title)}"></button>`;
+    } else {
+      player = `<video controls preload="metadata" playsinline src="${esc(local(v.video))}"${poster(v) ? ` poster="${esc(poster(v))}"` : ""}${play ? " autoplay" : ""}></video>`;
+    }
+    $("now").innerHTML = `<div class="player">${player}</div>
+      <h2>${esc(v.title)}</h2>
+      <div class="meta">${day(v.date)}${v.youtube ? ` · <a href="https://www.youtube.com/watch?v=${v.youtube}" rel="noopener">Watch on YouTube &#8599;</a>` : ""}</div>
+      ${v.description ? `<p>${esc(v.description)}</p>` : ""}`;
+    const b = $("now").querySelector("button.play");
+    if (b) b.onclick = () => show(v, true);
+  }
+
+  function card(v, soon) {
+    const t = poster(v) ? `<img src="${esc(poster(v))}" alt="" loading="lazy">` : "";
+    return `<button class="card-v${soon ? " soon" : ""}" data-id="${esc(v.id)}">
+      <div class="thumb">${t}${soon ? `<span class="badge" data-at="${esc(v.date)}">${left(v.date)}</span>` : ""}</div>
+      <b>${esc(v.title)}</b><span class="meta">${soon ? when(v.date) : day(v.date)}</span></button>`;
+  }
+
   fetch("/videos/videos.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((items) => {
-    items = Array.isArray(items) ? items.filter((v) => local(v.video)) : [];
-    if (!items.length) { box.innerHTML = '<p class="note">The first videos are on their way.</p>'; return; }
-    items.sort((a, b) => String(b.date).localeCompare(String(a.date)));
-    box.innerHTML = items.map((v) => `<article class="vid" id="${esc(v.id)}">
-        <video controls preload="metadata" playsinline src="${esc(local(v.video))}"${local(v.poster) ? ` poster="${esc(local(v.poster))}"` : ""}></video>
-        <div class="meta">${day(v.date)}</div>
-        <h2>${esc(v.title)}</h2>
-        ${v.description ? `<p>${esc(v.description)}</p>` : ""}
-      </article>`).join("");
+    list = (Array.isArray(items) ? items : []).filter((v) => (v.youtube ? ytOk(v.youtube) : local(v.video)));
+    const soon = list.filter((v) => v.upcoming && new Date(v.date) > Date.now()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const out = list.filter((v) => !soon.includes(v)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    if (soon.length) {
+      $("soon-box").hidden = false;
+      $("soon").innerHTML = soon.map((v) => card(v, true)).join("");
+      setInterval(() => document.querySelectorAll(".badge[data-at]").forEach((b) => (b.textContent = left(b.dataset.at))), 30000);
+    }
+    if (!out.length) { $("now").innerHTML = '<p class="note">The first videos are on their way.</p>'; }
+    else {
+      const want = decodeURIComponent(location.hash.slice(1));
+      show(out.find((v) => v.id === want) || out[0], false);
+      if (out.length > 1) { $("more-box").hidden = false; $("more").innerHTML = out.map((v) => card(v, false)).join(""); }
+      document.querySelectorAll(".card-v").forEach((c) => c.classList.toggle("on", c.dataset.id === current.id));
+    }
+    document.querySelectorAll(".card-v").forEach((c) => (c.onclick = () => {
+      const v = list.find((x) => x.id === c.dataset.id);
+      if (!v) return;
+      if (c.classList.contains("soon")) { window.open("https://www.youtube.com/watch?v=" + v.youtube, "_blank", "noopener"); return; }
+      history.replaceState(null, "", "#" + v.id);
+      show(v, true);
+      $("now").scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
   });
 })();
 </script>
