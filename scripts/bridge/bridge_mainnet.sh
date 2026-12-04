@@ -21,6 +21,7 @@
 #   bash bridge_mainnet.sh fund                  1 ICT to each validator, ICT+ETH to relayer and guardian
 #   bash bridge_mainnet.sh announced             have all three validators announced themselves?
 #   bash bridge_mainnet.sh deploy                the warp route, cap $CAP_ICT ICT per 24 h each way
+#   bash bridge_mainnet.sh base-rpc              a Base RPC URL with an API key, for relayer and guardian
 #   bash bridge_mainnet.sh relayer               start the relayer (Docker)
 #   bash bridge_mainnet.sh guardian mail         enter the SMTP account for alert e-mails (stored mode 600)
 #   bash bridge_mainnet.sh guardian mail-test    send a test e-mail to $ALERT_TO
@@ -56,8 +57,12 @@ BRIDGE_RPC_PORT=8546
 
 BASE=base
 BASE_DOMAIN=8453
-BASE_RPC=${BASE_RPC:-https://base-rpc.publicnode.com}
-BASE_RPC2=https://mainnet.base.org
+BASE_PUBLIC_RPC=https://mainnet.base.org
+# A Base RPC with an API key (Alchemy, QuickNode, ...) for the relayer and guardian: free public RPCs
+# refuse log ranges and some receipt lookups. Set it with 'base-rpc'; it is kept in a mode-600 file and
+# never written into the published agent-config.json.
+BASE_RPC_FILE=$HOME/bridge-mainnet/base_rpc
+BASE_RPC=${BASE_RPC:-$( [ -s "$BASE_RPC_FILE" ] && cat "$BASE_RPC_FILE" || echo "$BASE_PUBLIC_RPC" )}
 # Hyperlane's core on Base (hyperlane-registry chains/base/addresses.yaml, checked 3 Dec 2026)
 BASE_MAILBOX=0xeA87ae93Fa0019a82A727bfd3eBd1cFCa8f64f1D
 BASE_MTH=0x19dc38aeae620380430C200a6E990D5Af5480117
@@ -190,6 +195,20 @@ EOF
   fi
 }
 
+# ---------------------------------------------------------------- Base RPC with an API key
+base_rpc() {
+  mkdir -p "$DIR"; chmod 700 "$DIR"
+  local u
+  read -rsp "Base mainnet RPC URL with your API key (not shown): " u; echo
+  [[ $u =~ ^https:// ]] || die "must start with https://"
+  [ "$(cast chain-id --rpc-url "$u" 2>/dev/null)" = "$BASE_DOMAIN" ] || die "that URL does not answer as Base mainnet ($BASE_DOMAIN)"
+  local bn; bn=$(cast block-number --rpc-url "$u")
+  cast logs --rpc-url "$u" --from-block $((bn-1000)) --to-block "$bn" --address "$BASE_MAILBOX" >/dev/null 2>&1 \
+    || die "that URL refuses a 1,000-block log query; the relayer needs one (try another provider or plan)"
+  ( umask 077; printf '%s\n' "$u" > "$BASE_RPC_FILE" )
+  echo "saved (mode 600). Base answers at block $bn and allows 1,000-block log queries."
+}
+
 # ---------------------------------------------------------------- keys and funding
 keys() {
   mkdir -p "$KEYS"; chmod 700 "$DIR" "$KEYS"
@@ -242,22 +261,24 @@ validators() {
   echo "validators recorded: $1 $2 $3"
 }
 
-fund() {
+fund() {   # safe to run again: only tops up what is still missing
   load_state
   [ -n "${VAL1:-}" ] || die "run 'validators A B C' first"
-  need deployer 10 0.0045
   local R; R=$(inc_rpc)
   local DK; DK=$(key deployer)
+  topup() {   # topup <rpc> <address> <amount> <label>
+    local have; have=$(cast balance --rpc-url "$1" "$2")
+    if ensure_ok "$have" "$(wei "$3")"; then echo "ok    $4 already has $3"; return; fi
+    cast send --async --rpc-url "$1" --private-key "$DK" "$2" --value "$(wei "$3")" >/dev/null
+    echo "sent  $3 -> $4"
+  }
   local v
-  for v in "$VAL1" "$VAL2" "$VAL3"; do
-    cast send --rpc-url "$R" --private-key "$DK" "$v" --value "$(wei 1)" >/dev/null
-    echo "1 ICT -> validator $v"
-  done
-  cast send --rpc-url "$R" --private-key "$DK" "$(addr relayer)" --value "$(wei 5)" >/dev/null
-  cast send --rpc-url "$R" --private-key "$DK" "$(addr guardian)" --value "$(wei 1)" >/dev/null
-  cast send --rpc-url "$BASE_RPC" --private-key "$DK" "$(addr relayer)" --value "$(wei 0.002)" >/dev/null
-  cast send --rpc-url "$BASE_RPC" --private-key "$DK" "$(addr guardian)" --value "$(wei 0.0005)" >/dev/null
-  echo "funded: 5 ICT + 0.002 ETH to the relayer, 1 ICT + 0.0005 ETH to the guardian"
+  for v in "$VAL1" "$VAL2" "$VAL3"; do topup "$R" "$v" 1 "validator $v (ICT)"; done
+  topup "$R" "$(addr relayer)" 5 "relayer (ICT)"
+  topup "$R" "$(addr guardian)" 1 "guardian (ICT)"
+  topup "$BASE_RPC" "$(addr relayer)" 0.002 "relayer (ETH on Base)"
+  topup "$BASE_RPC" "$(addr guardian)" 0.0005 "guardian (ETH on Base)"
+  sleep 15
   balances
 }
 
@@ -323,7 +344,7 @@ agent_config() {
   load_state
   [ -n "${INC_MAILBOX:-}" ] || die "run 'core' first"
   local from=$(( INC_MAILBOX_BLOCK > 2000 ? INC_MAILBOX_BLOCK - 2000 : 0 ))
-  local base_from=${BASE_FROM:-$(cast block-number --rpc-url "$BASE_RPC")}
+  local base_from=${BASE_FROM:-$(cast block-number --rpc-url "$BASE_PUBLIC_RPC")}
   setstate BASE_FROM "$base_from"
   local rpcs="[{\"http\":\"https://$BRIDGE_RPC_HOST\"},{\"http\":\"$INC_PUBLIC_RPC\"}]"
   curl -fsS -m 10 -o /dev/null -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' "https://$BRIDGE_RPC_HOST" 2>/dev/null \
@@ -338,7 +359,7 @@ cfg = {"chains": {
    "mailbox": "$INC_MAILBOX", "merkleTreeHook": "$INC_MTH", "validatorAnnounce": "$INC_VA",
    "interchainGasPaymaster": "$ZERO", "index": {"from": $from, "chunk": 1000}},
  "$BASE": {"name": "$BASE", "domainId": $BASE_DOMAIN, "chainId": $BASE_DOMAIN, "protocol": "ethereum",
-   "rpcUrls": [{"http": "$BASE_RPC"}, {"http": "$BASE_RPC2"}],
+   "rpcUrls": [{"http": "$BASE_PUBLIC_RPC"}],
    "blocks": {"confirmations": 3, "estimateBlockTime": 2, "reorgPeriod": 10},
    "nativeToken": {"name": "Ether", "symbol": "ETH", "decimals": 18},
    "mailbox": "$BASE_MAILBOX", "merkleTreeHook": "$BASE_MTH", "validatorAnnounce": "$BASE_VA",
@@ -488,7 +509,8 @@ relayer() {
   [ -f "$DIR/agent-config.json" ] || die "run 'agent-config' first"
   local D; D=$(docker_cmd)
   mkdir -p "$DIR/db/relayer"
-  ( umask 077; printf 'HYP_DEFAULTSIGNER_KEY=%s\nHYP_METRICSPORT=9095\n' "$(key relayer)" > "$DIR/relayer.env" )
+  [ -s "$BASE_RPC_FILE" ] || die "set a Base RPC with an API key first: bash $0 base-rpc"
+  ( umask 077; printf 'HYP_DEFAULTSIGNER_KEY=%s\nHYP_METRICSPORT=9095\nHYP_CHAINS_BASE_CUSTOMRPCURLS=%s\n' "$(key relayer)" "$(cat "$BASE_RPC_FILE")" > "$DIR/relayer.env" )
   local wl
   wl=$(printf '[{"originDomain":%s,"senderAddress":"%s","destinationDomain":%s,"recipientAddress":"%s"},{"originDomain":%s,"senderAddress":"%s","destinationDomain":%s,"recipientAddress":"%s"}]' \
     "$INC_DOMAIN" "$INC_ROUTER" "$BASE_DOMAIN" "$BASE_ROUTER" "$BASE_DOMAIN" "$BASE_ROUTER" "$INC_DOMAIN" "$INC_ROUTER")
@@ -680,6 +702,7 @@ case "${1:-}" in
   archive-rpc) archive_rpc "${2:-}" ;;
   keys) keys ;;
   balances) balances ;;
+  base-rpc) base_rpc ;;
   core) core ;;
   agent-config) agent_config ;;
   validators) shift; validators "$@" ;;

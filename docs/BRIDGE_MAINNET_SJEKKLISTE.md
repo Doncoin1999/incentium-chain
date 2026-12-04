@@ -101,6 +101,7 @@ bash bridge_mainnet.sh announced  # må vise tre gs://- (eller s3://-) adresser 
 ```bash
 bash bridge_mainnet.sh deploy            # broen, tak 25 000; ca. 10 min. Kontrollerer alt etterpå:
                                          # hver linje må si "ok". Står det FAIL: stopp og send meg utskriften.
+bash bridge_mainnet.sh base-rpc          # Base-RPC med API-nøkkel (Alchemy e.l., gratisnivå); lagres med tilgang bare for deg
 bash bridge_mainnet.sh relayer           # starter relayeren
 bash bridge_mainnet.sh guardian mail     # SMTP-kontoen for varsler (passordet vises ikke og lagres med tilgang bare for deg)
 bash bridge_mainnet.sh guardian mail-test   # sjekk at e-posten kom fram til mail@incentium.org (se også søppelpost)
