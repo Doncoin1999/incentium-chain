@@ -202,11 +202,14 @@ base_rpc() {
   read -rsp "Base mainnet RPC URL with your API key (not shown): " u; echo
   [[ $u =~ ^https:// ]] || die "must start with https://"
   [ "$(cast chain-id --rpc-url "$u" 2>/dev/null)" = "$BASE_DOMAIN" ] || die "that URL does not answer as Base mainnet ($BASE_DOMAIN)"
-  local bn; bn=$(cast block-number --rpc-url "$u")
-  cast logs --rpc-url "$u" --from-block $((bn-1000)) --to-block "$bn" --address "$BASE_MAILBOX" >/dev/null 2>&1 \
-    || die "that URL refuses a 1,000-block log query; the relayer needs one (try another provider or plan)"
-  ( umask 077; printf '%s\n' "$u" > "$BASE_RPC_FILE" )
-  echo "saved (mode 600). Base answers at block $bn and allows 1,000-block log queries."
+  local bn r chunk=""; bn=$(cast block-number --rpc-url "$u")
+  # the largest log range this key allows (free plans allow 10 to 100 blocks); the relayer reads Base in chunks of that size
+  for r in 1000 500 100 50 10; do
+    if cast logs --rpc-url "$u" --from-block $((bn - r + 1)) --to-block "$bn" --address "$BASE_MAILBOX" >/dev/null 2>&1; then chunk=$r; break; fi
+  done
+  [ -n "$chunk" ] || die "that URL refuses even a 10-block log query: try another provider"
+  ( umask 077; printf '%s\n' "$u" > "$BASE_RPC_FILE"; printf '%s\n' "$chunk" > "$DIR/base_chunk" )
+  echo "saved (mode 600). Base answers at block $bn; log queries up to $chunk blocks, so the relayer reads Base $chunk blocks at a time."
 }
 
 # ---------------------------------------------------------------- keys and funding
@@ -510,7 +513,7 @@ relayer() {
   local D; D=$(docker_cmd)
   mkdir -p "$DIR/db/relayer"
   [ -s "$BASE_RPC_FILE" ] || die "set a Base RPC with an API key first: bash $0 base-rpc"
-  ( umask 077; printf 'HYP_DEFAULTSIGNER_KEY=%s\nHYP_METRICSPORT=9095\nHYP_CHAINS_BASE_CUSTOMRPCURLS=%s\n' "$(key relayer)" "$(cat "$BASE_RPC_FILE")" > "$DIR/relayer.env" )
+  ( umask 077; printf 'HYP_DEFAULTSIGNER_KEY=%s\nHYP_METRICSPORT=9095\nHYP_CHAINS_BASE_CUSTOMRPCURLS=%s\nHYP_CHAINS_BASE_INDEX_CHUNK=%s\n' "$(key relayer)" "$(cat "$BASE_RPC_FILE")" "$(cat "$DIR/base_chunk" 2>/dev/null || echo 1000)" > "$DIR/relayer.env" )
   local wl
   wl=$(printf '[{"originDomain":%s,"senderAddress":"%s","destinationDomain":%s,"recipientAddress":"%s"},{"originDomain":%s,"senderAddress":"%s","destinationDomain":%s,"recipientAddress":"%s"}]' \
     "$INC_DOMAIN" "$INC_ROUTER" "$BASE_DOMAIN" "$BASE_ROUTER" "$BASE_DOMAIN" "$BASE_ROUTER" "$INC_DOMAIN" "$INC_ROUTER")
