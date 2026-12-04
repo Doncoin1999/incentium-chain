@@ -442,6 +442,8 @@ $BASE:
         owner: "$guardian"
         paused: false
 EOF
+  [ -s "$BASE_RPC_FILE" ] || die "set a Base RPC with an API key first: bash $0 base-rpc"
+  hl_base_override
   echo "deploying warp route $ROUTE (cap $CAP_ICT ICT/24 h, owner $OWNER, guardian $guardian)…"
   HYP_KEY=$(key deployer) hyperlane warp deploy -w "$ROUTE" --yes
   local cfg="$d/$ROUTE_NAME-config.yaml"
@@ -503,6 +505,38 @@ verify() {   # read the deployed route back and compare with what was decided
     [ -n "$vals" ] && echo "  Base signers (must be our three, threshold 2): $vals"
   done
   [ $ok = 1 ] && echo "route matches the decided setup" || die "route does NOT match: do not open it, ask for a review"
+}
+
+# The Hyperlane CLI reads Base's RPCs from the public registry (free endpoints that fail under load).
+# A local registry entry overrides them with our own Base RPC first. Mode 600: it holds the API key.
+hl_base_override() {
+  local f="$HOME/.hyperlane/chains/$BASE/metadata.yaml"
+  mkdir -p "$(dirname "$f")"
+  ( umask 077; cat > "$f" <<EOF
+blockExplorers:
+  - apiUrl: https://base.blockscout.com/api
+    family: blockscout
+    name: Base Mainnet explorer
+    url: https://base.blockscout.com
+blocks:
+  confirmations: 3
+  estimateBlockTime: 2
+  reorgPeriod: 10
+chainId: $BASE_DOMAIN
+displayName: Base
+domainId: $BASE_DOMAIN
+name: $BASE
+nativeToken:
+  decimals: 18
+  name: Ether
+  symbol: ETH
+protocol: ethereum
+rpcUrls:
+  - http: $BASE_RPC
+  - http: $BASE_PUBLIC_RPC
+technicalStack: opstack
+EOF
+  )
 }
 
 # ---------------------------------------------------------------- relayer
@@ -606,6 +640,7 @@ EOF
 
 # ---------------------------------------------------------------- test with the deployer's own ICT
 send() {   # $1 origin  $2 destination  $3 ICT
+  hl_base_override
   HYP_KEY=$(key deployer) hyperlane warp send -w "$ROUTE" --origin "$1" --destination "$2" --amount "$(wei "$3")" --quick --yes
 }
 base_bal() { cast call --rpc-url "$BASE_RPC" "$BASE_ROUTER" 'balanceOf(address)(uint256)' "$(addr deployer)" | first; }
