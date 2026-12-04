@@ -142,6 +142,7 @@
 .ic-menu b { font-weight: 600; }
 .ic-menu a.ic-cur b { color: #e8a33d; }
 .ic-menu .ic-soon { color: #6f7889; cursor: default; }
+.ic-menu a[target="_blank"] b::after { content: "\2197"; margin-left: 6px; font-weight: 400; font-size: 12px; color: #8a93a6; }
 .ic-menu .ic-soon b::after { content: "soon"; margin-left: 8px; padding: 1px 6px; border: 1px solid #3a4357; border-radius: 9px; font-size: 11px; font-weight: 500; color: #8a93a6; vertical-align: 1px; }
 .ic-net { display: flex; flex: none; border: 1px solid #2f3749; border-radius: 8px; overflow: hidden; margin-left: 8px; }
 .ic-net a { color: #97a1b4; text-decoration: none; font-size: 13px; padding: 5px 10px; }
@@ -177,8 +178,14 @@
           <a href="https://faucet.incentium.org/" data-site="faucet"><b>Faucet</b><small>Free testnet ICT</small></a>
         </div>
       </div>
-      <div class="ic-grp ic-ext">
-        <a class="ic-tab" href="https://ict-swap.com/" data-leave rel="noopener">Trade ICT</a>
+      <div class="ic-grp ic-trade">
+        <button class="ic-tab" type="button" aria-expanded="false">Trade ICT</button>
+        <div class="ic-menu">
+          <a href="https://ict-swap.com/" target="_blank" rel="noopener"><b>Atomic Swap</b><small>ICT for USDC, wallet to wallet</small></a>
+          <a href="https://ict-swap.com/bridge/" target="_blank" rel="noopener"><b>Bridge to Base</b><small>Move ICT to Base and back (Beta)</small></a>
+          <span class="ic-soon"><b>DEX-pool on Base</b><small>Trade ICT/USDC in an open pool</small></span>
+          <a href="https://ict-swap.com/guide/" target="_blank" rel="noopener"><b>Guide</b><small>How to trade ICT, step by step</small></a>
+        </div>
       </div>
       <div class="ic-grp">
         <button class="ic-tab" type="button" aria-expanded="false">Earn</button>
