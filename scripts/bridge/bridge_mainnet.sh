@@ -50,6 +50,7 @@ STATE=$DIR/state.env
 INC=incentium
 INC_DOMAIN=428428
 INC_PUBLIC_RPC=https://evm.incentium.org
+INC_GENESIS=0xb0544be0ccc0f6f3c6e9fe0a5817fc3bcb99a763ad6d2e8e25b462c5688fa04b   # mainnet ("Incentium"), checked 4 Dec 2026
 BRIDGE_RPC_HOST=${BRIDGE_RPC_HOST:-evm-bridge.incentium.org}     # served by 'archive-rpc' on this server
 BRIDGE_RPC_PORT=8546
 
@@ -142,7 +143,9 @@ archive_rpc() {
   local g_local g_pub
   g_local=$(curl -fsS -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"chain_getBlockHash","params":[0]}' "http://127.0.0.1:$port" | python3 -c "import json,sys; print(json.load(sys.stdin)['result'])") \
     || die "no node RPC on 127.0.0.1:$port"
-  g_pub=$(cast block 0 --rpc-url "$INC_PUBLIC_RPC" --json | python3 -c "import json,sys; print(json.load(sys.stdin)['hash'])")
+  # mainnet genesis from the public Substrate RPC (eth-rpc has no block 0); fixed value as fallback
+  g_pub=$(curl -fsS -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"chain_getBlockHash","params":[0]}' https://rpc.incentium.org 2>/dev/null \
+    | python3 -c "import json,sys; print(json.load(sys.stdin)['result'])" 2>/dev/null || echo "$INC_GENESIS")
   echo "node on :$port genesis $g_local"
   echo "public mainnet genesis $g_pub"
   [ "${g_local,,}" = "${g_pub,,}" ] || die "port $port is not the mainnet node (genesis differs): try another port"
