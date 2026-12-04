@@ -12,8 +12,9 @@
   if (hero) {
     var h = "";
     if (isPool) {
-      h = L.pool ? '<a class="big" href="' + esc(L.pool) + '" rel="noopener">Open the pool on Uniswap</a>'
+      h = L.pool ? '<a class="big" href="' + esc(L.pool) + '" target="_blank" rel="noopener">Trade ICT on Aero</a>'
                  : '<span class="soon"><b>The pool has not been opened yet.</b> This page explains how it will work; the link appears here when it is live.</span>';
+      if (L.poolLiquidity) h += '<a class="alt" href="' + esc(L.poolLiquidity) + '" target="_blank" rel="noopener">Add liquidity</a>';
       if (L.poolChart) h += '<a class="alt" href="' + esc(L.poolChart) + '" rel="noopener">Price chart</a>';
       h += '<a class="alt" href="/bridge/">Get ICT onto Base</a>';
     } else {
@@ -33,7 +34,7 @@
   }
   var fi = $("f-ict"), fp = $("f-pool");
   if (fi) fi.innerHTML = L.ictOnBase ? '<span class="mono">' + esc(L.ictOnBase) + '</span> <button class="copy" data-copy="' + esc(L.ictOnBase) + '">Copy</button>' : "published when the bridge opens";
-  if (fp) fp.innerHTML = L.pool ? '<a href="' + esc(L.pool) + '" rel="noopener">Open on Uniswap</a>' : "not opened yet";
+  if (fp) fp.innerHTML = L.pool ? '<a href="' + esc(L.pool) + '" target="_blank" rel="noopener">Trade on Aero</a>' + (L.poolLiquidity ? ' · <a href="' + esc(L.poolLiquidity) + '" target="_blank" rel="noopener">Pool on Aero</a>' : "") : "not opened yet";
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button[data-copy]");
     if (!b) return;
