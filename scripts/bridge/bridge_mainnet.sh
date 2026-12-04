@@ -92,6 +92,7 @@ setstate() {  # setstate KEY VALUE
   mkdir -p "$DIR"; touch "$STATE"
   if grep -q "^$1=" "$STATE"; then sed -i "s|^$1=.*|$1=$2|" "$STATE"; else echo "$1=$2" >> "$STATE"; fi
 }
+cap_wei() { python3 -c "from decimal import Decimal as D; print(int(D('$CAP_ICT')*10**18)//86400*86400)"; }   # the SDK rounds to a multiple of 86400
 ensure_ok() { python3 -c "import sys; sys.exit(0 if int('$1')>=int('$2') else 1)"; }
 
 ss58() {   # 0x + 64 hex -> SS58 address with prefix 42
@@ -393,7 +394,7 @@ s = sys.argv[1]
 sys.exit(0 if s.count("s3://") + s.count("gs://") >= 3 else 1)
 P
   need deployer 4 0.002
-  local cap; cap=$(wei "$CAP_ICT"); cap=$(( cap / 86400 * 86400 ))   # the SDK rounds to a multiple of 86400
+  local cap; cap=$(cap_wei)   # never in bash arithmetic: 64-bit, overflows above 9.2 ICT
   local guardian; guardian=$(addr guardian)
   local d="$HOME/.hyperlane/deployments/warp_routes/ICT"
   mkdir -p "$d"
@@ -493,8 +494,8 @@ verify() {   # read the deployed route back and compare with what was decided
   chk "Base cap owner" "$(cast call --rpc-url "$BASE_RPC" "$BASE_RL" 'owner()(address)')" "$OWNER"
   chk "Incentium pause owner" "$(cast call --rpc-url "$R" "$INC_PA" 'owner()(address)')" "$(addr guardian)"
   chk "Base pause owner" "$(cast call --rpc-url "$BASE_RPC" "$BASE_PA" 'owner()(address)')" "$(addr guardian)"
-  chk "Incentium cap" "$(cast call --rpc-url "$R" "$INC_RL" 'maxCapacity()(uint256)' | first)" "$CAP"
-  chk "Base cap" "$(cast call --rpc-url "$BASE_RPC" "$BASE_RL" 'maxCapacity()(uint256)' | first)" "$CAP"
+  chk "Incentium cap ($CAP_ICT ICT)" "$(cast call --rpc-url "$R" "$INC_RL" 'maxCapacity()(uint256)' | first)" "$(cap_wei)"
+  chk "Base cap ($CAP_ICT ICT)" "$(cast call --rpc-url "$BASE_RPC" "$BASE_RL" 'maxCapacity()(uint256)' | first)" "$(cap_wei)"
   chk "Base router hook" "$(cast call --rpc-url "$BASE_RPC" "$BASE_ROUTER" 'hook()(address)')" "$BASE_MTH"
   chk "ICT on Base symbol" "$(cast call --rpc-url "$BASE_RPC" "$BASE_ROUTER" 'symbol()(string)' | tr -d '"')" "ICT"
   local ism vals
@@ -537,6 +538,22 @@ rpcUrls:
 technicalStack: opstack
 EOF
   )
+}
+
+reset_route() {   # forget a route that holds nothing, so 'deploy' makes a new one
+  load_state
+  [ -n "${INC_ROUTER:-}" ] || die "no route recorded"
+  local locked supply
+  locked=$(cast balance --rpc-url "$(inc_rpc)" "$INC_ROUTER")
+  supply=$(cast call --rpc-url "$BASE_RPC" "$BASE_ROUTER" 'totalSupply()(uint256)' | first)
+  [ "$locked" = 0 ] && [ "$supply" = 0 ] || die "route $INC_ROUTER holds ICT (locked $locked, Base supply $supply): not resetting"
+  local stamp; stamp=$(date +%Y%m%d-%H%M%S)
+  echo "OLD_ROUTE_$stamp=$INC_ROUTER/$BASE_ROUTER" >> "$DIR/old-routes.txt"
+  sed -i -E '/^(INC_ROUTER|BASE_ROUTER|CAP|INC_RL|INC_PA|BASE_RL|BASE_PA)=/d' "$STATE"
+  local d="$HOME/.hyperlane/deployments/warp_routes/ICT"
+  [ -d "$d" ] && mv "$d" "$d.old-$stamp"
+  echo "route $INC_ROUTER <-> $BASE_ROUTER forgotten (empty, never used; listed in $DIR/old-routes.txt)."
+  echo "next: bash $0 deploy"
 }
 
 # ---------------------------------------------------------------- relayer
@@ -748,6 +765,7 @@ case "${1:-}" in
   announced) announced ;;
   deploy) deploy ;;
   verify) verify ;;
+  reset-route) reset_route ;;
   relayer) relayer ;;
   guardian) guardian "${2:-}" ;;
   test) test_route ;;
