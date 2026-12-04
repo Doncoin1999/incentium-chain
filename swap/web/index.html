@@ -18,27 +18,38 @@
   .warn { border-color: var(--lamp-dim); }
   .ok { color: var(--good); } .err { color: var(--bad); }
   dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 24px; max-width: 560px; width: calc(100% - 32px); }
+  .subbar { border-top: 1px solid var(--line); background: var(--slate); }
+  .subbar .wrap { padding-top: 9px; padding-bottom: 9px; }
+  nav.sub { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 14px; }
+  nav.sub a { color: var(--muted); text-decoration: none; }
+  nav.sub a[aria-current="page"] { color: var(--lamp); font-weight: 600; }
+  nav.main a { font-size: 15px; }
   dialog::backdrop { background: rgba(20,33,61,.45); }
 </style>
 </head>
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#/" title="Order book">
+    <a class="brand" href="#/" title="Atomic Swap">
       <img src="/ict-swap-mark.svg" alt="" width="30" height="28"><b>ICT Swap</b><span>ICT &#8644; USDC</span>
     </a>
     <nav class="main" aria-label="Main">
-      <a href="#/" data-nav="book">Order book</a>
-      <a href="#/new" data-nav="new">Place order</a>
-      <a href="#/me" data-nav="me">My orders</a>
-      <a href="#/how" data-nav="how">How it works</a>
-      <a href="/bridge/">Bridge</a>
-      <a href="/pool/">Pool</a>
+      <a href="/#/" aria-current="page">Atomic Swap</a>
+      <a href="/bridge/">Bridge to Base</a>
+      <a href="/pool/">DEX-pool on Base</a>
       <a href="/guide/">Guide</a>
     </nav>
     <div style="flex:1"></div>
     <div class="pills" id="wallets"></div>
   </div>
+  <div class="subbar"><div class="wrap">
+    <nav class="sub" aria-label="Atomic Swap">
+      <a href="#/" data-nav="book">Order book</a>
+      <a href="#/new" data-nav="new">Place order</a>
+      <a href="#/me" data-nav="me">My orders</a>
+      <a href="#/how" data-nav="how">How it works</a>
+    </nav>
+  </div></div>
 </header>
 <div class="provider-note" role="note"><div class="wrap"><b>About this site.</b> ict-swap.com is a separate website, not part of the Incentium protocol, and is currently run by Incentium&rsquo;s launch operator. Trades go directly between users' own wallets; the site never holds anyone's funds. The swap is a temporary market until ICT is listed on a recognised exchange.</div></div>
 <div class="state-note" id="state-note" role="status" hidden></div>
@@ -47,7 +58,7 @@
 <footer>
   <div class="wrap">
     <span>Run by Incentium&rsquo;s launch operator, separate from the Incentium protocol. Atomic swaps: your funds stay locked under your own deadlines; nobody can take them.</span>
-    <span><a href="/bridge/">Bridge</a> · <a href="/pool/">Pool</a> · <a href="/guide/">Guide</a> · <a href="https://basescan.org/address/0x9405302866A8b6C6FEF46d27cDDdaD171db0A986" rel="noopener">Contract on BaseScan</a></span>
+    <span><a href="/bridge/">Bridge to Base</a> · <a href="/pool/">DEX-pool on Base</a> · <a href="/guide/">Guide</a> · <a href="https://basescan.org/address/0x9405302866A8b6C6FEF46d27cDDdaD171db0A986" rel="noopener">Contract on BaseScan</a></span>
   </div>
 </footer>
 <script src="/vendor/polkadot.bundle.js"></script>
