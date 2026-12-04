@@ -564,7 +564,7 @@ relayer() {
   local D; D=$(docker_cmd)
   mkdir -p "$DIR/db/relayer"
   [ -s "$BASE_RPC_FILE" ] || die "set a Base RPC with an API key first: bash $0 base-rpc"
-  ( umask 077; printf 'HYP_DEFAULTSIGNER_KEY=%s\nHYP_METRICSPORT=9095\nHYP_CHAINS_BASE_CUSTOMRPCURLS=%s\nHYP_CHAINS_BASE_INDEX_CHUNK=%s\n' "$(key relayer)" "$(cat "$BASE_RPC_FILE")" "$(cat "$DIR/base_chunk" 2>/dev/null || echo 1000)" > "$DIR/relayer.env" )
+  ( umask 077; printf 'HYP_DEFAULTSIGNER_KEY=%s\nHYP_METRICSPORT=9095\nHYP_CHAINS_BASE_CUSTOMRPCURLS=%s\nHYP_CHAINS_BASE_INDEX_CHUNK=%s\n' "$(key relayer)" "$(cat "$BASE_RPC_FILE")" "$(( $(cat "$DIR/base_chunk" 2>/dev/null || echo 1000) - 1 ))" > "$DIR/relayer.env" )   # the agent reads from..=from+chunk: chunk+1 blocks
   local wl
   wl=$(printf '[{"originDomain":%s,"senderAddress":"%s","destinationDomain":%s,"recipientAddress":"%s"},{"originDomain":%s,"senderAddress":"%s","destinationDomain":%s,"recipientAddress":"%s"}]' \
     "$INC_DOMAIN" "$INC_ROUTER" "$BASE_DOMAIN" "$BASE_ROUTER" "$BASE_DOMAIN" "$BASE_ROUTER" "$INC_DOMAIN" "$INC_ROUTER")
