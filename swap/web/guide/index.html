@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to trade ICT · Guide · ICT Swap</title>
-<meta name="description" content="A guide to trading ICT: Atomic Swap, Bridge to Base and the DEX-pool on Base. Which to choose, wallets, fees, limits and common problems.">
+<meta name="description" content="A guide to trading ICT: Atomic Swap, or Bridge to/from Base with the DEX-pool on Base. Which to choose, wallets, fees, limits and common problems.">
 <link rel="icon" type="image/svg+xml" href="/ict-swap-mark.svg">
 <style>
   :root { --slate: #f4f6fa; --panel: #ffffff; --line: #d5dce7; --text: #14213d; --muted: #5b6578; --lamp: #0e7c86; --ok: #1f8a4c; --bad: #c0392b; --blue: #2563eb;
@@ -93,32 +93,58 @@
 <body>
 <header style="background:#fff;border-bottom:1px solid #d5dce7"><div style="max-width:860px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap">
   <a href="/" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:#14213d"><img src="/ict-swap-mark.svg" alt="" width="30" height="28"><b style="font:700 21px/1 system-ui,sans-serif">ICT Swap</b></a>
-  <!-- ic:swapnav --><nav style="display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px;margin-left:auto"><a href="/#/">Atomic Swap</a><a href="/bridge/">Bridge to Base</a><a href="/pool/">DEX-pool on Base</a><a href="/guide/" aria-current="page" style="color:#0e7c86;font-weight:600">Guide</a></nav><!-- /ic:swapnav -->
+  <!-- ic:swapnav --><nav style="display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px;margin-left:auto"><a href="/#/">Atomic Swap</a><a href="/bridge/">Bridge to/from Base</a><a href="/pool/">DEX-pool on Base</a><a href="/guide/" aria-current="page" style="color:#0e7c86;font-weight:600">Guide</a></nav><!-- /ic:swapnav -->
 </div></header>
 
 <div class="wrap">
   <div class="kind">Guide</div>
   <h1>How to trade ICT</h1>
-  <p class="lede">Three ways to buy and sell ICT, the coin you earn on the Incentium network. This guide helps you pick the right one, get your wallets ready and avoid the common mistakes.</p>
+  <p class="lede">Two routes to buy and sell ICT, the coin you earn on the Incentium network: directly with another person by Atomic Swap, or on Base, where the bridge and the DEX-pool work together. This guide helps you pick the right one, get your wallets ready and avoid the common mistakes.</p>
 
-  <nav class="toc" aria-label="On this page"><a href="#choose">Which way?</a><a href="#wallets">Wallets</a><a href="#sell">Sell mined ICT</a><a href="#buy">Buy ICT</a><a href="#base">ICT on Base</a><a href="#back">Back to Incentium</a><a href="#fees">Fees and limits</a><a href="#help">Problems</a><a href="#safety">Stay safe</a></nav>
+  <nav class="toc" aria-label="On this page"><a href="#choose">Which way?</a><a href="#wallets">Wallets</a><a href="#sell">Route 1: sell</a><a href="#buy">Route 1: buy</a><a href="#base">Route 2: sell</a><a href="#basebuy">Route 2: buy</a><a href="#fees">Fees and limits</a><a href="#help">Problems</a><a href="#safety">Stay safe</a></nav>
 
   <div class="warn"><strong>Good to know first.</strong> ict-swap.com is a separate website, not part of the Incentium protocol. It never holds your money: your funds stay in your own wallet, or locked in an open contract under your own deadline. Crypto prices move; start with a small amount.</div>
 
-  <h2 id="choose">Three ways to trade</h2>
+  <h2 id="choose">Two routes to trade</h2>
   <div class="cards">
-    <div class="card"><div class="tagline">1 · Live</div><h3>Atomic Swap</h3><p>Swap ICT on Incentium for USDC on Base directly with another person. Both sides are paid, or both get their money back. No trading fee.</p><a class="go" href="/#/">Open Atomic Swap</a></div>
-    <div class="card"><div class="tagline">2 · Beta</div><h3>Bridge to Base</h3><p>Move your ICT to the Base network, where it works in MetaMask and Base apps, and bring it back whenever you like.</p><a class="go" href="/bridge/">Bridge guide</a></div>
-    <div class="card"><div class="tagline" id="pool-tag">3 · Opening soon</div><h3>DEX-pool on Base</h3><p>Once your ICT is on Base: buy or sell it against USDC at any time in an open pool, or add liquidity and earn a share of the fees.</p><a class="go" href="/pool/" id="pool-go">Pool guide</a></div>
+    <div class="card"><div class="tagline">Route 1 · Live</div><h3>Atomic Swap</h3><p>Swap ICT on Incentium for USDC on Base directly with another person, at a price you choose. Both sides are paid, or both get their money back. No trading fee.</p><a class="go" href="/#/">Open Atomic Swap</a></div>
+    <div class="card"><div class="tagline">Route 2 · Bridge Beta · Pool <span id="pool-state">opening soon</span></div><h3>Bridge to/from Base + DEX-pool</h3><p>Two halves of one route. The bridge carries your ICT to Base and back; on Base, the DEX-pool lets you buy or sell ICT against USDC at any time.</p><span class="row"><a class="go" href="/bridge/">Bridge to/from Base</a> <a class="go" href="/pool/" id="pool-go">DEX-pool on Base</a></span></div>
   </div>
 
+  <figure>
+<svg viewBox="0 0 760 210" role="img" aria-label="Route 2: ICT on Incentium goes over the bridge to ICT on Base, which is traded for USDC in the DEX-pool. To buy, USDC goes into the pool, ICT comes out on Base and the bridge brings it back to Incentium.">
+  <g font-family="system-ui, sans-serif">
+    <rect x="10" y="40" width="190" height="110" rx="14" fill="#ffffff" stroke="#0e7c86" stroke-width="2.5"/>
+    <text x="105" y="78" text-anchor="middle" font-size="18" font-weight="700" fill="#14213d">Incentium</text>
+    <text x="105" y="104" text-anchor="middle" font-size="15" fill="#5b6578">your ICT</text>
+    <text x="105" y="126" text-anchor="middle" font-size="13" fill="#5b6578">Talisman / MetaMask</text>
+    <rect x="285" y="40" width="190" height="110" rx="14" fill="#ffffff" stroke="#2563eb" stroke-width="2.5"/>
+    <text x="380" y="78" text-anchor="middle" font-size="18" font-weight="700" fill="#14213d">Base</text>
+    <text x="380" y="104" text-anchor="middle" font-size="15" fill="#5b6578">ICT on Base</text>
+    <text x="380" y="126" text-anchor="middle" font-size="13" fill="#5b6578">MetaMask</text>
+    <rect x="560" y="40" width="190" height="110" rx="14" fill="#d6eef0" stroke="#0e7c86" stroke-width="2.5"/>
+    <text x="655" y="78" text-anchor="middle" font-size="18" font-weight="700" fill="#14213d">DEX-pool</text>
+    <text x="655" y="104" text-anchor="middle" font-size="15" fill="#5b6578">ICT ⇄ USDC</text>
+    <text x="655" y="126" text-anchor="middle" font-size="13" fill="#5b6578">on Base</text>
+    <path d="M205 80 H278" stroke="#0e7c86" stroke-width="3"/><path d="M278 80 l-10 -6 v12z" fill="#0e7c86"/>
+    <path d="M280 112 H207" stroke="#0e7c86" stroke-width="3"/><path d="M207 112 l10 -6 v12z" fill="#0e7c86"/>
+    <text x="242" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#0e7c86">Bridge to/from Base</text>
+    <path d="M480 80 H553" stroke="#2563eb" stroke-width="3"/><path d="M553 80 l-10 -6 v12z" fill="#2563eb"/>
+    <path d="M555 112 H482" stroke="#2563eb" stroke-width="3"/><path d="M482 112 l10 -6 v12z" fill="#2563eb"/>
+    <text x="518" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#2563eb">Trade</text>
+    <text x="380" y="185" text-anchor="middle" font-size="14" fill="#14213d">Sell: Incentium → Base → pool.   Buy: pool → Base → Incentium.</text>
+  </g>
+</svg>
+    <figcaption>Route 2 is the bridge and the DEX-pool used together, in either direction.</figcaption>
+  </figure>
+
   <div class="scroll"><table class="t">
-    <tr><th></th><th>Atomic Swap</th><th>Bridge to Base</th><th>DEX-pool on Base</th></tr>
-    <tr><td><b>Best for</b></td><td>Selling mined ICT for USDC, or buying ICT, at a price you choose</td><td>Using ICT on Base: MetaMask, Base apps, the pool</td><td>Trading any time at the pool's price, without waiting for another person</td></tr>
-    <tr><td><b>Wallets</b></td><td>Talisman (ICT) and MetaMask on Base (USDC)</td><td>MetaMask on Incentium and on Base</td><td>MetaMask on Base</td></tr>
-    <tr><td><b>Speed</b></td><td>Minutes, when someone takes your order</td><td>1 to 3 minutes to Base; a little longer back</td><td>Seconds</td></tr>
-    <tr><td><b>Trading fee</b></td><td>None</td><td>None</td><td>A pool fee on each trade, paid to liquidity providers</td></tr>
-    <tr><td><b>Network fees</b></td><td>Small ICT fee and a little ETH on Base</td><td>About 0.1 ICT; a little ETH on Base for the way back</td><td>A little ETH on Base</td></tr>
+    <tr><th></th><th>Route 1: Atomic Swap</th><th>Route 2: Bridge to/from Base + DEX-pool</th></tr>
+    <tr><td><b>Best for</b></td><td>Selling or buying at a price you choose, with another person</td><td>Trading any time at the pool's price, without waiting for another person; using ICT in Base apps</td></tr>
+    <tr><td><b>Wallets</b></td><td>Talisman (ICT) and MetaMask on Base (USDC)</td><td>MetaMask on Incentium and on Base</td></tr>
+    <tr><td><b>Speed</b></td><td>Minutes, when someone takes your order</td><td>Bridge 1 to 3 minutes to Base, a little longer back; pool trades in seconds</td></tr>
+    <tr><td><b>Trading fee</b></td><td>None</td><td>Bridge: none. Pool: a fee on each trade, paid to liquidity providers</td></tr>
+    <tr><td><b>Network fees</b></td><td>Small ICT fee and a little ETH on Base</td><td>About 0.1 ICT for the bridge, and a little ETH on Base</td></tr>
   </table></div>
 
   <h2 id="wallets">Get your wallets ready</h2>
@@ -131,7 +157,7 @@
   </ol>
   <div class="warn"><strong>Two kinds of address.</strong> The same person has a <code>5…</code> address in Talisman and a <code>0x…</code> address in MetaMask. Always check which one a step asks for before you paste it.</div>
 
-  <h2 id="sell"><span class="n">A</span>Sell ICT you mined, for USDC</h2>
+  <h2 id="sell"><span class="n">A</span>Route 1: sell ICT for USDC by Atomic Swap</h2>
   <p>The simplest way is the <b>Atomic Swap</b>. ICT stays on Incentium and USDC stays on Base; one shared secret releases both sides at the same time.</p>
   <ol class="steps">
     <li>Open <a href="/#/">Atomic Swap</a> and connect <b>Talisman</b> (your ICT) and <b>MetaMask</b> on Base (to receive USDC).</li>
@@ -140,29 +166,31 @@
   </ol>
   <p class="muted">If nobody completes in time, each side gets its own funds back automatically. Every screen is explained in the <a href="/guide/swap/">step-by-step Atomic Swap guide</a>.</p>
 
-  <h2 id="buy"><span class="n">B</span>Buy ICT with USDC</h2>
+  <h2 id="buy"><span class="n">B</span>Route 1: buy ICT with USDC by Atomic Swap</h2>
   <ol class="steps">
     <li>Open <a href="/#/">Atomic Swap</a> and connect <b>MetaMask</b> on Base (your USDC) and <b>Talisman</b> (to receive ICT).</li>
     <li>Take a <b>sell order</b> with <b>Buy</b>, or place your own buy order at the price you want.</li>
     <li>Your USDC is locked in the contract. The ICT arrives in Talisman when the seller confirms; if they do not, your USDC comes back.</li>
   </ol>
-  <p class="muted">Once the DEX-pool on Base is open, you can also buy ICT there at any time, and bring it to Incentium with the bridge.</p>
+  <p class="muted">You can also buy ICT on Base with route 2: see <a href="#basebuy">Buy on Base</a>.</p>
 
-  <h2 id="base"><span class="n">C</span>Move ICT to Base, and trade it there</h2>
-  <p>The <b>Bridge to Base</b> locks your ICT on Incentium and creates exactly the same amount of ICT on Base. It runs automatically: three validator programs check every transfer and two must agree; nobody approves it by hand.</p>
+  <h2 id="base"><span class="n">C</span>Route 2: sell ICT, bridge to Base, then the DEX-pool</h2>
+  <p>The <b>Bridge to/from Base</b> locks your ICT on Incentium and creates exactly the same amount of ICT on Base. It runs automatically: three validator programs check every transfer and two must agree; nobody approves it by hand.</p>
   <ol class="steps">
     <li><b>Put ICT in MetaMask on Incentium.</b> The bridge works with <code>0x</code> addresses. The <a href="/bridge/#s1">bridge guide</a> gives you a <code>5…</code> deposit address that belongs to your MetaMask account; send ICT there from Talisman.</li>
-    <li><b>Open the bridge</b> from the <a href="/bridge/">Bridge to Base</a> page, connect MetaMask, choose <b>ICT on Incentium → ICT on Base</b>, type the amount and confirm.</li>
+    <li><b>Bridge to Base.</b> Open the bridge from the <a href="/bridge/">Bridge to/from Base</a> page, connect MetaMask, choose <b>ICT on Incentium → ICT on Base</b>, type the amount and confirm.</li>
     <li><b>After 1 to 3 minutes</b> your ICT is on Base. Add the ICT token in MetaMask once (<b>Import tokens</b>, address on the bridge page) and it shows.</li>
-    <li><b>Trade it</b> in the <a href="/pool/">DEX-pool on Base</a> when it opens, or use it in any Base app.</li>
+    <li><b>Sell in the DEX-pool.</b> Open the <a href="/pool/">DEX-pool on Base</a>, choose ICT → USDC, check the price and confirm. The USDC lands in MetaMask on Base.</li>
   </ol>
 
-  <h2 id="back"><span class="n">D</span>Bring ICT back to Incentium</h2>
+  <h2 id="basebuy"><span class="n">D</span>Route 2: buy ICT, the DEX-pool, then bridge from Base</h2>
   <ol class="steps">
-    <li>Make sure you have a little <b>ETH on Base</b> for the fee.</li>
-    <li>On the bridge page, press the arrow to swap the direction: <b>ICT on Base → ICT on Incentium</b>, and confirm.</li>
-    <li>The ICT on Base is burned and the locked ICT is released to your MetaMask account on Incentium. This takes a few minutes longer than the way out.</li>
+    <li><b>Have USDC and a little ETH on Base</b> in MetaMask.</li>
+    <li><b>Buy in the DEX-pool.</b> Open the <a href="/pool/">DEX-pool on Base</a>, choose USDC → ICT, check the price and confirm. The ICT lands in MetaMask on Base.</li>
+    <li><b>Bridge from Base.</b> On the bridge, press the arrow to swap the direction: <b>ICT on Base → ICT on Incentium</b>, and confirm. The ICT on Base is burned and the same amount is released to your MetaMask account on Incentium, a few minutes later.</li>
+    <li><b>Keep it on Base instead</b>, if you like: ICT on Base is always backed one to one by ICT locked on Incentium, and you can bridge it home whenever you want.</li>
   </ol>
+  <p class="muted">Until the DEX-pool opens, use the bridge to move ICT between Incentium and Base, and the <a href="/#/">Atomic Swap</a> to buy or sell.</p>
 
   <h2 id="fees">Fees and limits</h2>
   <div class="scroll"><table class="t">
@@ -191,7 +219,7 @@
   </ol>
   <p class="muted">Crypto prices move and nobody guarantees a price. Trade only what you can afford to lose. Nothing here is financial advice.</p>
 
-  <div class="next"><a class="main" href="/#/">Open Atomic Swap</a><a href="/bridge/">Bridge to Base</a><a href="/pool/">DEX-pool on Base</a><a href="/guide/swap/">Atomic Swap guide</a></div>
+  <div class="next"><a class="main" href="/#/">Open Atomic Swap</a><a href="/bridge/">Bridge to/from Base</a><a href="/pool/">DEX-pool on Base</a><a href="/guide/swap/">Atomic Swap guide</a></div>
 </div>
 
 <script src="/links.js?v=20261204"></script>
@@ -204,7 +232,7 @@
   var L = window.ICT_LINKS || {};
   if (L.capPerDay) document.querySelectorAll(".cap").forEach(function (e) { e.textContent = L.capPerDay; });
   if (L.pool) {
-    document.getElementById("pool-tag").textContent = "3 · Open";
+    document.getElementById("pool-state").textContent = "open";
     var go = document.getElementById("pool-go");
     go.textContent = "Open the DEX-pool"; go.href = L.pool; go.target = "_blank"; go.rel = "noopener";
   }

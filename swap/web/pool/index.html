@@ -19,12 +19,13 @@
 <body>
 <header style="background:#fff;border-bottom:1px solid #d5dce7"><div style="max-width:860px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap">
   <a href="/" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:#14213d"><img src="/ict-swap-mark.svg" alt="" width="30" height="28"><b style="font:700 21px/1 system-ui,sans-serif">ICT Swap</b></a>
-  <!-- ic:swapnav --><nav style="display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px;margin-left:auto"><a href="/#/">Atomic Swap</a><a href="/bridge/">Bridge to Base</a><a href="/pool/" aria-current="page" style="color:#0e7c86;font-weight:600">DEX-pool on Base</a><a href="/guide/">Guide</a></nav><!-- /ic:swapnav -->
+  <!-- ic:swapnav --><nav style="display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px;margin-left:auto"><a href="/#/">Atomic Swap</a><a href="/bridge/">Bridge to/from Base</a><a href="/pool/" aria-current="page" style="color:#0e7c86;font-weight:600">DEX-pool on Base</a><a href="/guide/">Guide</a></nav><!-- /ic:swapnav -->
 </div></header>
 <div class="wrap">
   <div class="kind">DEX-pool on Base</div>
   <h1>Trade ICT on Uniswap</h1>
   <p class="lede">On Base, ICT can be traded against USDC in an open Uniswap pool: buy or sell any time, at the pool's price. Anyone who holds ICT and USDC can also put them into the pool and earn the trading fee.</p>
+  <div style="border:1px solid #d5dce7;border-left:4px solid #0e7c86;background:#ffffff;border-radius:8px;padding:12px 16px;margin:14px 0;font-size:16px"><b>One route, two halves.</b> The pool trades ICT that is on Base. ICT gets there, and back to Incentium, with the <a href="/bridge/">Bridge to/from Base</a>. To sell: bridge to Base, then sell here. To buy: buy here, then bridge from Base. <a href="/guide/#base">How the route works</a></div>
 
   <div class="hero" id="hero"></div>
 
@@ -89,7 +90,7 @@
   <details><summary>Not enough ETH for the fee.</summary><p>Every transaction on Base pays a small fee in ETH. Keep about 0.0005 ETH in MetaMask on Base.</p></details>
   <details><summary>My position stopped earning fees.</summary><p>The price has left the range you chose. Remove the position and add a new one around today's price, or use the full range.</p></details>
 
-  <div class="next"><a class="main" href="/bridge/">Bridge guide</a><a href="/#/">Atomic Swap (wallet to wallet)</a><a href="/guide/">Guide</a></div>
+  <div class="next"><a class="main" href="/bridge/">Bridge to/from Base</a><a href="/#/">Atomic Swap (wallet to wallet)</a><a href="/guide/">Guide</a></div>
 </div>
 <footer style="border-top:1px solid #d5dce7;color:#5b6578;font-size:14px"><div style="max-width:860px;margin:0 auto;padding:22px 24px">ICT Swap is a separate website, not part of the Incentium protocol, and is currently run by Incentium&rsquo;s launch operator. Uniswap is an independent protocol; trading and providing liquidity are at your own risk.</div></footer>
 <script src="/links.js?v=20261204"></script>

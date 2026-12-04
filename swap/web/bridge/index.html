@@ -19,12 +19,13 @@
 <body>
 <header style="background:#fff;border-bottom:1px solid #d5dce7"><div style="max-width:860px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap">
   <a href="/" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:#14213d"><img src="/ict-swap-mark.svg" alt="" width="30" height="28"><b style="font:700 21px/1 system-ui,sans-serif">ICT Swap</b></a>
-  <!-- ic:swapnav --><nav style="display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px;margin-left:auto"><a href="/#/">Atomic Swap</a><a href="/bridge/" aria-current="page" style="color:#0e7c86;font-weight:600">Bridge to Base</a><a href="/pool/">DEX-pool on Base</a><a href="/guide/">Guide</a></nav><!-- /ic:swapnav -->
+  <!-- ic:swapnav --><nav style="display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px;margin-left:auto"><a href="/#/">Atomic Swap</a><a href="/bridge/" aria-current="page" style="color:#0e7c86;font-weight:600">Bridge to/from Base</a><a href="/pool/">DEX-pool on Base</a><a href="/guide/">Guide</a></nav><!-- /ic:swapnav -->
 </div></header>
 <div class="wrap">
-  <div class="kind">Bridge to Base</div>
+  <div class="kind">Bridge to/from Base</div>
   <h1>Move ICT to Base, and back</h1>
   <p class="lede">The bridge turns ICT on the Incentium network into ICT on Base, where it can be traded on Uniswap and used in Base apps. It works the other way too. One step at a time.</p>
+  <div style="border:1px solid #d5dce7;border-left:4px solid #0e7c86;background:#ffffff;border-radius:8px;padding:12px 16px;margin:14px 0;font-size:16px"><b>One route, two halves.</b> The bridge brings ICT to Base and back; on Base you trade it in the <a href="/pool/">DEX-pool on Base</a>. To sell: bridge to Base, then sell in the pool. To buy: buy in the pool, then bridge from Base. <a href="/guide/#base">How the route works</a></div>
 
   <div class="hero" id="hero"></div>
 
@@ -141,7 +142,7 @@
     <li>ICT on Base is only worth something because it is backed by locked ICT. If the bridge were ever attacked, ICT on Base could lose that backing. The daily limit and the guardian keep such a loss small, but not zero.</li>
   </ul>
 
-  <div class="next"><a class="main" href="/pool/">Next: trade on the ICT/USDC pool</a><a href="/guide/swap/">Atomic Swap guide</a><a href="/bridge/operators/">Run a bridge validator</a></div>
+  <div class="next"><a class="main" href="/pool/">Next: trade in the DEX-pool on Base</a><a href="/guide/swap/">Atomic Swap guide</a><a href="/bridge/operators/">Run a bridge validator</a></div>
 </div>
 <footer style="border-top:1px solid #d5dce7;color:#5b6578;font-size:14px"><div style="max-width:860px;margin:0 auto;padding:22px 24px">ICT Swap is a separate website, not part of the Incentium protocol, and is run by ict-swap.com. The bridge uses Hyperlane's standard contracts; you use it at your own risk.</div></footer>
 <script src="/links.js?v=20261204"></script>
