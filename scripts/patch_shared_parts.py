@@ -4,6 +4,8 @@ the copies deployed on a server, without touching anything else in those files.
 
   python3 patch_shared_parts.py                 # show what would change
   sudo python3 patch_shared_parts.py --apply    # change it (a .bak copy is kept)
+  sudo python3 patch_shared_parts.py --apply chat=/path/to/chat/web/index.html
+                                                # name a page the search does not find
 
 Run it from a checkout of the repo (it reads explorer/web/index.html and
 chat/web/index.html there). It looks for deployed index.html files that carry the
@@ -39,13 +41,14 @@ def find():
 def main():
     apply = "--apply" in sys.argv
     src = {k: blocks(open(v, encoding="utf-8").read()) for k, v in SOURCES.items()}
-    found = list(find())
+    extra = [a.split("=", 1) for a in sys.argv[1:] if "=" in a and a.split("=", 1)[0] in SOURCES]
+    found = [(p, None) for p in find()] + [(path, kind) for kind, path in extra]
     if not found:
         print("No deployed page with the top-bar marker found under", ", ".join(ROOTS))
         return 1
-    for p in found:
+    for p, kind in found:
         low = p.lower()
-        kind = "explorer" if "explorer" in low else "chat" if "chat" in low else None
+        kind = kind or ("explorer" if "explorer" in low else "chat" if "chat" in low else None)
         if not kind:
             print(f"skip   {p}  (neither explorer nor chat)")
             continue
