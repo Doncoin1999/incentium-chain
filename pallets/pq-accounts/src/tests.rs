@@ -1,5 +1,8 @@
 #![allow(clippy::unwrap_used)]
-use crate::{mock::*, AuthorizePq, Enabled, Error, Event, PQ_DISABLED};
+use crate::{
+    mock::*, AuthorizePq, Enabled, Error, Event, LockedTo, RejectPqLocked, PQ_DISABLED, PQ_LOCKED,
+    PQ_NOT_LOCKED,
+};
 use codec::Encode;
 use incentium_pq_crypto::{wallet::Keypair, Scheme};
 use polkadot_sdk::frame_support::{
@@ -173,4 +176,167 @@ fn benchmark_vectors_are_valid() {
         let auth = Authorization::decode(&mut &bytes[..]).unwrap();
         assert!(auth.verify(&RawBytes(crate::bench_vectors::BENCH_IMPLICATION)).is_some());
     }
+}
+
+// ------------------------------------------------------------------ locking existing accounts
+
+/// The ordinary pipeline in miniature: the lock check, then the nonce.
+type Classical = (RejectPqLocked<Test>, CheckNonce<Test>);
+
+fn alice() -> AccountId32 {
+    AccountId32::new([1u8; 32])
+}
+
+/// An ordinary (classical) transaction from `who`: the signature check already produced the origin.
+fn run_classical(who: &AccountId32, call: RuntimeCall) -> Result<(), TransactionValidityError> {
+    let nonce = frame_system::Pallet::<Test>::account_nonce(who);
+    let ext: Classical = (RejectPqLocked::new(), CheckNonce::from(nonce));
+    let info = call.get_dispatch_info();
+    ext.dispatch_transaction(RawOrigin::Signed(who.clone()).into(), call, &info, 100, 0)
+        .map(|r| {
+            r.unwrap();
+        })
+}
+
+/// A post-quantum transaction for the locked account `who`.
+fn run_locked(kp: &Keypair, who: &AccountId32, call: RuntimeCall) -> Result<(), TransactionValidityError> {
+    let nonce = frame_system::Pallet::<Test>::account_nonce(who);
+    let account: [u8; 32] = who.clone().into();
+    let auth = kp.sign_for(&account, &implication(&call, nonce)).unwrap();
+    run((AuthorizePq::for_locked(auth, account), CheckNonce::from(nonce)), call)
+}
+
+fn genesis() -> [u8; 32] {
+    crate::Pallet::<Test>::genesis_hash()
+}
+
+fn lock(kp: &Keypair, who: &AccountId32) -> polkadot_sdk::sp_runtime::DispatchResult {
+    let proof = kp.sign_lock(&who.clone().into(), &genesis()).unwrap();
+    crate::Pallet::<Test>::lock_to_pq_key(RawOrigin::Signed(who.clone()).into(), proof)
+}
+
+fn setup_alice() {
+    Enabled::<Test>::put(true);
+    assert_ok!(Balances::force_set_balance(RawOrigin::Root.into(), alice(), 100 * ICT));
+}
+
+#[test]
+fn locking_keeps_the_account_and_shuts_out_ordinary_signatures() {
+    for scheme in [Scheme::MlDsa65, Scheme::Falcon512] {
+        new_test_ext().execute_with(|| {
+            setup_alice();
+            let kp = Keypair::from_mnemonic(scheme, PHRASE).unwrap();
+            // Before the lock an ordinary signature works.
+            assert_ok!(run_classical(&alice(), transfer(ICT)));
+            assert_ok!(lock(&kp, &alice()));
+            System::assert_has_event(Event::Locked { who: alice(), scheme }.into());
+            assert_eq!(LockedTo::<Test>::get(alice()).unwrap().scheme, scheme);
+            // Now it is refused, at validation, before any fee.
+            let before = Balances::free_balance(alice());
+            assert_eq!(
+                run_classical(&alice(), transfer(ICT)).unwrap_err(),
+                InvalidTransaction::Custom(PQ_LOCKED).into()
+            );
+            assert_eq!(Balances::free_balance(alice()), before);
+            // The post-quantum key acts for the same address.
+            assert_ok!(run_locked(&kp, &alice(), transfer(2 * ICT)));
+            assert_eq!(Balances::free_balance(bob()), 3 * ICT);
+            System::assert_has_event(Event::Authorized { who: alice(), scheme }.into());
+        });
+    }
+}
+
+#[test]
+fn a_lock_needs_a_valid_proof_for_this_account_and_chain() {
+    new_test_ext().execute_with(|| {
+        setup_alice();
+        let kp = Keypair::from_mnemonic(Scheme::MlDsa65, PHRASE).unwrap();
+        let origin = || RawOrigin::Signed(alice()).into();
+        // A proof for another account, or another chain, is refused.
+        let other = kp.sign_lock(&[9u8; 32], &genesis()).unwrap();
+        assert_noop!(crate::Pallet::<Test>::lock_to_pq_key(origin(), other), Error::<Test>::BadProof);
+        let other_chain = kp.sign_lock(&alice().into(), &[7u8; 32]).unwrap();
+        assert_noop!(crate::Pallet::<Test>::lock_to_pq_key(origin(), other_chain), Error::<Test>::BadProof);
+        // A transaction signature is not a lock proof.
+        let tx_sig = kp.sign(b"anything").unwrap();
+        assert_noop!(crate::Pallet::<Test>::lock_to_pq_key(origin(), tx_sig), Error::<Test>::BadProof);
+        // Switched off: no locking.
+        Enabled::<Test>::put(false);
+        let proof = kp.sign_lock(&alice().into(), &genesis()).unwrap();
+        assert_noop!(crate::Pallet::<Test>::lock_to_pq_key(origin(), proof.clone()), Error::<Test>::Disabled);
+        Enabled::<Test>::put(true);
+        assert_ok!(crate::Pallet::<Test>::lock_to_pq_key(origin(), proof.clone()));
+        assert_noop!(crate::Pallet::<Test>::lock_to_pq_key(origin(), proof), Error::<Test>::AlreadyLocked);
+    });
+}
+
+#[test]
+fn only_the_locked_key_acts_for_a_locked_account() {
+    new_test_ext().execute_with(|| {
+        setup_alice();
+        let kp = Keypair::from_mnemonic(Scheme::MlDsa65, PHRASE).unwrap();
+        let falcon = Keypair::from_mnemonic(Scheme::Falcon512, PHRASE).unwrap();
+        // Not locked yet: the locked route is refused.
+        assert_eq!(
+            run_locked(&kp, &alice(), transfer(ICT)).unwrap_err(),
+            InvalidTransaction::Custom(PQ_NOT_LOCKED).into()
+        );
+        assert_ok!(lock(&kp, &alice()));
+        // Another key, valid as such, is refused.
+        assert_eq!(
+            run_locked(&falcon, &alice(), transfer(ICT)).unwrap_err(),
+            InvalidTransaction::BadProof.into()
+        );
+        // A signature made for the key's own fixed account does not act for Alice.
+        let nonce = frame_system::Pallet::<Test>::account_nonce(&alice());
+        let call = transfer(ICT);
+        let fixed = kp.sign(&implication(&call, nonce)).unwrap();
+        let tx = (AuthorizePq::<Test>::for_locked(fixed, alice().into()), CheckNonce::from(nonce));
+        assert_eq!(run(tx, call).unwrap_err(), InvalidTransaction::BadProof.into());
+    });
+}
+
+#[test]
+fn a_locked_account_rotates_to_a_new_post_quantum_key_only() {
+    new_test_ext().execute_with(|| {
+        setup_alice();
+        let old = Keypair::from_mnemonic(Scheme::MlDsa65, PHRASE).unwrap();
+        let new = Keypair::from_mnemonic(Scheme::Falcon512, PHRASE).unwrap();
+        assert_ok!(lock(&old, &alice()));
+        let proof = new.sign_lock(&alice().into(), &genesis()).unwrap();
+        let rotate = RuntimeCall::PqAccounts(crate::Call::rotate_pq_key { proof });
+        // The old classical key cannot rotate.
+        assert_eq!(
+            run_classical(&alice(), rotate.clone()).unwrap_err(),
+            InvalidTransaction::Custom(PQ_LOCKED).into()
+        );
+        // The current post-quantum key can.
+        assert_ok!(run_locked(&old, &alice(), rotate));
+        System::assert_has_event(Event::KeyRotated { who: alice(), scheme: Scheme::Falcon512 }.into());
+        assert_eq!(run_locked(&old, &alice(), transfer(ICT)).unwrap_err(), InvalidTransaction::BadProof.into());
+        assert_ok!(run_locked(&new, &alice(), transfer(ICT)));
+        // Rotating to the same key is refused; an unlocked account cannot rotate.
+        let same = new.sign_lock(&alice().into(), &genesis()).unwrap();
+        assert_noop!(
+            crate::Pallet::<Test>::rotate_pq_key(RawOrigin::Signed(alice()).into(), same),
+            Error::<Test>::SameKey
+        );
+        let p = new.sign_lock(&bob().into(), &genesis()).unwrap();
+        assert_noop!(
+            crate::Pallet::<Test>::rotate_pq_key(RawOrigin::Signed(bob()).into(), p),
+            Error::<Test>::NotLocked
+        );
+    });
+}
+
+#[test]
+fn ordinary_accounts_are_untouched_by_the_lock_check() {
+    new_test_ext().execute_with(|| {
+        setup_alice();
+        assert_ok!(Balances::force_set_balance(RawOrigin::Root.into(), bob(), 10 * ICT));
+        let kp = Keypair::from_mnemonic(Scheme::MlDsa65, PHRASE).unwrap();
+        assert_ok!(lock(&kp, &alice()));
+        let call = RuntimeCall::Balances(pallet_balances::Call::transfer_keep_alive { dest: alice(), value: ICT });
+        assert_ok!(run_classical(&bob(), call));
+    });
 }

@@ -5,7 +5,7 @@
 //! encoded, then calls the vendored verifier's `verify_mu`. `tr = SHAKE256(public_key, 64)`.
 //! The result is identical to ordinary pure-mode verification (see the tests).
 
-use crate::{HashOutput, MESSAGE_BUDGET, TRANSACTION_CONTEXT};
+use crate::{HashOutput, MESSAGE_BUDGET};
 use fips204::{ml_dsa_65, traits::SerDes};
 use sha3::{digest::Update, Shake256};
 
@@ -13,12 +13,16 @@ pub const PUBLIC_KEY_LEN: usize = 1952;
 pub const SIGNATURE_LEN: usize = 3309;
 pub const SECRET_KEY_LEN: usize = 4032;
 
-/// Verify `signature` over the message that `write` produces.
+/// Verify `signature` over the message that `write` produces, under `context` (≤ 255 bytes).
 pub(crate) fn verify_streamed(
     public_key: &[u8; PUBLIC_KEY_LEN],
     signature: &[u8; SIGNATURE_LEN],
+    context: &[u8],
     write: impl FnOnce(&mut HashOutput),
 ) -> bool {
+    if context.len() > 255 {
+        return false;
+    }
     // Parse the key before hashing a possibly large message.
     let Ok(key) = ml_dsa_65::PublicKey::try_from_bytes(*public_key) else {
         return false;
@@ -27,8 +31,8 @@ pub(crate) fn verify_streamed(
     let mut hash = Shake256::default();
     hash.update(&tr);
     // Pure mode (0) and the exact context length.
-    hash.update(&[0, TRANSACTION_CONTEXT.len() as u8]);
-    hash.update(TRANSACTION_CONTEXT);
+    hash.update(&[0, context.len() as u8]);
+    hash.update(context);
     let mut out = HashOutput::new(hash, MESSAGE_BUDGET);
     write(&mut out);
     let Some(mu) = out.finish() else {

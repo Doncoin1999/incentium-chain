@@ -4,8 +4,10 @@
 #   On the TESTNET SERVER (has Rust, Node and the code), inside tmux:
 #     NET=testnet bash upgrade-spec20-pq.sh build      tests, then the wasm and the wallet tool (30-60 min)
 #     NET=testnet bash upgrade-spec20-pq.sh rehearse   Chopsticks fork of the testnet with the new wasm:
-#                                                      ordinary + Talisman-style transfers still work,
-#                                                      a post-quantum transfer works (ML-DSA-65 and Falcon-512)
+#                                                      ordinary, Talisman-style and substrate-interface
+#                                                      transfers still work, post-quantum transfers work
+#                                                      (ML-DSA-65, Falcon-512), and //Dave locks his
+#                                                      account: ordinary signature refused, PQ key works
 #     NET=testnet bash upgrade-spec20-pq.sh upgrade    sudo set_code on the testnet (asks before sending)
 #     NET=testnet bash upgrade-spec20-pq.sh enable     sudo pqAccounts.setEnabled(true) on the testnet
 #     NET=testnet bash upgrade-spec20-pq.sh smoke      a real post-quantum transfer on the testnet
@@ -113,6 +115,47 @@ await provider.send("dev_setStorage", [{
 console.log(`pqAccounts.enabled = ${(await api.query.pqAccounts.enabled()).toString()}, ${address} funded`);
 await api.disconnect();
 MJS
+  cat > "$CHECK/pq_lock.mjs" <<'MJS'
+// Chopsticks fork only: //Dave sends the lock call <hex> with his ordinary sr25519 key (as from
+// Talisman); then an ordinary transfer from Dave must be REFUSED. Exit 0 = both as expected.
+import { ApiPromise, WsProvider } from "@polkadot/api";
+import { Keyring } from "@polkadot/keyring";
+import { cryptoWaitReady } from "@polkadot/util-crypto";
+const [url, hex] = process.argv.slice(2);
+await cryptoWaitReady();
+const api = await ApiPromise.create({ provider: new WsProvider(url), noInitWarn: true });
+const dave = new Keyring({ type: "sr25519", ss58Format: 42 }).addFromUri("//Dave");
+const bob = "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty";
+function send(tx) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("no block within 60 s")), 60000);
+    tx.signAndSend(dave, ({ status, dispatchError }) => {
+      if (dispatchError) { clearTimeout(t); reject(new Error("dispatch error " + dispatchError.toString())); }
+      if (status.isInBlock || status.isFinalized) { clearTimeout(t); resolve(); }
+    }).catch((e) => { clearTimeout(t); reject(e); });
+  });
+}
+let ok = true;
+try { await send(api.tx(api.createType("Call", hex))); console.log("  lock from Dave (ordinary key): ACCEPTED"); }
+catch (e) { console.log(`  lock from Dave: REJECTED (${e.message.split("\n")[0]})`); ok = false; }
+console.log(`  pqAccounts.lockedTo(Dave): ${(await api.query.pqAccounts.lockedTo(dave.address)).isSome ? "set" : "NOT SET"}`);
+try { await send(api.tx.balances.transferKeepAlive(bob, 1_000_000_000n)); console.log("  ordinary transfer from locked Dave: ACCEPTED (WRONG)"); ok = false; }
+catch (e) { console.log(`  ordinary transfer from locked Dave: refused, as it should be (${e.message.split("\n")[0].slice(0, 80)})`); }
+await api.disconnect();
+process.exit(ok ? 0 : 3);
+MJS
+  cat > "$CHECK/si_check.py" <<'PY'
+# substrate-interface (used by every ops script) still signs ordinary transactions on runtime 20.
+import sys
+from substrateinterface import Keypair, SubstrateInterface
+s = SubstrateInterface(url=sys.argv[1])
+kp = Keypair.create_from_uri("//Ferdie")
+s.rpc_request("dev_setStorage", [{"System": {"Account": [[[kp.ss58_address], {"providers": 1, "data": {"free": "1000000000000"}}]]}}])
+call = s.compose_call("Balances", "transfer_keep_alive", {"dest": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty", "value": 10**9})
+r = s.submit_extrinsic(s.create_signed_extrinsic(call=call, keypair=kp), wait_for_inclusion=True)
+print("  substrate-interface transfer:", "ACCEPTED" if r.is_success else f"REJECTED {r.error_message}")
+sys.exit(0 if r.is_success else 3)
+PY
   if [ ! -d "$CHECK/node_modules/@polkadot-api/merkleize-metadata" ]; then
     ( cd "$CHECK" && { [ -f package.json ] || echo '{"type":"module"}' > package.json; } && \
       npm i -s @polkadot/api @polkadot/keyring @polkadot/util @polkadot/util-crypto @polkadot-api/merkleize-metadata )
@@ -135,6 +178,19 @@ MJS
       "$WALLET_BIN" balance --wallet "$CHECK/pq-$scheme.json" --rpc "ws://127.0.0.1:$port" || true
     else ok=0; fi
   done
+  echo "=== 3) ordinary scripts (substrate-interface) still work"
+  timeout 180 "$PY" "$CHECK/si_check.py" "ws://127.0.0.1:$port" || ok=0
+  echo "=== 4) lock an existing account (//Dave) to a post-quantum key, keep its address"
+  local dave=5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy
+  ( cd "$CHECK" && timeout 120 node pq_fund.mjs "ws://127.0.0.1:$port" "$dave" ) || ok=0
+  local lockhex
+  lockhex=$("$WALLET_BIN" lock-call --wallet "$CHECK/pq-ml-dsa-65.json" --account "$dave" --rpc "ws://127.0.0.1:$port" | grep -m1 '^0x' || true)
+  [ -n "$lockhex" ] || { echo "   lock-call failed"; ok=0; }
+  ( cd "$CHECK" && timeout 180 node pq_lock.mjs "ws://127.0.0.1:$port" "$lockhex" ) || ok=0
+  if timeout 180 "$WALLET_BIN" transfer --wallet "$CHECK/pq-ml-dsa-65.json" --account "$dave" \
+      --rpc "ws://127.0.0.1:$port" --to 5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty --amount 1; then
+    "$WALLET_BIN" balance --wallet "$CHECK/pq-ml-dsa-65.json" --account "$dave" --rpc "ws://127.0.0.1:$port" || true
+  else ok=0; fi
   fork_stop
   if [ $ok = 1 ]; then
     echo; echo "REHEARSAL PASSED: next, $( [ "$NET" = testnet ] && echo "NET=testnet bash $0 upgrade" || echo "copy $WASM_OUT, ~/upgrade_runtime_wasm.py, ~/pq_switch.py and $0 to server A and run: bash $0 upgrade")"
@@ -169,4 +225,4 @@ smoke() {   # a real post-quantum transfer on the live chain $UP_URL (testnet)
   "$WALLET_BIN" balance --wallet "$w" --rpc "$UP_URL"
 }
 
-case "${1:-}" in build) build ;; rehearse) rehearse ;; upgrade) upgrade ;; enable) enable ;; smoke) smoke ;; *) sed -n '2,20p' "$0" ;; esac
+case "${1:-}" in build) build ;; rehearse) rehearse ;; upgrade) upgrade ;; enable) enable ;; smoke) smoke ;; *) sed -n '2,23p' "$0" ;; esac

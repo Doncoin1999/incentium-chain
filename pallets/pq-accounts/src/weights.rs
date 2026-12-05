@@ -13,6 +13,9 @@ pub trait WeightInfo {
     /// Authorize with Falcon-512; `n` = encoded call length in bytes.
     fn authorize_falcon512(n: u32) -> Weight;
     fn set_enabled() -> Weight;
+    /// Worst case (ML-DSA-65 lock proof): verify, one read, one write.
+    fn lock_to_pq_key() -> Weight;
+    fn rotate_pq_key() -> Weight;
 }
 
 /// Reads: `Enabled`. Writes: the `Authorized` event.
@@ -31,5 +34,11 @@ impl WeightInfo for () {
     }
     fn set_enabled() -> Weight {
         Weight::from_parts(15_000_000, 1_500).saturating_add(RocksDbWeight::get().reads_writes(1, 1))
+    }
+    fn lock_to_pq_key() -> Weight {
+        Weight::from_parts(650_000_000, 3_000).saturating_add(RocksDbWeight::get().reads_writes(3, 1))
+    }
+    fn rotate_pq_key() -> Weight {
+        Weight::from_parts(650_000_000, 3_000).saturating_add(RocksDbWeight::get().reads_writes(2, 1))
     }
 }

@@ -68,6 +68,10 @@ pub const TRANSACTION_DOMAIN: &[u8] = b"incentium/pq/v1/transaction";
 /// FIPS 204 context string for transactions (18 bytes).
 pub const TRANSACTION_CONTEXT: &[u8] = b"incentium/pq/v1/tx";
 const _: () = assert!(TRANSACTION_CONTEXT.len() == 18);
+/// Proof that the owner of an existing account holds a post-quantum key (`lock_to_pq_key`).
+pub const LOCK_DOMAIN: &[u8] = b"incentium/pq/v1/lock";
+/// FIPS 204 context string for lock proofs (20 bytes).
+pub const LOCK_CONTEXT: &[u8] = b"incentium/pq/v1/lock";
 /// Upper bound on the signed implication. The runtime's block length (5 MiB) is stricter.
 pub const MAX_PAYLOAD_LEN: usize = 16 * 1024 * 1024;
 /// Suffix of a pallet-revive fallback account (an Ethereum address followed by 12 × `0xEE`).
@@ -162,26 +166,61 @@ impl Authorization {
         account_id(self.scheme(), self.public_key())
     }
 
-    /// Verify the signature over `implication` (see the crate documentation). Returns the
-    /// authorized account, or `None` if the account is not a valid post-quantum account, the
-    /// public key is malformed, the implication is too large or the signature is wrong.
+    /// The key commitment stored for a locked account.
+    pub fn commitment(&self) -> [u8; 64] {
+        commitment(self.scheme(), self.public_key())
+    }
+
+    /// Verify a transaction for a **fixed** post-quantum account, the account derived from the
+    /// public key. Returns the authorized account, or `None` if the account is not a valid
+    /// post-quantum account, the public key is malformed, the implication is too large or the
+    /// signature is wrong.
     pub fn verify(&self, implication: &impl Encode) -> Option<[u8; 32]> {
-        let scheme = self.scheme();
         let account = self.account();
         if !is_valid_account(&account) {
             return None;
         }
-        let write = |out: &mut HashOutput| write_message(out, scheme, &account, implication);
-        let ok = match self {
+        self.verify_for(&account, implication).then_some(account)
+    }
+
+    /// Verify a transaction signed for `account` with this key, without the fixed-account rule.
+    /// Used for **locked** accounts: the caller must first check that the account is locked to
+    /// exactly this key (scheme and commitment).
+    pub fn verify_for(&self, account: &[u8; 32], implication: &impl Encode) -> bool {
+        let scheme = self.scheme();
+        self.verify_streamed(TRANSACTION_CONTEXT, |out| write_message(out, scheme, account, implication))
+    }
+
+    /// Verify a lock proof: the holder of this key agrees to control `account` on the chain
+    /// with genesis hash `genesis`.
+    pub fn verify_lock(&self, account: &[u8; 32], genesis: &[u8; 32]) -> bool {
+        let scheme = self.scheme();
+        self.verify_streamed(LOCK_CONTEXT, |out| write_lock_message(out, scheme, account, genesis))
+    }
+
+    fn verify_streamed(&self, context: &[u8], write: impl FnOnce(&mut HashOutput)) -> bool {
+        match self {
             Authorization::MlDsa65 { public_key, signature } => {
-                mldsa::verify_streamed(public_key, signature, write)
+                mldsa::verify_streamed(public_key, signature, context, write)
             }
             Authorization::Falcon512 { public_key, signature } => {
-                falcon::verify_streamed(public_key, signature, write)
+                falcon::verify_streamed(public_key, signature, context, write)
             }
-        };
-        ok.then_some(account)
+        }
     }
+}
+
+/// The lock message: `LOCK_DOMAIN || VERSION || scheme || account || genesis`.
+pub fn write_lock_message<O: Output + ?Sized>(
+    out: &mut O,
+    scheme: Scheme,
+    account: &[u8; 32],
+    genesis: &[u8; 32],
+) {
+    out.write(LOCK_DOMAIN);
+    out.write(&[VERSION, scheme.id()]);
+    out.write(account);
+    out.write(genesis);
 }
 
 /// `SHAKE256-512(KEY_DOMAIN || VERSION || scheme || public_key)`.

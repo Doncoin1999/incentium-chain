@@ -76,14 +76,16 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     //     (17 and 18 were built without it and wallets with the check on, such as Talisman and
     //     Ledger, got "Unknown Transaction Validity").
     // 20: post-quantum accounts (pallet-pq-accounts, docs/PQ-ACCOUNTS.md): transaction-extension
-    //     pipeline version 1 with AuthorizePq first, switched off until `pqAccounts.setEnabled`.
-    //     Version-0 (ordinary) transactions are unchanged, so transaction_version stays 3.
+    //     pipeline version 1 with AuthorizePq first, switched off until `pqAccounts.setEnabled`;
+    //     existing accounts can lock themselves to a post-quantum key (RejectPqLocked added to
+    //     version 0, zero bytes).
     spec_version: 20,
     impl_version: 1,
     apis: apis::RUNTIME_API_VERSIONS,
     // 2: the transaction extensions changed (EthSetOrigin added).
     // 3: spec 10 changed registry.register_subnet and call index 3 (now try_unlock).
-    transaction_version: 3,
+    // 4: spec 20 added the RejectPqLocked extension (zero bytes) to version 0.
+    transaction_version: 4,
     system_version: 1,
 };
 
@@ -117,7 +119,9 @@ pub type Block = generic::Block<Header, UncheckedExtrinsic>;
 pub type SignedBlock = generic::SignedBlock<Block>;
 pub type BlockId = generic::BlockId<Block>;
 
-pub type TxExtension = (
+/// The ordinary extensions, shared by version 0 (after `RejectPqLocked`) and version 1 (after
+/// `AuthorizePq`).
+pub type TxExtensionCore = (
     frame_system::CheckNonZeroSender<Runtime>,
     frame_system::CheckSpecVersion<Runtime>,
     frame_system::CheckTxVersion<Runtime>,
@@ -134,6 +138,12 @@ pub type TxExtension = (
     frame_system::WeightReclaim<Runtime>,
 );
 
+/// Version 0, used by every signed (format 4) transaction and by Ethereum transactions:
+/// `RejectPqLocked` refuses ordinary signatures for accounts locked to a post-quantum key
+/// (runtime 20). It encodes to zero bytes, so the signed bytes are unchanged; it does appear in
+/// the metadata.
+pub type TxExtension = (pallet_pq_accounts::RejectPqLocked<Runtime>, TxExtensionCore);
+
 /// The extensions the runtime applies to an Ethereum transaction (signed in MetaMask and
 /// submitted through the `eth-rpc` server). Must list the same extensions as `TxExtension`.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -146,7 +156,7 @@ impl pallet_revive::evm::runtime::EthExtra for EthExtraImpl {
     type ExtensionOtherVersions = PqPipeline;
 
     fn get_eth_extension(nonce: Nonce, tip: Balance) -> Self::ExtensionV0 {
-        (
+        (pallet_pq_accounts::RejectPqLocked::<Runtime>::new(), (
             frame_system::CheckNonZeroSender::<Runtime>::new(),
             frame_system::CheckSpecVersion::<Runtime>::new(),
             frame_system::CheckTxVersion::<Runtime>::new(),
@@ -158,16 +168,17 @@ impl pallet_revive::evm::runtime::EthExtra for EthExtraImpl {
             frame_metadata_hash_extension::CheckMetadataHash::<Runtime>::new(false),
             pallet_revive::evm::tx_extension::SetOrigin::<Runtime>::new_from_eth_transaction(),
             frame_system::WeightReclaim::<Runtime>::new(),
-        )
+        ))
     }
 }
 
-/// Transaction-extension version 1: a post-quantum signature (`AuthorizePq`) followed by exactly
-/// the extensions of version 0. `AuthorizePq` verifies the signature over the call and all the
-/// data of the extensions after it, then sets the origin to `Signed(account)`, so nonce, era,
-/// fees and weight work as for any other account. Only general (format 5) extrinsics can use
-/// version 1; signed (format 4) extrinsics always use version 0.
-pub type PqTxExtension = (pallet_pq_accounts::AuthorizePq<Runtime>, TxExtension);
+/// Transaction-extension version 1: a post-quantum signature (`AuthorizePq`) followed by the
+/// ordinary extensions (`TxExtensionCore`, without `RejectPqLocked`). `AuthorizePq` verifies the
+/// signature over the call and all the data of the extensions after it, then sets the origin to
+/// `Signed(account)` (a fixed post-quantum account, or an existing account locked to the key), so
+/// nonce, era, fees and weight work as for any other account. Only general (format 5) extrinsics
+/// can use version 1; signed (format 4) extrinsics always use version 0.
+pub type PqTxExtension = (pallet_pq_accounts::AuthorizePq<Runtime>, TxExtensionCore);
 pub const PQ_EXTENSION_VERSION: u8 = 1;
 pub type PqPipeline = sp_runtime::traits::PipelineAtVers<PQ_EXTENSION_VERSION, PqTxExtension>;
 

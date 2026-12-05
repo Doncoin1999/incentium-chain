@@ -8,7 +8,7 @@
 //! signed with `HASH_ID_ORIGINAL_FALCON` and no domain. The SCALE length prefix of the context
 //! separates it unambiguously from the public key and the message.
 
-use crate::{HashOutput, Scheme, MESSAGE_BUDGET, TRANSACTION_CONTEXT, VERSION};
+use crate::{HashOutput, Scheme, MESSAGE_BUDGET, VERSION};
 use codec::Encode;
 use fn_dsa_vrfy::{VerifyingKey, VerifyingKeyStandard, DOMAIN_NONE, HASH_ID_ORIGINAL_FALCON};
 use sha3::{digest::Update, Shake256};
@@ -42,16 +42,20 @@ fn verify_digest(public_key: &[u8; PUBLIC_KEY_LEN], digest: &[u8; 64], signature
     key.verify(signature, &DOMAIN_NONE, &HASH_ID_ORIGINAL_FALCON, digest)
 }
 
-/// Verify `signature` over the message that `write` produces (transaction context).
+/// Verify `signature` over the message that `write` produces, under `context` (≤ 255 bytes).
 pub(crate) fn verify_streamed(
     public_key: &[u8; PUBLIC_KEY_LEN],
     signature: &[u8; SIGNATURE_LEN],
+    context: &[u8],
     write: impl FnOnce(&mut HashOutput),
 ) -> bool {
-    if public_key[0] != PUBLIC_KEY_HEADER || VerifyingKeyStandard::decode(public_key).is_none() {
+    if context.len() > 255
+        || public_key[0] != PUBLIC_KEY_HEADER
+        || VerifyingKeyStandard::decode(public_key).is_none()
+    {
         return false;
     }
-    let mut out = digest_start(public_key, TRANSACTION_CONTEXT);
+    let mut out = digest_start(public_key, context);
     write(&mut out);
     let Some(digest) = out.finish() else {
         return false;
