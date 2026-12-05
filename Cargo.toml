@@ -1,7 +1,10 @@
 [workspace]
 resolver = "2"
+# Vendored FIPS 204 (ML-DSA) is its own workspace (see vendor/fips204/INCENTIUM.md).
+exclude = ["vendor/fips204"]
 members = [
     "primitives/ict-economics",
+    "primitives/pq-crypto",
     "pallets/ict-emission",
     "pallets/subnet-registry",
     "pallets/weights",
@@ -11,8 +14,10 @@ members = [
     "pallets/block-producers",
     "pallets/subnet-pools",
     "pallets/endpoints",
+    "pallets/pq-accounts",
     "runtime",
     "node",
+    "tools/pq-wallet",
 ]
 
 [workspace.package]

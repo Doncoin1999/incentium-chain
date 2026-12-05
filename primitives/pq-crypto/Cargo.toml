@@ -1,0 +1,36 @@
+[package]
+name = "incentium-pq-crypto"
+description = "Post-quantum account authorization for Incentium: fixed ML-DSA-65 and Falcon-512 accounts (ported from Subtensor release-487, Apache-2.0)."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+codec = { package = "parity-scale-codec", version = "3.7", default-features = false, features = ["derive", "max-encoded-len"] }
+scale-info = { version = "2.11", default-features = false, features = ["derive"] }
+# Only the ed25519/ristretto point decoders are used (the "off-curve" account rule).
+curve25519-dalek = { version = "=4.1.3", default-features = false }
+blake2 = { version = "0.10", default-features = false }
+sha3 = { version = "0.10.8", default-features = false }
+# FIPS 204 ML-DSA, vendored from Subtensor (adds bounded sampling and `verify_mu`).
+fips204 = { path = "../../vendor/fips204", default-features = false, features = ["ml-dsa-65"] }
+# Original Falcon padded format, pinned exactly: the key-generation stream is a wallet
+# recovery contract and the 0.4 series is an incompatible pre-standard FN-DSA format.
+fn-dsa-comm = { version = "=0.3.0", default-features = false, features = ["no_avx2"] }
+fn-dsa-vrfy = { version = "=0.3.0", default-features = false, features = ["no_avx2"] }
+fn-dsa-kgen = { version = "=0.3.0", default-features = false, features = ["no_avx2"], optional = true }
+fn-dsa-sign = { version = "=0.3.0", default-features = false, features = ["no_avx2"], optional = true }
+zeroize = { version = "1", default-features = false, features = ["alloc"], optional = true }
+bip39 = { version = "2.2", default-features = false, features = ["std"], optional = true }
+getrandom = { version = "0.2", optional = true }
+
+[dev-dependencies]
+hex = "0.4"
+serde_json = "1.0"
+
+[features]
+default = ["std"]
+std = ["codec/std", "scale-info/std", "sha3/std", "blake2/std"]
+# Key generation and signing: wallets, the CLI, tests and benchmarks. Never needed on-chain.
+signing = ["std", "dep:fn-dsa-kgen", "dep:fn-dsa-sign", "dep:zeroize", "dep:bip39", "dep:getrandom"]

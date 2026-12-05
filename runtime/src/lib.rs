@@ -20,6 +20,8 @@ pub mod weights;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod pq_tests;
+#[cfg(test)]
 mod tests_npos;
 
 extern crate alloc;
@@ -69,7 +71,11 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     // 17: swap retire keys (`swap.retire`, one-way); SN1 no longer needs the swap attestation.
     // 18 (testnet): no code change: built with `--features metadata-hash`, so CheckMetadataHash
     //     works (17 was built without it; Talisman/Ledger got "Unknown Transaction Validity").
-    spec_version: 18,
+    // 20: post-quantum accounts (pallet-pq-accounts, docs/PQ-ACCOUNTS.md): transaction-extension
+    //     pipeline version 1 with AuthorizePq first, switched off until `pqAccounts.setEnabled`.
+    //     Version-0 (ordinary) transactions are unchanged, so transaction_version stays 3.
+    //     (Testnet goes 18 -> 20; mainnet 19 -> 20. Same post-quantum code on both.)
+    spec_version: 20,
     impl_version: 1,
     apis: apis::RUNTIME_API_VERSIONS,
     // 2: the transaction extensions changed (EthSetOrigin added).
@@ -133,7 +139,8 @@ pub struct EthExtraImpl;
 impl pallet_revive::evm::runtime::EthExtra for EthExtraImpl {
     type Config = Runtime;
     type ExtensionV0 = TxExtension;
-    type ExtensionOtherVersions = sp_runtime::traits::InvalidVersion;
+    /// Version 1: post-quantum transactions (general extrinsics, format 5). See `PqTxExtension`.
+    type ExtensionOtherVersions = PqPipeline;
 
     fn get_eth_extension(nonce: Nonce, tip: Balance) -> Self::ExtensionV0 {
         (
@@ -151,6 +158,15 @@ impl pallet_revive::evm::runtime::EthExtra for EthExtraImpl {
         )
     }
 }
+
+/// Transaction-extension version 1: a post-quantum signature (`AuthorizePq`) followed by exactly
+/// the extensions of version 0. `AuthorizePq` verifies the signature over the call and all the
+/// data of the extensions after it, then sets the origin to `Signed(account)`, so nonce, era,
+/// fees and weight work as for any other account. Only general (format 5) extrinsics can use
+/// version 1; signed (format 4) extrinsics always use version 0.
+pub type PqTxExtension = (pallet_pq_accounts::AuthorizePq<Runtime>, TxExtension);
+pub const PQ_EXTENSION_VERSION: u8 = 1;
+pub type PqPipeline = sp_runtime::traits::PipelineAtVers<PQ_EXTENSION_VERSION, PqTxExtension>;
 
 /// Accepts both ordinary Substrate extrinsics and Ethereum transactions (`eth_transact`).
 pub type UncheckedExtrinsic =
@@ -293,6 +309,10 @@ mod runtime {
     pub type Session = pallet_session;
     #[runtime::pallet_index(46)]
     pub type VoterList = pallet_bags_list<Instance1>;
+
+    /// Post-quantum accounts (runtime 20, docs/PQ-ACCOUNTS.md).
+    #[runtime::pallet_index(47)]
+    pub type PqAccounts = pallet_pq_accounts;
 
     /// Alpha tokens and subnet pools (spec Section 7, decided 25-26 Nov 2026), wired to the
     /// registry and consensus. A pool exists only for a subnet sold after this upgrade.

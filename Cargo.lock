@@ -1776,7 +1776,7 @@ dependencies = [
  "bitflags 2.13.2",
  "cexpr",
  "clang-sys",
- "itertools 0.10.5",
+ "itertools 0.13.0",
  "proc-macro2",
  "quote",
  "regex",
@@ -5113,6 +5113,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
 
 [[package]]
+name = "fips204"
+version = "0.4.6"
+dependencies = [
+ "rand_core 0.6.4",
+ "sha2 0.10.9",
+ "sha3 0.10.9",
+ "zeroize",
+]
+
+[[package]]
 name = "fixed-cache"
 version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5151,6 +5161,45 @@ name = "flagset"
 version = "0.4.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b7ac824320a75a52197e8f2d787f6a38b6718bb6897a35142d749af3c0e8f4fe"
+
+[[package]]
+name = "fn-dsa-comm"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "28104bba227c79bff8ffe34dff7c5a5631fd790dfd4d4f0a84b01952ef7c6f46"
+dependencies = [
+ "cpufeatures 0.2.17",
+ "rand_core 0.6.4",
+]
+
+[[package]]
+name = "fn-dsa-kgen"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b8a04fe82799cc1550d32778b415648d1962a7b4b4860ff5f2e6ca32494fc9aa"
+dependencies = [
+ "fn-dsa-comm",
+ "zeroize",
+]
+
+[[package]]
+name = "fn-dsa-sign"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4ffb7d9c94e56de7e64019849b3b6110b1495690da2e9e1decef8f1744b3bab4"
+dependencies = [
+ "fn-dsa-comm",
+ "zeroize",
+]
+
+[[package]]
+name = "fn-dsa-vrfy"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bc96b904b213160c8804cc2642ccd15cb968318a64648fc5ca3edab9153cda2b"
+dependencies = [
+ "fn-dsa-comm",
+]
 
 [[package]]
 name = "fnv"
@@ -6892,15 +6941,54 @@ dependencies = [
 ]
 
 [[package]]
+name = "incentium-pq-crypto"
+version = "0.1.0"
+dependencies = [
+ "bip39",
+ "blake2 0.10.6",
+ "curve25519-dalek",
+ "fips204",
+ "fn-dsa-comm",
+ "fn-dsa-kgen",
+ "fn-dsa-sign",
+ "fn-dsa-vrfy",
+ "getrandom 0.2.17",
+ "hex",
+ "parity-scale-codec",
+ "scale-info",
+ "serde_json",
+ "sha3 0.10.9",
+ "zeroize",
+]
+
+[[package]]
+name = "incentium-pq-wallet"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "hex",
+ "incentium-pq-crypto",
+ "incentium-runtime",
+ "jsonrpsee",
+ "parity-scale-codec",
+ "polkadot-sdk",
+ "serde_json",
+ "tokio",
+ "zeroize",
+]
+
+[[package]]
 name = "incentium-runtime"
 version = "0.1.0"
 dependencies = [
  "ict-economics",
+ "incentium-pq-crypto",
  "pallet-block-producers",
  "pallet-endpoints",
  "pallet-ict-consensus",
  "pallet-ict-emission",
  "pallet-ict-swap",
+ "pallet-pq-accounts",
  "pallet-subnet-pools",
  "pallet-subnet-registry",
  "pallet-weights",
@@ -7045,7 +7133,7 @@ version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "82cb6a9f675da968c63b6208c641b9dca58fc0133ae53375736b1767b0cab8bd"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -10771,6 +10859,16 @@ dependencies = [
  "parity-scale-codec",
  "scale-info",
  "sp-runtime 49.0.0",
+]
+
+[[package]]
+name = "pallet-pq-accounts"
+version = "0.1.0"
+dependencies = [
+ "incentium-pq-crypto",
+ "parity-scale-codec",
+ "polkadot-sdk",
+ "scale-info",
 ]
 
 [[package]]
@@ -15323,7 +15421,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.4.15",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

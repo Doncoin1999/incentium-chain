@@ -570,3 +570,11 @@ impl pallet_endpoints::Config for Runtime {
     type MaxReporters = EndpointMaxReporters;
     type InactiveAfterDays = EndpointInactiveAfterDays;
 }
+
+/// Post-quantum accounts (runtime 20). Root switches them on or off: sudo during the launch
+/// period, a root-track referendum afterwards.
+impl pallet_pq_accounts::Config for Runtime {
+    type RuntimeEvent = RuntimeEvent;
+    type AdminOrigin = frame_system::EnsureRoot<AccountId>;
+    type WeightInfo = ();
+}

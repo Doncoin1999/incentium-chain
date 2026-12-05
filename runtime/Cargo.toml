@@ -58,6 +58,7 @@ polkadot-sdk = { version = "2610.0.0", default-features = false, features = [
     "sp-version",
 ] }
 ict-economics = { path = "../primitives/ict-economics", default-features = false }
+pallet-pq-accounts = { path = "../pallets/pq-accounts", default-features = false }
 pallet-ict-emission = { path = "../pallets/ict-emission", default-features = false }
 pallet-subnet-registry = { path = "../pallets/subnet-registry", default-features = false }
 pallet-weights = { path = "../pallets/weights", default-features = false }
@@ -88,6 +89,7 @@ std = [
     "pallet-endpoints/std",
     "pallet-block-producers/std",
     "pallet-subnet-pools/std",
+    "pallet-pq-accounts/std",
     "substrate-wasm-builder",
 ]
 metadata-hash = ["substrate-wasm-builder/metadata-hash"]
@@ -104,4 +106,9 @@ runtime-benchmarks = [
     "pallet-ict-swap/runtime-benchmarks",
     "pallet-endpoints/runtime-benchmarks",
     "pallet-subnet-pools/runtime-benchmarks",
+    "pallet-pq-accounts/runtime-benchmarks",
 ]
+
+[dev-dependencies]
+# Tests sign post-quantum transactions like a wallet does.
+incentium-pq-crypto = { path = "../primitives/pq-crypto", features = ["signing"] }
