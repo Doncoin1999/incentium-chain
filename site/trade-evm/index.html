@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trade ICT as EVM · Incentium</title>
-<meta name="description" content="ICT on the Incentium EVM: the same ICT in MetaMask and Ethereum tools. What works today, the coming trading pool, and how to use ICT as an EVM token.">
+<meta name="description" content="ICT on the Incentium EVM: the same ICT in MetaMask and Ethereum tools. What works today, ICT on Base through the bridge, the ICT/USDC pool on Aero, and how to use ICT as an EVM token.">
 <link rel="icon" type="image/svg+xml" href="/brand/incentium-logo-white-on-black.svg">
 <style>
   :root { --slate: #1c2230; --panel: #242b3a; --line: #39425a; --text: #e9ecf2; --muted: #97a1b4; --lamp: #e8a33d; --ok: #6cc28a; --bad: #e07a6a; --blue: #6aa5e8;
@@ -235,10 +235,10 @@
       <ul>
         <li>swap ICT for USDC, wallet to wallet</li>
         <li>move ICT to Base and back with the bridge</li>
-        <li>trade ICT on Uniswap, or add your own ICT and USDC to the pool</li>
+        <li>find the ICT/USDC pool on Aero, a decentralised exchange on Base</li>
       </ul>
       <p>Each comes with a step-by-step guide.</p>
-      <p class="ic-small">Incentium does not run Uniswap, set prices or guarantee any trade. Crypto trading carries risk; use amounts you can afford to lose.</p>
+      <p class="ic-small">Incentium does not run ict-swap.com or Aero, set prices or guarantee any trade. Crypto trading carries risk; use amounts you can afford to lose.</p>
       <div class="ic-btns"><a class="ic-go" href="https://ict-swap.com/" rel="noopener">Continue to ict-swap.com</a><button class="ic-stay" type="button">Stay here</button></div>
     </div>
   </div>
@@ -326,9 +326,9 @@
 <div class="wrap">
   <div class="kind">Trade ICT</div>
   <h1>Trade ICT as EVM</h1>
-  <p class="lede">The same ICT, in MetaMask and Ethereum tools. What works today, what is coming, and how to start.</p>
+  <p class="lede">The same ICT, in MetaMask and Ethereum tools. What works today, how ICT reaches Base and its trading pool, and how to start.</p>
 
-  <nav class="toc" aria-label="On this page"><a href="#what">What it means</a><a href="#status">Today and coming</a><a href="#pool">Trading pool</a><a href="#how">How to use it</a><a href="#safety">Stay safe</a></nav>
+  <nav class="toc" aria-label="On this page"><a href="#what">What it means</a><a href="#status">What works today</a><a href="#pool">ICT on Base and Aero</a><a href="#how">How to use it</a><a href="#safety">Stay safe</a></nav>
 
 
   <p>ICT does not only live in Polkadot-style wallets. Since 30 November 2026 the Incentium chain also has an Ethereum-compatible side (EVM), so the same ICT works in MetaMask and with Ethereum tools. This page explains what that means, what you can do with it today, and where trading will come.</p>
@@ -361,21 +361,27 @@
 <figcaption>One chain, two kinds of wallets. ICT keeps 9 decimals in 5… wallets and shows 18 in MetaMask; the amount is the same.</figcaption>
 </figure>
 
-  <h2 id="status">What works today, and what is coming</h2>
+  <h2 id="status">What works today</h2>
   <div class="scroll"><table class="t">
     <tr><th>What</th><th>Status</th></tr>
     <tr><td><b>ICT in MetaMask</b> on Incentium mainnet (chain ID 428428)</td><td>Live since 1 Dec 2026, through <code>https://evm.incentium.org</code></td></tr>
     <tr><td><b>Send and receive</b> ICT between 0x addresses</td><td>Live</td></tr>
     <tr><td><b>Move ICT</b> between your 5… wallet and MetaMask</td><td>Live, with the <a href="/guides/evm/#s3">deposit and activation tools</a></td></tr>
     <tr><td><b>Smart contracts</b> on the Incentium EVM</td><td>Live; anyone can deploy (<a href="/guides/evm-developers/">developer guide</a>)</td></tr>
-    <tr><td><b>Trading pool</b> for ICT on the EVM</td><td>Planned. The link appears on this page when it opens.</td></tr>
-    <tr><td><b>ICT on Base</b> (bridge)</td><td>Planned, around February 2027, after an external audit</td></tr>
+    <tr><td><b>ICT on Base</b> (bridge)</td><td>Live in Beta since 4 Dec 2026, run by ict-swap.com: <a href="https://ict-swap.com/bridge/" target="_blank" rel="noopener">Bridge to/from Base</a></td></tr>
+    <tr><td><b>Trading pool</b> ICT/USDC</td><td>Live on Aero, a decentralised exchange on Base: <a href="https://app.aero.xyz/swap?from=8453-0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913&amp;to=8453-0x47Ed7dC5024CD3a57EEDE3e27284b999409bDa28" target="_blank" rel="noopener">trade ICT on Aero</a></td></tr>
   </table></div>
 
-  <h2 id="pool">Trading pool</h2>
+  <h2 id="pool">ICT on Base and the Aero pool</h2>
   <div class="panel">
-    <p style="margin:0 0 8px"><b>Coming.</b> A pool where ICT can be swapped from an EVM wallet is planned. It is not open yet, and no official pool exists today.</p>
-    <p style="margin:0" class="muted">Until then, ICT is traded against USDC wallet to wallet at <a href="https://ict-swap.com/" rel="noopener">ict-swap.com</a>. Any pool, token or "ICT" on another site that is not linked from this page is not official.</p>
+    <p style="margin:0 0 8px"><b>Live.</b> ICT can move from the Incentium chain to Base and back through a Hyperlane bridge, and be traded against USDC in an open pool on Aero, a decentralised exchange on Base. Bridged ICT is backed one to one by ICT locked on Incentium.</p>
+    <ul style="margin:0 0 10px">
+      <li><b>Bridge:</b> <a href="https://ict-swap.com/bridge/" target="_blank" rel="noopener">ict-swap.com/bridge</a>, in Beta, at most 25,000 ICT per day in each direction.</li>
+      <li><b>Trade:</b> <a href="https://app.aero.xyz/swap?from=8453-0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913&amp;to=8453-0x47Ed7dC5024CD3a57EEDE3e27284b999409bDa28" target="_blank" rel="noopener">ICT/USDC on Aero</a>.</li>
+      <li><b>ICT on Base:</b> <code>0x47Ed7dC5024CD3a57EEDE3e27284b999409bDa28</code></li>
+      <li><b>Step by step:</b> <a href="https://ict-swap.com/guide/" target="_blank" rel="noopener">the trading guide</a>.</li>
+    </ul>
+    <p style="margin:0" class="muted">The bridge and the pool are run by ict-swap.com and Aero, not by the Incentium protocol, and have not had an external audit yet. Start with a small amount. ICT is also traded wallet to wallet at <a href="https://ict-swap.com/" rel="noopener">ict-swap.com</a>. Any pool, token or "ICT" with another address is not official.</p>
   </div>
 
   <h2 id="how">How to use ICT as an EVM token</h2>
@@ -393,7 +399,7 @@
   <h2 id="safety">Stay safe</h2>
   <div class="panel"><ul>
     <li><b>Check the chain ID:</b> Incentium mainnet is <b>428428</b>. A site that offers "Incentium" with another number is not genuine.</li>
-    <li><b>ICT exists only on the Incentium chain</b> for now. "ICT" tokens offered on Ethereum, Base or other chains are not Incentium's.</li>
+    <li><b>Only one ICT on Base is real:</b> <code>0x47Ed…bDa28</code>, created by the bridge. "ICT" tokens with another address, or on Ethereum or other chains, are not Incentium's.</li>
     <li><b>Never send to a 5… account's 0x address before it shows "Activated"</b>, and never send ICT straight to a contract address.</li>
     <li>Smart contracts on the Incentium EVM have <b>not been audited</b> by the project. Use apps at your own risk.</li>
   </ul></div>
@@ -445,7 +451,10 @@
         <a href="https://faucet.incentium.org/">Faucet</a>
       </div>
       <div><h4>Trade ICT</h4>
-        <a href="https://ict-swap.com/" data-leave rel="noopener">ict-swap.com &#8599;</a>
+        <a href="https://ict-swap.com/" target="_blank" rel="noopener">Atomic Swap &#8599;</a>
+        <a href="https://ict-swap.com/bridge/" target="_blank" rel="noopener">Bridge to/from Base &#8599;</a>
+        <a href="https://app.aero.xyz/swap?from=8453-0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913&amp;to=8453-0x47Ed7dC5024CD3a57EEDE3e27284b999409bDa28" target="_blank" rel="noopener">DEX-pool on Aero &#8599;</a>
+        <a href="https://ict-swap.com/guide/" target="_blank" rel="noopener">Trading guide &#8599;</a>
       </div>
       <div><h4>Earn</h4>
         <a href="https://incentium.org/mine/">Mine ICT</a>

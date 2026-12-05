@@ -235,10 +235,10 @@
       <ul>
         <li>swap ICT for USDC, wallet to wallet</li>
         <li>move ICT to Base and back with the bridge</li>
-        <li>trade ICT on Uniswap, or add your own ICT and USDC to the pool</li>
+        <li>find the ICT/USDC pool on Aero, a decentralised exchange on Base</li>
       </ul>
       <p>Each comes with a step-by-step guide.</p>
-      <p class="ic-small">Incentium does not run Uniswap, set prices or guarantee any trade. Crypto trading carries risk; use amounts you can afford to lose.</p>
+      <p class="ic-small">Incentium does not run ict-swap.com or Aero, set prices or guarantee any trade. Crypto trading carries risk; use amounts you can afford to lose.</p>
       <div class="ic-btns"><a class="ic-go" href="https://ict-swap.com/" rel="noopener">Continue to ict-swap.com</a><button class="ic-stay" type="button">Stay here</button></div>
     </div>
   </div>
@@ -421,7 +421,18 @@ native = 0x&lt;the 20 bytes of the address&gt; + EEEEEEEEEEEEEEEEEEEEEEEE   (32 
   <p class="muted">Building <code>eth-rpc</code> 0.25.0 needs the crate's own lock file (it pins <code>alloy-trie</code> 0.9.5); the full recipe is in <code>docs/EVM.md</code> in the <a href="https://git.incentium.org/incentium/incentium-chain">source code</a>. It uses about 30 MB of memory.</p>
 
   <h2 id="bridge">Bridges</h2>
-  <p>No bridge from the Incentium EVM to other chains runs on mainnet. A Hyperlane warp route to Base is deployed and tested on the testnet only; it opens on mainnet after an audit, with caps. Until then, ICT reaches USDC only through the wallet-to-wallet swap.</p>
+  <p>A Hyperlane warp route between the Incentium EVM and Base runs on mainnet in <b>Beta</b> since 4 December 2026. It is operated by ict-swap.com, not by the Incentium protocol, and has not had an external audit yet.</p>
+  <div class="scroll"><table class="t">
+    <tr><th>Item</th><th>Value</th></tr>
+    <tr><td>Type</td><td>Hyperlane warp route: native ICT locked on Incentium (HypNative), ICT minted on Base as an ERC-20 (HypERC20, 18 decimals)</td></tr>
+    <tr><td>ICT on Base</td><td><code>0x47Ed7dC5024CD3a57EEDE3e27284b999409bDa28</code></td></tr>
+    <tr><td>Hyperlane domain of Incentium</td><td><code>428428</code></td></tr>
+    <tr><td>Checks, Incentium → Base</td><td>2 of 3 validators, each on its own server</td></tr>
+    <tr><td>Checks, Base → Incentium</td><td>3 of 5 of Hyperlane's validators for Base</td></tr>
+    <tr><td>Limits</td><td>25,000 ICT per 24 hours in each direction; a guardian pauses the route if ICT on Base ever exceeds ICT locked on Incentium</td></tr>
+    <tr><td>Page and guide</td><td><a href="https://ict-swap.com/bridge/" target="_blank" rel="noopener">ict-swap.com/bridge</a> · <a href="https://ict-swap.com/guide/" target="_blank" rel="noopener">trading guide</a></td></tr>
+  </table></div>
+  <p>On Base, ICT trades against USDC in an open pool on Aero (pool <code>0x99B4036E25Ecb393fd9e3b2ABe56977b0f1145A3</code>). Contracts that hold bridged ICT carry the bridge's risk as well as their own; treat ICT on Base as Beta until the route is audited.</p>
 
   <h2 id="safety">Before you deploy anything that holds value</h2>
   <div class="panel"><ul>
@@ -461,7 +472,10 @@ native = 0x&lt;the 20 bytes of the address&gt; + EEEEEEEEEEEEEEEEEEEEEEEE   (32 
         <a href="https://faucet.incentium.org/">Faucet</a>
       </div>
       <div><h4>Trade ICT</h4>
-        <a href="https://ict-swap.com/" data-leave rel="noopener">ict-swap.com &#8599;</a>
+        <a href="https://ict-swap.com/" target="_blank" rel="noopener">Atomic Swap &#8599;</a>
+        <a href="https://ict-swap.com/bridge/" target="_blank" rel="noopener">Bridge to/from Base &#8599;</a>
+        <a href="https://app.aero.xyz/swap?from=8453-0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913&amp;to=8453-0x47Ed7dC5024CD3a57EEDE3e27284b999409bDa28" target="_blank" rel="noopener">DEX-pool on Aero &#8599;</a>
+        <a href="https://ict-swap.com/guide/" target="_blank" rel="noopener">Trading guide &#8599;</a>
       </div>
       <div><h4>Earn</h4>
         <a href="https://incentium.org/mine/">Mine ICT</a>
