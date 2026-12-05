@@ -272,3 +272,58 @@ fn an_existing_account_locks_itself_and_keeps_its_address() {
         assert_ok!(Executive::apply_extrinsic(signed_xt(K::Bob, transfer(K::Charlie, UNIT), bob_nonce)).unwrap());
     });
 }
+
+/// polkadot.js (Talisman, SubWallet, polkadot.js Apps, the explorer and swap pages) refuses to
+/// load metadata that contains a fixed array longer than 2,048 elements. The runtime-20 rehearsal
+/// caught this for the ML-DSA signature; keep every metadata version within the limit.
+#[test]
+fn metadata_has_no_array_longer_than_polkadot_js_accepts() {
+    ext().execute_with(metadata_arrays_check);
+}
+
+fn metadata_arrays_check() {
+    use frame_support::__private::metadata::{RuntimeMetadata, RuntimeMetadataPrefixed};
+    use scale_info::TypeDef;
+    for v in [14u32, 15, 16] {
+        let Some(opaque) = Runtime::metadata_at_version(v) else { continue };
+        let prefixed = RuntimeMetadataPrefixed::decode(&mut &opaque[..]).unwrap();
+        let types = match prefixed.1 {
+            RuntimeMetadata::V14(m) => m.types,
+            RuntimeMetadata::V15(m) => m.types,
+            RuntimeMetadata::V16(m) => m.types,
+            _ => panic!("unexpected metadata version"),
+        };
+        for t in types.types.iter() {
+            if let TypeDef::Array(a) = &t.ty.type_def {
+                assert!(a.len <= 2048, "v{v}: array of {} in {:?}", a.len, t.ty.path);
+            }
+        }
+    }
+}
+
+/// Writes the metadata (v14, v15) and a sample post-quantum extrinsic to $PQ_DUMP_DIR, for
+/// checking with polkadot.js outside the runtime. Does nothing without the variable.
+#[test]
+fn dump_for_polkadot_js() {
+    let Ok(dir) = std::env::var("PQ_DUMP_DIR") else { return };
+    ext().execute_with(|| {
+        for v in [14u32, 15] {
+            let md = Runtime::metadata_at_version(v).unwrap();
+            std::fs::write(format!("{dir}/metadata-v{v}.hex"), format!("0x{}", hex_encode(&md[..]))).unwrap();
+        }
+        let kp = Keypair::from_mnemonic(Scheme::MlDsa65, PHRASE).unwrap();
+        fund(&kp);
+        let xt = pq_extrinsic(&kp, transfer(K::Bob, UNIT), 0).encode();
+        std::fs::write(format!("{dir}/pq-xt.hex"), format!("0x{}", hex_encode(&xt))).unwrap();
+        let alice = K::Alice.to_account_id();
+        let proof = kp.sign_lock(&alice.clone().into(), &PqAccounts::genesis_hash()).unwrap();
+        let lock = RuntimeCall::PqAccounts(pallet_pq_accounts::Call::lock_to_pq_key { proof });
+        std::fs::write(format!("{dir}/lock-call.hex"), format!("0x{}", hex_encode(&lock.encode()))).unwrap();
+        let signed = signed_xt(K::Alice, transfer(K::Bob, UNIT), 0).encode();
+        std::fs::write(format!("{dir}/signed-xt.hex"), format!("0x{}", hex_encode(&signed))).unwrap();
+    });
+}
+
+fn hex_encode(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}

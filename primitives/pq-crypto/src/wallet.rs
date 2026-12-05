@@ -173,7 +173,7 @@ impl Keypair {
                 let signature = mldsa::sign_message(&self.seed, message, context, randomness)?;
                 Authorization::MlDsa65 {
                     public_key: self.public_key.as_slice().try_into().map_err(|_| "key length")?,
-                    signature,
+                    signature: signature.into(),
                 }
             }
             Scheme::Falcon512 => {
