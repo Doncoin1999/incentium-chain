@@ -1,6 +1,6 @@
 # Incentium
 
-Nov 29, 2026 · **Eyesee Tee**
+Dec 5, 2026 · **Eyesee Tee**
 
 ## Abstract
 

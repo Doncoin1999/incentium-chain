@@ -1,6 +1,6 @@
-# Incentium Technical Specification v0.2
+# Incentium Technical Specification v0.3
 
-Nov 29, 2026 · **Eyesee Tee**
+Dec 5, 2026 · **Eyesee Tee**
 
 ## 1. Scope and conventions
 

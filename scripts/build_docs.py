@@ -21,9 +21,9 @@ import sync_topbar  # noqa: E402
 
 # slug -> (source markdown, PDF file name in site/<slug>/ or None, top bar id, description)
 DOCS = {
-    "whitepaper": ("site/docs/whitepaper.md", "incentium-whitepaper-v0.2.pdf", "whitepaper",
+    "whitepaper": ("site/docs/whitepaper.md", "incentium-whitepaper-v0.3.pdf", "whitepaper",
                    "Incentium: an open network where machine intelligence is produced, verified and rewarded in ICT."),
-    "spec": ("site/docs/technical-specification.md", "incentium-technical-specification-v0.2.pdf", "spec",
+    "spec": ("site/docs/technical-specification.md", "incentium-technical-specification-v0.3.pdf", "spec",
              "The rules of the Incentium chain, module by module, with the simulation results behind them."),
     "research/design-potential-vs-production": (
         "site/docs/research/design-potential-vs-production.md", "incentium-bittensor-design-vs-production.pdf", "research",
@@ -215,7 +215,7 @@ def build(slug: str) -> str:
     kind = {"spec": "Technical specification", "whitepaper": "Whitepaper"}.get(slug, "Research")
     dl = []
     if pdf:
-        dl.append(f'<a class="main" href="{pdf}" download>Download PDF</a>')
+        dl.append(f'<a class="main" href="{pdf}" target="_blank" rel="noopener">Download PDF</a>')
     dl.append(f'<a href="https://git.incentium.org/incentium/incentium-chain/src/branch/main/{src}">Markdown source</a>')
     page = (TEMPLATE.replace("__TITLE__", html.escape(title)).replace("__DESC__", html.escape(desc))
             .replace("__SITE__", site).replace("__KIND__", kind).replace("__BYLINE__", byline)
