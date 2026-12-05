@@ -180,6 +180,7 @@ Sizes: an ML-DSA-65 transfer is about 5.3 KB, a Falcon-512 transfer about 1.6 KB
 | Talisman, SubWallet, polkadot.js, Ledger | signed bytes unchanged; metadata lists one new zero-byte extension (`RejectPqLocked`) and the transaction version is 4. The rehearsal checks a Talisman/Ledger-style transaction (metadata hash on) on a fork |
 | substrate-interface scripts | ordinary transactions unchanged (the rehearsal sends one); it cannot decode v5 extrinsics, so the explorer indexer counts them raw |
 | MetaMask / eth-rpc | none expected; check on the testnet that eth-rpc indexes blocks with v5 extrinsics |
+| polkadot.js (Apps, Talisman, SubWallet, our web pages) | loads the metadata and decodes ordinary transactions and the `lockToPqKey` call (tested with @polkadot/types). The ML-DSA signature is described as two arrays (2,048 + 1,261 bytes) because polkadot.js refuses arrays longer than 2,048; the rehearsal of 5 Dec 2026 caught this. polkadot.js cannot decode the post-quantum (format 5, version 1) extrinsics themselves, so a polkadot.js block explorer may fail on a block that contains one |
 | Explorer | shows the transfer and `PqAccounts.Authorized` events; the extrinsic itself shows only in the count |
 | Exchanges, bridge | none until they choose to support post-quantum accounts |
 

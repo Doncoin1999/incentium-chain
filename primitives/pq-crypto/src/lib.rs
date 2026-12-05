@@ -118,6 +118,70 @@ impl Scheme {
     }
 }
 
+/// An ML-DSA-65 signature (3,309 bytes), encoded as the raw bytes.
+///
+/// Its type information describes it as two byte arrays (2,048 + 1,261 bytes) with exactly the
+/// same encoding, because polkadot.js (and so Talisman, SubWallet and polkadot.js Apps) refuses to
+/// load metadata that contains a fixed array longer than 2,048 elements.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct MlDsaSignature(pub [u8; mldsa::SIGNATURE_LEN]);
+
+/// Longest fixed array polkadot.js accepts in metadata.
+pub const MAX_METADATA_ARRAY: usize = 2048;
+const MLDSA_SIG_HEAD: usize = MAX_METADATA_ARRAY;
+const MLDSA_SIG_TAIL: usize = mldsa::SIGNATURE_LEN - MLDSA_SIG_HEAD;
+
+impl Encode for MlDsaSignature {
+    fn size_hint(&self) -> usize {
+        mldsa::SIGNATURE_LEN
+    }
+    fn encode_to<T: Output + ?Sized>(&self, dest: &mut T) {
+        dest.write(&self.0);
+    }
+}
+
+impl Decode for MlDsaSignature {
+    fn decode<I: codec::Input>(input: &mut I) -> Result<Self, codec::Error> {
+        let mut bytes = [0u8; mldsa::SIGNATURE_LEN];
+        input.read(&mut bytes)?;
+        Ok(Self(bytes))
+    }
+}
+
+impl DecodeWithMemTracking for MlDsaSignature {}
+
+impl core::fmt::Debug for MlDsaSignature {
+    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
+        write!(f, "MlDsaSignature({:02x}{:02x}{:02x}{:02x}..)", self.0[0], self.0[1], self.0[2], self.0[3])
+    }
+}
+
+impl MaxEncodedLen for MlDsaSignature {
+    fn max_encoded_len() -> usize {
+        mldsa::SIGNATURE_LEN
+    }
+}
+
+impl TypeInfo for MlDsaSignature {
+    type Identity = Self;
+    fn type_info() -> scale_info::Type {
+        scale_info::Type::builder()
+            .path(scale_info::Path::new("MlDsaSignature", module_path!()))
+            .docs(&["ML-DSA-65 signature, 3,309 bytes: `head` followed by `tail`."])
+            .composite(
+                scale_info::build::Fields::named()
+                    .field(|f| f.ty::<[u8; MLDSA_SIG_HEAD]>().name("head").type_name("[u8; 2048]"))
+                    .field(|f| f.ty::<[u8; MLDSA_SIG_TAIL]>().name("tail").type_name("[u8; 1261]")),
+            )
+    }
+}
+
+impl From<[u8; mldsa::SIGNATURE_LEN]> for MlDsaSignature {
+    fn from(bytes: [u8; mldsa::SIGNATURE_LEN]) -> Self {
+        Self(bytes)
+    }
+}
+
 /// The explicit data of the `AuthorizePq` transaction extension: the signer's public key and the
 /// signature. The account is derived from the public key and is not sent.
 ///
@@ -128,7 +192,7 @@ pub enum Authorization {
     #[codec(index = 1)]
     MlDsa65 {
         public_key: [u8; mldsa::PUBLIC_KEY_LEN],
-        signature: [u8; mldsa::SIGNATURE_LEN],
+        signature: MlDsaSignature,
     },
     #[codec(index = 2)]
     Falcon512 {
@@ -201,7 +265,7 @@ impl Authorization {
     fn verify_streamed(&self, context: &[u8], write: impl FnOnce(&mut HashOutput)) -> bool {
         match self {
             Authorization::MlDsa65 { public_key, signature } => {
-                mldsa::verify_streamed(public_key, signature, context, write)
+                mldsa::verify_streamed(public_key, &signature.0, context, write)
             }
             Authorization::Falcon512 { public_key, signature } => {
                 falcon::verify_streamed(public_key, signature, context, write)

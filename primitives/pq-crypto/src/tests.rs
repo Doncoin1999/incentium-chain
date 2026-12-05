@@ -82,7 +82,7 @@ fn classical_keys_and_eth_fallback_accounts_are_rejected() {
 
 #[test]
 fn authorization_encoding_is_fixed() {
-    let a = Authorization::MlDsa65 { public_key: [1; 1952], signature: [2; 3309] };
+    let a = Authorization::MlDsa65 { public_key: [1; 1952], signature: MlDsaSignature([2; 3309]) };
     let e = a.encode();
     assert_eq!(e.len(), 5262);
     assert_eq!(e[0], 1);
@@ -99,6 +99,28 @@ fn authorization_encoding_is_fixed() {
     // A malformed key never verifies (and does not panic).
     assert_eq!(a.verify(&RawBytes(b"x")), None);
     assert_eq!(b.verify(&RawBytes(b"x")), None);
+}
+
+/// polkadot.js refuses metadata with a fixed array longer than 2,048: every type reachable from
+/// `Authorization` must stay within that, while the encoding stays the raw bytes.
+#[test]
+fn type_info_has_no_array_longer_than_polkadot_js_accepts() {
+    use scale_info::{MetaType, PortableRegistry, Registry, TypeDef};
+    let mut registry = Registry::new();
+    registry.register_type(&MetaType::new::<Authorization>());
+    let portable: PortableRegistry = registry.into();
+    let mut arrays = 0;
+    for t in portable.types.iter() {
+        if let TypeDef::Array(a) = &t.ty.type_def {
+            arrays += 1;
+            assert!(a.len as usize <= MAX_METADATA_ARRAY, "array of {} in {:?}", a.len, t.ty.path);
+        }
+    }
+    assert!(arrays >= 4);
+    // The signature still encodes as exactly its 3,309 raw bytes.
+    let sig = MlDsaSignature([7; 3309]);
+    assert_eq!(sig.encode(), vec![7u8; 3309]);
+    assert_eq!(MlDsaSignature::decode(&mut &[7u8; 3309][..]).unwrap(), sig);
 }
 
 #[test]
@@ -136,7 +158,7 @@ mod signing {
             let msg = message(scheme, &kp.account(), &RawBytes(&imp));
             let ok = match &auth {
                 Authorization::MlDsa65 { public_key, signature } => {
-                    mldsa::verify_message(public_key, &msg, TRANSACTION_CONTEXT, signature)
+                    mldsa::verify_message(public_key, &msg, TRANSACTION_CONTEXT, &signature.0)
                 }
                 Authorization::Falcon512 { public_key, signature } => {
                     falcon::verify_message(public_key, &msg, TRANSACTION_CONTEXT, signature)
@@ -146,7 +168,7 @@ mod signing {
             // Another context does not verify.
             let other = match &auth {
                 Authorization::MlDsa65 { public_key, signature } => {
-                    mldsa::verify_message(public_key, &msg, b"bittensor/ms/v2/tx", signature)
+                    mldsa::verify_message(public_key, &msg, b"bittensor/ms/v2/tx", &signature.0)
                 }
                 Authorization::Falcon512 { public_key, signature } => {
                     falcon::verify_message(public_key, &msg, b"other", signature)
