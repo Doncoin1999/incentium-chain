@@ -1,0 +1,23 @@
+[package]
+name = "pallet-pq-accounts"
+description = "Post-quantum accounts: the AuthorizePq transaction extension (ML-DSA-65, Falcon-512) and its on/off switch."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+codec = { package = "parity-scale-codec", version = "3.7", default-features = false, features = ["derive"] }
+scale-info = { version = "2.11", default-features = false, features = ["derive"] }
+polkadot-sdk = { version = "2610.0.0", default-features = false, features = ["frame-support", "frame-system", "sp-runtime", "sp-io", "sp-core"] }
+incentium-pq-crypto = { path = "../../primitives/pq-crypto", default-features = false }
+
+[dev-dependencies]
+polkadot-sdk = { version = "2610.0.0", features = ["frame-support", "frame-system", "sp-runtime", "sp-io", "sp-core", "pallet-balances", "std"] }
+incentium-pq-crypto = { path = "../../primitives/pq-crypto", features = ["signing"] }
+
+[features]
+default = ["std"]
+std = ["codec/std", "scale-info/std", "polkadot-sdk/std", "incentium-pq-crypto/std"]
+runtime-benchmarks = ["polkadot-sdk/runtime-benchmarks", "polkadot-sdk/frame-benchmarking"]
+try-runtime = ["polkadot-sdk/try-runtime"]

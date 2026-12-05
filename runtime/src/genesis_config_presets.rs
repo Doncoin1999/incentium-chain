@@ -8,8 +8,8 @@
 
 use crate::{
     block_production::{ELECTED_SLOTS, MIN_NOMINATOR_BOND, MIN_VALIDATOR_BOND},
-    AccountId, BalancesConfig, BlockProducersConfig, EmissionConfig, LaunchConfig, RegistryConfig,
-    RuntimeGenesisConfig, SessionConfig, SessionKeys, StakingConfig, SudoConfig, DAYS, UNIT,
+    AccountId, BalancesConfig, BlockProducersConfig, EmissionConfig, LaunchConfig, PqAccountsConfig,
+    RegistryConfig, RuntimeGenesisConfig, SessionConfig, SessionKeys, StakingConfig, SudoConfig, DAYS, UNIT,
 };
 use alloc::{vec, vec::Vec};
 use frame_support::build_struct_json_patch;
@@ -52,6 +52,11 @@ fn devnet_genesis(
         sudo: SudoConfig { key: Some(root) },
         registry: RegistryConfig {
             phase2_enabled: false
+        },
+        // Devnets accept post-quantum transactions from block 0 (testnet and mainnet switch
+        // them on with `pqAccounts.setEnabled`).
+        pq_accounts: PqAccountsConfig {
+            enabled: true
         },
     })
 }

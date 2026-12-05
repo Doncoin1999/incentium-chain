@@ -5,4 +5,5 @@ polkadot_sdk::frame_benchmarking::define_benchmarks!(
     [pallet_weights, Weights]
     [pallet_work_verify, WorkVerify]
     [pallet_ict_consensus, Consensus]
+    [pallet_pq_accounts, PqAccounts]
 );
