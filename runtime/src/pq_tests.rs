@@ -15,9 +15,9 @@ use sp_runtime::{
 
 const PHRASE: &str = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art";
 
-/// The version-0 extensions exactly as a wallet fills them in (immortal era, no tip, no
+/// The ordinary extensions exactly as a wallet fills them in (immortal era, no tip, no
 /// metadata-hash check).
-fn tx_extension(nonce: Nonce) -> TxExtension {
+fn tx_extension(nonce: Nonce) -> TxExtensionCore {
     (
         frame_system::CheckNonZeroSender::<Runtime>::new(),
         frame_system::CheckSpecVersion::<Runtime>::new(),
@@ -33,9 +33,9 @@ fn tx_extension(nonce: Nonce) -> TxExtension {
     )
 }
 
-/// What the wallet signs: `(1, call) ++ explicit(TxExtension) ++ implicit(TxExtension)`.
+/// What the wallet signs: `(1, call) ++ explicit(TxExtensionCore) ++ implicit(TxExtensionCore)`.
 /// `implicit` is passed in so that tests can sign for another chain or runtime.
-fn implication(call: &RuntimeCall, ext: &TxExtension, implicit: impl Encode) -> Vec<u8> {
+fn implication(call: &RuntimeCall, ext: &TxExtensionCore, implicit: impl Encode) -> Vec<u8> {
     let mut v = (PQ_EXTENSION_VERSION, call).encode();
     v.extend(ext.encode());
     v.extend(implicit.encode());
@@ -182,7 +182,10 @@ fn version_zero_general_transactions_have_no_origin() {
     ext().execute_with(|| {
         let uxt: UncheckedExtrinsic = sp_runtime::generic::UncheckedExtrinsic::from_parts(
             transfer(K::Bob, UNIT),
-            Preamble::General(ExtensionVariant::V0(tx_extension(0))),
+            Preamble::General(ExtensionVariant::V0((
+                pallet_pq_accounts::RejectPqLocked::new(),
+                tx_extension(0),
+            ))),
         )
         .into();
         assert!(Executive::apply_extrinsic(uxt).is_err());
@@ -190,9 +193,9 @@ fn version_zero_general_transactions_have_no_origin() {
 }
 
 #[test]
-fn ordinary_wallets_see_no_change_in_metadata_v14_v15() {
-    // Version-0 extensions are what v14/v15 metadata (and the metadata hash) describe; the new
-    // pipeline only appears in v16.
+fn metadata_v14_v15_describe_version_zero_only() {
+    // v14/v15 metadata (and the metadata hash) describe version 0 only: the ordinary extensions
+    // plus RejectPqLocked (zero bytes). AuthorizePq and version 1 only appear in v16.
     ext().execute_with(metadata_checks);
 }
 
@@ -202,6 +205,7 @@ fn metadata_checks() {
         let s = md.encode();
         assert!(!contains(&s, b"AuthorizePostQuantum"), "v{v}");
         assert!(contains(&s, b"CheckMetadataHash"), "v{v}");
+        assert!(contains(&s, b"RejectPqLocked"), "v{v}");
     }
     // v16 lists every extension version; it is only served if the SDK marks it supported.
     if let Some(v16) = Runtime::metadata_at_version(16) {
@@ -211,4 +215,60 @@ fn metadata_checks() {
 
 fn contains(hay: &[u8], needle: &[u8]) -> bool {
     hay.windows(needle.len()).any(|w| w == needle)
+}
+
+// ------------------------------------------------------------------ locking an existing account
+
+/// An ordinary signed (format 4) extrinsic, signed with an sr25519 dev key like Talisman does.
+fn signed_xt(who: K, call: RuntimeCall, nonce: Nonce) -> UncheckedExtrinsic {
+    let ext: TxExtension = (pallet_pq_accounts::RejectPqLocked::new(), tx_extension(nonce));
+    let payload = SignedPayload::new(call.clone(), ext.clone()).unwrap();
+    let signature = payload.using_encoded(|p| who.sign(p));
+    sp_runtime::generic::UncheckedExtrinsic::new_signed(
+        call,
+        who.to_account_id().into(),
+        sp_runtime::MultiSignature::Sr25519(signature),
+        ext,
+    )
+    .into()
+}
+
+fn pq_locked_extrinsic(kp: &Keypair, who: &AccountId, call: RuntimeCall, nonce: Nonce) -> UncheckedExtrinsic {
+    let ext = tx_extension(nonce);
+    let account: [u8; 32] = who.clone().into();
+    let auth = kp.sign_for(&account, &implication(&call, &ext, ext.implicit().unwrap())).unwrap();
+    let pipeline = PqPipeline::new((pallet_pq_accounts::AuthorizePq::for_locked(auth, account), ext));
+    sp_runtime::generic::UncheckedExtrinsic::from_parts(call, Preamble::General(ExtensionVariant::Other(pipeline)))
+        .into()
+}
+
+#[test]
+fn an_existing_account_locks_itself_and_keeps_its_address() {
+    ext().execute_with(|| {
+        let alice = K::Alice.to_account_id();
+        let kp = Keypair::from_mnemonic(Scheme::MlDsa65, PHRASE).unwrap();
+        // 1. Alice signs the lock with her ordinary key, as in Talisman.
+        let proof = kp.sign_lock(&alice.clone().into(), &PqAccounts::genesis_hash()).unwrap();
+        let lock = RuntimeCall::PqAccounts(pallet_pq_accounts::Call::lock_to_pq_key { proof });
+        let nonce = System::account_nonce(&alice);
+        assert_ok!(Executive::apply_extrinsic(roundtrip(signed_xt(K::Alice, lock, nonce))).unwrap());
+        assert!(pallet_pq_accounts::LockedTo::<Runtime>::contains_key(&alice));
+        let balance = Balances::free_balance(&alice);
+        // 2. Her ordinary key is refused from now on, before any fee.
+        let nonce = System::account_nonce(&alice);
+        assert_eq!(
+            Executive::apply_extrinsic(signed_xt(K::Alice, transfer(K::Bob, UNIT), nonce)).unwrap_err(),
+            TransactionValidityError::Invalid(InvalidTransaction::Custom(pallet_pq_accounts::PQ_LOCKED))
+        );
+        assert_eq!(Balances::free_balance(&alice), balance);
+        // 3. The post-quantum key acts for the same address.
+        let bob_before = Balances::free_balance(K::Bob.to_account_id());
+        let uxt = roundtrip(pq_locked_extrinsic(&kp, &alice, transfer(K::Bob, 3 * UNIT), nonce));
+        assert_ok!(Executive::validate_transaction(TransactionSource::External, uxt.clone(), System::parent_hash()));
+        assert_ok!(Executive::apply_extrinsic(uxt).unwrap());
+        assert_eq!(Balances::free_balance(K::Bob.to_account_id()), bob_before + 3 * UNIT);
+        // 4. Other accounts still sign as before.
+        let bob_nonce = System::account_nonce(K::Bob.to_account_id());
+        assert_ok!(Executive::apply_extrinsic(signed_xt(K::Bob, transfer(K::Charlie, UNIT), bob_nonce)).unwrap());
+    });
 }

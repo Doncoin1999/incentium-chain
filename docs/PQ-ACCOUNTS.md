@@ -2,8 +2,13 @@
 
 Incentium accounts can now be controlled by a **post-quantum signature**: ML-DSA-65 (NIST FIPS 204)
 or Falcon-512. Ordinary sr25519/ed25519/ECDSA accounts, wallets (Talisman, SubWallet, Ledger,
-polkadot.js, MetaMask) and transactions work exactly as before. Moving to a post-quantum account is
-optional: create one, send your ICT to it.
+polkadot.js, MetaMask) and transactions keep working. Switching is each owner's own choice, in one
+of two ways:
+
+- **New post-quantum account:** create one and send your ICT to it (new address).
+- **Lock an existing account:** one ordinary transaction (`pqAccounts.lockToPqKey`) ties the
+  account to a post-quantum key. The address, balance, stake, neuron registrations, subnets and
+  launch-vault claims stay; from then on ordinary signatures are refused for it.
 
 **Status (5 Dec 2026):** code complete, tested in Rust (NIST and Falcon vectors, pallet, runtime
 end to end, wallet tool against the runtime). Not yet on any chain. Order: testnet upgrade and
@@ -29,6 +34,7 @@ Ported from Subtensor (Bittensor) release-487, Apache-2.0, then simplified for I
 | Where the proof goes | inside `MultiAddress::Raw` of a signed (v4) extrinsic, custom extrinsic type | its own transaction-extension **version 1**, general (v5) extrinsics, standard SDK types |
 | Crypto code | `primitives/hashed`, vendored `fips204` | `primitives/pq-crypto` (rewritten, Incentium domains), same vendored `fips204` |
 | Switch | sudo `HashedAccountsEnabled` | `pqAccounts.setEnabled` (Root) |
+| Existing accounts | protected composite registrations | `lockToPqKey` / `rotatePqKey` + `RejectPqLocked` in version 0 |
 
 Why a new extension version instead of Subtensor's wire trick: polkadot-sdk 2610 supports
 versioned transaction-extension pipelines (`PipelineAtVers`), and Incentium's extrinsic type is
@@ -41,8 +47,8 @@ metadata and the metadata hash byte-for-byte unchanged, and needs no custom extr
 | --- | --- |
 | `vendor/fips204` | Subtensor's vendored FIPS 204 (bounded verification, `verify_mu`), unchanged; see `INCENTIUM.md` |
 | `primitives/pq-crypto` | Account derivation, the off-curve rule, the signed message, streamed ML-DSA/Falcon verification; `signing` feature: wallet keys from a mnemonic and signing |
-| `pallets/pq-accounts` | `AuthorizePq` transaction extension, `Enabled` switch, `set_enabled` (Root), events, weights, benchmarks |
-| `runtime/src/lib.rs` | `PqTxExtension = (AuthorizePq, TxExtension)`, `PqPipeline = PipelineAtVers<1, _>` as `ExtensionOtherVersions`; pallet index 47; spec 20 |
+| `pallets/pq-accounts` | `AuthorizePq` and `RejectPqLocked` transaction extensions, `Enabled` switch (`set_enabled`, Root), `LockedTo`, `lock_to_pq_key`, `rotate_pq_key`, events, weights, benchmarks |
+| `runtime/src/lib.rs` | `TxExtension = (RejectPqLocked, TxExtensionCore)`; `PqTxExtension = (AuthorizePq, TxExtensionCore)`, `PqPipeline = PipelineAtVers<1, _>` as `ExtensionOtherVersions`; pallet index 47; spec 20, transaction version 4 |
 | `runtime/src/configs.rs` | `pallet_pq_accounts::Config` (AdminOrigin = Root) |
 | `runtime/src/genesis_config_presets.rs` | devnets start with post-quantum transactions on |
 | `runtime/src/pq_tests.rs` | end-to-end: encode, decode, validate and apply real post-quantum transactions |
@@ -86,7 +92,8 @@ different account per scheme. Pinned test vectors (`abandon … art`): ML-DSA-65
 
 ```text
 compact(len) || 0x45 || 0x01 || AuthorizePq || explicit(version-0 extensions) || call
-AuthorizePq = scheme (1 B) || public_key || signature        (5,262 B or 1,564 B)
+AuthorizePq = scheme (1 B) || public_key || signature || Option<account>   (5,263 B or 1,565 B
+              for a fixed account; +32 B for a locked account)
 ```
 
 `AuthorizePq` verifies the signature over
@@ -109,6 +116,36 @@ FIPS 204 message representative with `verify_mu`; the tests check this equals pl
 On success the origin becomes `Signed(account)` and the ordinary extensions (nonce, era, weight,
 fees, `EthSetOrigin`, weight reclaim) run as for any account. The `PqAccounts.Authorized` event
 records the account and scheme.
+
+## Locking an existing account
+
+```text
+lock proof  = signature with the new key over
+              "incentium/pq/v1/lock" || 0x01 || scheme || account || genesis_hash
+              (ML-DSA context "incentium/pq/v1/lock"; Falcon digest with that context)
+lockToPqKey(proof)    sent by the account itself, with its ordinary key
+  -> LockedTo[account] = (scheme, commitment(public_key)); event Locked
+rotatePqKey(proof')   sent by the account with its CURRENT post-quantum key
+  -> LockedTo[account] = new key; event KeyRotated
+```
+
+- The proof shows the caller holds the post-quantum key, so nobody can lock an account to a wrong
+  key. It is bound to the account and to this chain (genesis hash).
+- `RejectPqLocked` is the first extension of version 0 (zero bytes). For a signed origin whose
+  account is in `LockedTo` it returns `InvalidTransaction::Custom(211)` at validation, so a refused
+  transaction pays no fee and never reaches a block. Ethereum transactions use version 0 too, so an
+  `eth_transact` that maps to a locked account is refused as well.
+- `AuthorizePq` with `locked_account: Some(account)` checks `LockedTo[account]` (scheme and
+  commitment), then the signature over `M` with that account; `Custom(212)` if not locked. Version
+  1 does not contain `RejectPqLocked`.
+- There is no unlock with the ordinary key. Lost post-quantum words mean a lost account.
+- Locking requires the switch to be on. Fee: an ordinary transaction fee, no deposit.
+- Limits: a lock protects direct signatures. A **multisig** account's members still act for it
+  through `as_multi` (lock the members instead), and **sudo** (`sudo_as`) can act for any account
+  until the launch period ends.
+- Miners and validators: the neuron software signs with ordinary keys. Do not lock an account a
+  running neuron signs with until the neuron supports post-quantum signing; lock the account that
+  holds the ICT and stake.
 
 ## Security properties
 
@@ -140,9 +177,9 @@ Sizes: an ML-DSA-65 transfer is about 5.3 KB, a Falcon-512 transfer about 1.6 KB
 
 | Who | Effect |
 | --- | --- |
-| Talisman, SubWallet, polkadot.js, Ledger | none: version-0 transactions, v14/v15 metadata and the metadata hash are unchanged (tested) |
+| Talisman, SubWallet, polkadot.js, Ledger | signed bytes unchanged; metadata lists one new zero-byte extension (`RejectPqLocked`) and the transaction version is 4. The rehearsal checks a Talisman/Ledger-style transaction (metadata hash on) on a fork |
+| substrate-interface scripts | ordinary transactions unchanged (the rehearsal sends one); it cannot decode v5 extrinsics, so the explorer indexer counts them raw |
 | MetaMask / eth-rpc | none expected; check on the testnet that eth-rpc indexes blocks with v5 extrinsics |
-| substrate-interface scripts | unchanged for ordinary transactions; it cannot decode v5 extrinsics, so the explorer indexer counts them raw |
 | Explorer | shows the transfer and `PqAccounts.Authorized` events; the extrinsic itself shows only in the count |
 | Exchanges, bridge | none until they choose to support post-quantum accounts |
 
@@ -157,7 +194,8 @@ Sizes: an ML-DSA-65 transfer is about 5.3 KB, a Falcon-512 transfer about 1.6 KB
 
 ## Not covered by phase 1
 
-Rotating keys (Subtensor's registered mode), post-quantum validator session keys (Subtensor has
+Post-quantum signing in the neuron software, a web page for creating and locking accounts,
+post-quantum validator session keys (Subtensor has
 only experimental branches), post-quantum EVM accounts, multisig "safe" derivations, message
 signing (sign-in with a post-quantum account), browser-extension support, and a policy for old
 accounts that never move.

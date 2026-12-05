@@ -230,6 +230,36 @@ mod signing {
     }
 
     #[test]
+    fn locked_account_signatures_and_lock_proofs_are_bound_and_separated() {
+        let x = [0x11u8; 32]; // an existing (sr25519) account, locked to the key
+        let y = [0x22u8; 32];
+        let genesis = [0x33u8; 32];
+        for scheme in [Scheme::MlDsa65, Scheme::Falcon512] {
+            let kp = Keypair::from_mnemonic(scheme, PHRASE).unwrap();
+            let imp = implication();
+            // A transaction signed for X verifies for X only.
+            let tx = kp.sign_for(&x, &imp).unwrap();
+            assert!(tx.verify_for(&x, &RawBytes(&imp)));
+            assert!(!tx.verify_for(&y, &RawBytes(&imp)));
+            assert_eq!(tx.verify(&RawBytes(&imp)), None, "not valid for the key's own fixed account");
+            assert_eq!(tx.commitment(), commitment(scheme, kp.public_key()));
+            // A lock proof is bound to the account and the chain.
+            let lock = kp.sign_lock(&x, &genesis).unwrap();
+            assert!(lock.verify_lock(&x, &genesis));
+            assert!(!lock.verify_lock(&y, &genesis));
+            assert!(!lock.verify_lock(&x, &[0x34; 32]));
+            // Lock proofs and transaction signatures never stand in for each other.
+            let mut fake_imp = Vec::new();
+            fake_imp.extend_from_slice(&genesis);
+            assert!(!lock.verify_for(&x, &RawBytes(&fake_imp)));
+            assert!(!tx.verify_lock(&x, &genesis));
+            // A fixed-account transaction signature is not a lock proof either.
+            let fixed = kp.sign(&imp).unwrap();
+            assert!(!fixed.verify_lock(&kp.account(), &genesis));
+        }
+    }
+
+    #[test]
     fn generated_mnemonics_work() {
         let phrase = crate::wallet::generate_mnemonic().unwrap();
         assert_eq!(phrase.split_whitespace().count(), 24);

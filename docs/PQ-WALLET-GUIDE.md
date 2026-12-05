@@ -4,8 +4,9 @@ A post-quantum account is an ordinary Incentium address (it starts with `5`) who
 moved with a post-quantum signature: ML-DSA-65 (the NIST standard, FIPS 204) or Falcon-512. A
 future quantum computer that could break today's wallet keys could not move ICT from it.
 
-You do not have to do anything: ordinary accounts keep working. Move to a post-quantum account if
-you hold ICT for the long term.
+You do not have to do anything: ordinary accounts keep working. If you hold ICT for the long term,
+you can either move it to a new post-quantum account (steps 2–4) or lock your existing account to a
+post-quantum key and keep your address (step 5).
 
 **Available:** on the testnet once runtime 20 is switched on; on mainnet after a governance vote.
 `incentium-pq-wallet balance` tells you whether a chain accepts post-quantum transactions.
@@ -73,7 +74,39 @@ Apps (Developer → Extrinsics), copy the **encoded call data** and run
 incentium-pq-wallet send-call --wallet ~/ict-pq-wallet.json --rpc wss://rpc.incentium.org --call 0x...
 ```
 
-## 5. Restore on another computer
+## 5. Or: lock your existing account (keep your address)
+
+Instead of moving to a new address you can lock the account you already have. Its address,
+balance, stake and registrations stay; afterwards only the post-quantum key can move anything.
+
+1. Create a post-quantum wallet (step 2) and **write the 24 words on paper first**.
+2. Make the lock call for your existing address:
+
+   ```bash
+   incentium-pq-wallet lock-call --wallet ~/ict-pq-wallet.json --account 5YourExistingAddress \
+       --rpc wss://rpc.incentium.org
+   ```
+
+3. Open the polkadot.js Apps link it prints (or paste the call under Developer → Extrinsics →
+   Decode), choose your existing account, and sign with Talisman as usual.
+4. Check: `incentium-pq-wallet balance --wallet ~/ict-pq-wallet.json --account 5YourExistingAddress --rpc ...`
+   shows `locked: yes`.
+
+From then on Talisman, Ledger and your old seed phrase can no longer sign for that account. Send
+with the post-quantum wallet and `--account`:
+
+```bash
+incentium-pq-wallet transfer --wallet ~/ict-pq-wallet.json --account 5YourExistingAddress \
+    --rpc wss://rpc.incentium.org --to 5F...recipient --amount 2.5
+```
+
+To move the account to another post-quantum key later: `incentium-pq-wallet rotate --wallet old.json
+--new-wallet new.json --account 5YourExistingAddress --rpc ...`. There is no way back to the old key.
+
+Do **not** lock an account your mining or validator software signs with until that software
+supports post-quantum keys; lock the account that holds your ICT and stake instead.
+
+## 6. Restore on another computer
 
 ```bash
 export INCENTIUM_PQ_MNEMONIC="word1 word2 ... word24"

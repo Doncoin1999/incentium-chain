@@ -1,6 +1,8 @@
 # Kvantesikre kontoer: implementering steg for steg (runtime 20)
 
-Kort: runtime 20 legger til kvantesikre kontoer (ML-DSA-65 og Falcon-512). Testnettet først, så
+Kort: runtime 20 legger til kvantesikre kontoer (ML-DSA-65 og Falcon-512). Hver eier velger selv:
+ny kvantesikker konto, eller låse sin eksisterende konto til en kvantesikker nøkkel og beholde
+adressen (`lock-call`). Testnettet først, så
 mainnet med bryteren **av**, så påslag ved folkeavstemning. Vanlige kontoer og lommebøker berøres
 ikke. Teknisk beskrivelse: [PQ-ACCOUNTS.md](PQ-ACCOUNTS.md). Brukerveiledning:
 [PQ-WALLET-GUIDE.md](PQ-WALLET-GUIDE.md).
@@ -28,6 +30,8 @@ NET=testnet bash ~/upgrade-spec20-pq.sh build
 #    vanlige overføringer og Talisman-overføringer skal fortsatt virke, og en kvantesikker
 #    overføring med ML-DSA-65 og med Falcon-512 skal gå gjennom.
 NET=testnet bash ~/upgrade-spec20-pq.sh rehearse
+#    Generalprøven låser også //Dave sin konto: vanlig signatur skal avvises, kvantesikker skal virke,
+#    og et vanlig skript (substrate-interface) skal fortsatt kunne sende.
 #    Se etter: REHEARSAL PASSED
 
 # 3. Oppgrader testnettet (sudo set_code; spør før den sender)
@@ -100,11 +104,14 @@ Lagre `call data` som preimage og send inn folkeavstemningen på Root-sporet.
 
 ## Hva som er endret, og hva som ikke er det
 
-- Nytt: pallet `PqAccounts` (indeks 47), utvidelsesversjon 1 for generelle transaksjoner,
-  lommebokverktøyet `incentium-pq-wallet`, skript, dokumentasjon. Spec 20,
-  `transaction_version` uendret (3).
-- Uendret: alle vanlige transaksjoner, metadata v14/v15 og metadata-hashen (Talisman/Ledger),
-  EVM-transaksjoner, broen, swappen.
+- Nytt: pallet `PqAccounts` (indeks 47) med låsing av eksisterende kontoer, utvidelsesversjon 1
+  for generelle transaksjoner, lommebokverktøyet `incentium-pq-wallet`, skript, dokumentasjon.
+  Spec 20, `transaction_version` 4.
+- Vanlige transaksjoner: de signerte bytene er uendret, men metadata får én ny utvidelse på null
+  bytes (`RejectPqLocked`), slik som da EthSetOrigin kom i runtime 9. Generalprøven sjekker
+  Talisman/Ledger-stil (metadata-hash på) og substrate-interface.
+- Uendret: EVM-transaksjoner, broen, swappen.
+- Miners og validatorer skal ikke låse kontoen neuron-programvaren signerer med ennå.
 - Explorer-indekseren teller transaksjonene i en blokk med kvantesikre transaksjoner direkte, fordi
   substrate-interface ikke kan dekode dem; hendelsene vises som før. Oppdater indekseren på
   156.67.101.75 sammen med testnett-oppgraderingen.

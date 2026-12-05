@@ -58,6 +58,35 @@ mod benchmarks {
         }
     }
 
+    /// The lock proof's verification costs the same whether or not it matches the caller.
+    #[benchmark]
+    fn lock_to_pq_key() {
+        let auth = authorization(BENCH_MLDSA65);
+        let who: T::AccountId = whitelisted_caller();
+        #[block]
+        {
+            let _ = Enabled::<T>::get();
+            let _ = LockedTo::<T>::contains_key(&who);
+            let _ = auth.verify_lock(who.as_ref(), &Pallet::<T>::genesis_hash());
+            LockedTo::<T>::insert(&who, LockInfo { scheme: auth.scheme(), commitment: auth.commitment() });
+        }
+        assert!(LockedTo::<T>::contains_key(&who));
+    }
+
+    #[benchmark]
+    fn rotate_pq_key() {
+        let auth = authorization(BENCH_MLDSA65);
+        let falcon = authorization(BENCH_FALCON512);
+        let who: T::AccountId = whitelisted_caller();
+        LockedTo::<T>::insert(&who, LockInfo { scheme: falcon.scheme(), commitment: falcon.commitment() });
+        #[block]
+        {
+            let _ = LockedTo::<T>::get(&who);
+            let _ = auth.verify_lock(who.as_ref(), &Pallet::<T>::genesis_hash());
+            LockedTo::<T>::insert(&who, LockInfo { scheme: auth.scheme(), commitment: auth.commitment() });
+        }
+    }
+
     #[benchmark]
     fn set_enabled() {
         Enabled::<T>::put(false);

@@ -119,36 +119,71 @@ impl Keypair {
         implication: &[u8],
         randomness: &[u8; 32],
     ) -> Result<Authorization, &'static str> {
-        let message = crate::message(self.scheme, &self.account, &RawBytes(implication));
+        let auth = self.sign_for_with_randomness(&self.account, implication, randomness)?;
+        if auth.verify(&RawBytes(implication)) != Some(self.account) {
+            return Err("signature self-check failed");
+        }
+        Ok(auth)
+    }
+
+    /// Sign a transaction for a **locked** account `account` (an existing account locked to this
+    /// key with `lock_to_pq_key`).
+    pub fn sign_for(&self, account: &[u8; 32], implication: &[u8]) -> Result<Authorization, &'static str> {
+        let mut randomness = Zeroizing::new([0u8; 32]);
+        getrandom::getrandom(randomness.as_mut()).map_err(|_| "operating system RNG unavailable")?;
+        self.sign_for_with_randomness(account, implication, &randomness)
+    }
+
+    /// The lock proof for `lock_to_pq_key`: this key agrees to control `account` on the chain
+    /// with genesis hash `genesis`.
+    pub fn sign_lock(&self, account: &[u8; 32], genesis: &[u8; 32]) -> Result<Authorization, &'static str> {
+        let mut randomness = Zeroizing::new([0u8; 32]);
+        getrandom::getrandom(randomness.as_mut()).map_err(|_| "operating system RNG unavailable")?;
+        let mut message = alloc::vec::Vec::new();
+        crate::write_lock_message(&mut message, self.scheme, account, genesis);
+        let auth = self.sign_raw(&message, crate::LOCK_CONTEXT, &randomness)?;
+        if !auth.verify_lock(account, genesis) {
+            return Err("lock proof self-check failed");
+        }
+        Ok(auth)
+    }
+
+    fn sign_for_with_randomness(
+        &self,
+        account: &[u8; 32],
+        implication: &[u8],
+        randomness: &[u8; 32],
+    ) -> Result<Authorization, &'static str> {
+        let message = crate::message(self.scheme, account, &RawBytes(implication));
+        let auth = self.sign_raw(&message, crate::TRANSACTION_CONTEXT, randomness)?;
+        if !auth.verify_for(account, &RawBytes(implication)) {
+            return Err("signature self-check failed");
+        }
+        Ok(auth)
+    }
+
+    fn sign_raw(
+        &self,
+        message: &[u8],
+        context: &[u8],
+        randomness: &[u8; 32],
+    ) -> Result<Authorization, &'static str> {
         let authorization = match self.scheme {
             Scheme::MlDsa65 => {
-                let signature = mldsa::sign_message(
-                    &self.seed,
-                    &message,
-                    crate::TRANSACTION_CONTEXT,
-                    randomness,
-                )?;
+                let signature = mldsa::sign_message(&self.seed, message, context, randomness)?;
                 Authorization::MlDsa65 {
                     public_key: self.public_key.as_slice().try_into().map_err(|_| "key length")?,
                     signature,
                 }
             }
             Scheme::Falcon512 => {
-                let signature = falcon::sign_message(
-                    &self.seed,
-                    &message,
-                    crate::TRANSACTION_CONTEXT,
-                    randomness,
-                )?;
+                let signature = falcon::sign_message(&self.seed, message, context, randomness)?;
                 Authorization::Falcon512 {
                     public_key: self.public_key.as_slice().try_into().map_err(|_| "key length")?,
                     signature,
                 }
             }
         };
-        if authorization.verify(&RawBytes(implication)) != Some(self.account) {
-            return Err("signature self-check failed");
-        }
         Ok(authorization)
     }
 }

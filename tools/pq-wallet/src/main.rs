@@ -7,6 +7,12 @@
 //! incentium-pq-wallet transfer --wallet ~/ict-pq-wallet.json --rpc https://rpc.incentium.org \
 //!                              --to 5F... --amount 1.5
 //! incentium-pq-wallet send-call --wallet ... --rpc ... --call 0x0403...   (any call, as hex)
+//!
+//! # Lock an existing account (keeps its address, stake and registrations):
+//! incentium-pq-wallet lock-call --wallet ~/ict-pq-wallet.json --account 5Existing... --rpc ...
+//!     (prints a call; send it from the existing account in Talisman / polkadot.js)
+//! incentium-pq-wallet transfer --wallet ~/ict-pq-wallet.json --account 5Existing... --rpc ... ...
+//! incentium-pq-wallet rotate --wallet old.json --new-wallet new.json --account 5Existing... --rpc ...
 //! ```
 //!
 //! The wallet file holds the 24-word mnemonic in plain text (permissions 0600). Keep a paper
@@ -37,6 +43,9 @@ const BALANCES_PALLET: u8 = 4;
 const TRANSFER_ALLOW_DEATH: u8 = 0;
 const TRANSFER_KEEP_ALIVE: u8 = 3;
 const TRANSFER_ALL: u8 = 4;
+const PQ_PALLET: u8 = 47;
+const LOCK_TO_PQ_KEY: u8 = 1;
+const ROTATE_PQ_KEY: u8 = 2;
 /// Mortal era: the transaction is only valid for this many blocks (about 13 minutes).
 const ERA_PERIOD: u64 = 64;
 
@@ -72,6 +81,10 @@ struct KeyArgs {
     /// Scheme, when the mnemonic comes from INCENTIUM_PQ_MNEMONIC instead of a file.
     #[arg(long, value_enum)]
     scheme: Option<SchemeArg>,
+    /// Act for an existing account locked to this key (`lock-call`), instead of the key's own
+    /// post-quantum account.
+    #[arg(long)]
+    account: Option<String>,
 }
 
 #[derive(clap::Args)]
@@ -141,6 +154,26 @@ enum Cmd {
         /// Allow the transfer to take the balance below the existential deposit.
         #[arg(long)]
         allow_death: bool,
+    },
+    /// Print the call that locks an existing account to this post-quantum key. Send it from the
+    /// existing account (Talisman, SubWallet, polkadot.js). Irreversible with the old key.
+    LockCall {
+        #[command(flatten)]
+        key: KeyArgs,
+        #[command(flatten)]
+        net: NetArgs,
+    },
+    /// Move a locked account (`--account`) from the key in `--wallet` to the key in `--new-wallet`.
+    Rotate {
+        #[command(flatten)]
+        key: KeyArgs,
+        #[command(flatten)]
+        net: NetArgs,
+        #[command(flatten)]
+        send: SendArgs,
+        /// Wallet file with the new post-quantum key.
+        #[arg(long)]
+        new_wallet: PathBuf,
     },
     /// Sign and send any call, given as SCALE-encoded hex (polkadot.js "encoded call data").
     SendCall {
@@ -227,6 +260,15 @@ fn load_key(key: &KeyArgs) -> Res<Keypair> {
         std::env::var("INCENTIUM_PQ_MNEMONIC").map_err(|_| "INCENTIUM_PQ_MNEMONIC is not set")?,
     );
     Ok(Keypair::from_mnemonic(scheme.into(), &phrase)?)
+}
+
+fn load_wallet_file(path: &PathBuf) -> Res<Keypair> {
+    load_key(&KeyArgs { wallet: Some(path.clone()), scheme: None, account: None })
+}
+
+/// The account a command acts for: the key's own post-quantum account, or `--account`.
+fn locked_target(key: &KeyArgs) -> Res<Option<[u8; 32]>> {
+    key.account.as_deref().map(parse_ss58).transpose()
 }
 
 fn parse_amount(s: &str) -> Res<u128> {
@@ -338,6 +380,37 @@ impl Chain {
         Ok(self.storage(&key).await? == Some(vec![1]))
     }
 
+    async fn genesis(&self) -> Res<[u8; 32]> {
+        h256(&self.call("chain_getBlockHash", rpc_params![0]).await?)
+    }
+
+    /// `PqAccounts.LockedTo[who]`: (scheme id, key commitment).
+    async fn locked_to(&self, who: &[u8; 32]) -> Res<Option<(u8, [u8; 64])>> {
+        let mut key = twox_128(b"PqAccounts").to_vec();
+        key.extend(twox_128(b"LockedTo"));
+        key.extend(blake2_128(who));
+        key.extend(who);
+        let Some(b) = self.storage(&key).await? else { return Ok(None) };
+        if b.len() != 65 {
+            return Err("unexpected PqAccounts.LockedTo layout".into());
+        }
+        Ok(Some((b[0], b[1..].try_into().unwrap())))
+    }
+
+    /// Check that `account` is locked to `kp`'s key.
+    async fn check_locked_to(&self, account: &[u8; 32], kp: &Keypair) -> Res<()> {
+        match self.locked_to(account).await? {
+            None => Err(format!("{} is not locked to a post-quantum key (see lock-call)", ss58(account))),
+            Some((scheme, c))
+                if scheme == kp.scheme().id()
+                    && c == incentium_pq_crypto::commitment(kp.scheme(), kp.public_key()) =>
+            {
+                Ok(())
+            }
+            Some(_) => Err(format!("{} is locked to a different key than this wallet's", ss58(account))),
+        }
+    }
+
     /// (free, reserved, frozen) and nonce from `System.Account`.
     async fn account(&self, who: &[u8; 32]) -> Res<(u128, u128, u128, u32)> {
         let mut key = twox_128(b"System").to_vec();
@@ -368,6 +441,7 @@ fn build_extrinsic(
     number: u64,
     birth_hash: [u8; 32],
     tip: u128,
+    locked: Option<[u8; 32]>,
 ) -> Res<Vec<u8>> {
     // Explicit data of the version-0 extensions, in runtime order: CheckNonZeroSender,
     // CheckSpecVersion, CheckTxVersion, CheckGenesis (all empty), CheckEra, CheckNonce,
@@ -393,12 +467,17 @@ fn build_extrinsic(
     implication.extend(call);
     implication.extend(&explicit);
     implication.extend(&implicit);
-    let authorization = kp.sign(&implication)?;
+    let authorization = match locked {
+        None => kp.sign(&implication)?,
+        Some(account) => kp.sign_for(&account, &implication)?,
+    };
 
     // 0x45 (format 5, general), extension version, AuthorizePq, the other extensions'
     // explicit data, the call; with the SCALE length prefix in front.
     let mut body = vec![0x45, PQ_EXTENSION_VERSION];
+    // AuthorizePq: the authorization, then the locked account (None for a fixed account).
     authorization.encode_to(&mut body);
+    locked.encode_to(&mut body);
     body.extend(&explicit);
     body.extend(call);
     let mut xt = Compact(body.len() as u32).encode();
@@ -407,7 +486,13 @@ fn build_extrinsic(
 }
 
 /// Build, sign and (unless dry-run) submit a post-quantum transaction for `call`.
-async fn send(chain: &Chain, kp: &Keypair, call: Vec<u8>, opts: &SendArgs) -> Res<()> {
+async fn send(
+    chain: &Chain,
+    kp: &Keypair,
+    locked: Option<[u8; 32]>,
+    call: Vec<u8>,
+    opts: &SendArgs,
+) -> Res<()> {
     let version = chain.call("state_getRuntimeVersion", rpc_params![]).await?;
     let spec_name = version["specName"].as_str().unwrap_or_default();
     let spec = version["specVersion"].as_u64().ok_or("no specVersion")?;
@@ -430,20 +515,28 @@ async fn send(chain: &Chain, kp: &Keypair, call: Vec<u8>, opts: &SendArgs) -> Re
     .map_err(|e| e.to_string())?;
     let birth = era_birth(ERA_PERIOD, number);
     let birth_hash = h256(&chain.call("chain_getBlockHash", rpc_params![birth]).await?)?;
-    let account = kp.account();
+    if let Some(account) = &locked {
+        chain.check_locked_to(account, kp).await?;
+    }
+    let account = locked.unwrap_or_else(|| kp.account());
     let nonce = chain
         .call("system_accountNextIndex", rpc_params![ss58(&account)])
         .await?
         .as_u64()
         .ok_or("no nonce")? as u32;
-    let xt = build_extrinsic(kp, &call, nonce, spec as u32, txv as u32, genesis, number, birth_hash, 0)?;
+    let xt = build_extrinsic(kp, &call, nonce, spec as u32, txv as u32, genesis, number, birth_hash, 0, locked)?;
     let xt_hex = format!("0x{}", hex::encode(&xt));
 
     let info = chain.call("payment_queryInfo", rpc_params![xt_hex.clone()]).await;
     let fee = info
         .ok()
         .and_then(|i| i["partialFee"].as_str().and_then(|s| s.parse::<u128>().ok()).or(i["partialFee"].as_u64().map(u128::from)));
-    println!("from:    {} ({})", ss58(&account), kp.scheme().name());
+    println!(
+        "from:    {} ({}{})",
+        ss58(&account),
+        kp.scheme().name(),
+        if locked.is_some() { ", locked account" } else { "" }
+    );
     println!("nonce:   {nonce}   size: {} bytes   valid for {ERA_PERIOD} blocks from #{birth}", xt.len());
     if let Some(fee) = fee {
         println!("fee:     about {}", fmt_ict(fee));
@@ -470,6 +563,14 @@ async fn send(chain: &Chain, kp: &Keypair, call: Vec<u8>, opts: &SendArgs) -> Re
         }
     }
     Err("not included after 2 minutes; check the explorer, or run `balance`".into())
+}
+
+/// `pqAccounts.lockToPqKey(proof)` for `account` on the chain with genesis hash `genesis`.
+fn lock_call(kp: &Keypair, account: &[u8; 32], genesis: &[u8; 32]) -> Res<Vec<u8>> {
+    let proof = kp.sign_lock(account, genesis)?;
+    let mut call = vec![PQ_PALLET, LOCK_TO_PQ_KEY];
+    proof.encode_to(&mut call);
+    Ok(call)
 }
 
 fn dest(to: &str) -> Res<Vec<u8>> {
@@ -512,24 +613,43 @@ async fn run(cli: Cli) -> Res<()> {
         }
         Cmd::Address { key } => {
             let kp = load_key(&key)?;
-            println!("{}", ss58(&kp.account()));
-            eprintln!("scheme {}, account 0x{}", kp.scheme().name(), hex::encode(kp.account()));
+            match locked_target(&key)? {
+                Some(account) => {
+                    println!("{}", ss58(&account));
+                    eprintln!("locked account, signed with {} key of {}", kp.scheme().name(), ss58(&kp.account()));
+                }
+                None => {
+                    println!("{}", ss58(&kp.account()));
+                    eprintln!("scheme {}, account 0x{}", kp.scheme().name(), hex::encode(kp.account()));
+                }
+            }
         }
         Cmd::Balance { key, net } => {
             let kp = load_key(&key)?;
+            let locked = locked_target(&key)?;
+            let account = locked.unwrap_or_else(|| kp.account());
             let chain = Chain::connect(&net.rpc).await?;
-            let (free, reserved, frozen, nonce) = chain.account(&kp.account()).await?;
-            println!("address:  {} ({})", ss58(&kp.account()), kp.scheme().name());
+            let (free, reserved, frozen, nonce) = chain.account(&account).await?;
+            println!("address:  {} ({})", ss58(&account), kp.scheme().name());
             println!("free:     {}", fmt_ict(free));
             if reserved > 0 || frozen > 0 {
                 println!("reserved: {}   frozen: {}", fmt_ict(reserved), fmt_ict(frozen));
             }
             println!("nonce:    {nonce}");
+            match chain.locked_to(&account).await? {
+                Some(_) => match chain.check_locked_to(&account, &kp).await {
+                    Ok(()) => println!("locked:   yes, to this wallet's key (ordinary signatures refused)"),
+                    Err(_) => println!("locked:   yes, to ANOTHER key"),
+                },
+                None if locked.is_some() => println!("locked:   no (see lock-call)"),
+                None => {}
+            }
             let on = chain.pq_enabled().await?;
             println!("post-quantum transactions on this chain: {}", if on { "on" } else { "OFF" });
         }
         Cmd::Transfer { key, net, send: opts, to, amount, all, allow_death } => {
             let kp = load_key(&key)?;
+            let locked = locked_target(&key)?;
             let chain = Chain::connect(&net.rpc).await?;
             let mut call = vec![BALANCES_PALLET];
             if all {
@@ -544,12 +664,45 @@ async fn run(cli: Cli) -> Res<()> {
                 Compact(value).encode_to(&mut call);
                 println!("sending: {} to {to}", fmt_ict(value));
             }
-            send(&chain, &kp, call, &opts).await?;
+            send(&chain, &kp, locked, call, &opts).await?;
         }
         Cmd::SendCall { key, net, send: opts, call } => {
             let kp = load_key(&key)?;
+            let locked = locked_target(&key)?;
             let chain = Chain::connect(&net.rpc).await?;
-            send(&chain, &kp, hex_bytes(&call)?, &opts).await?;
+            send(&chain, &kp, locked, hex_bytes(&call)?, &opts).await?;
+        }
+        Cmd::LockCall { key, net } => {
+            let kp = load_key(&key)?;
+            let account = locked_target(&key)?.ok_or("give the existing account to lock with --account")?;
+            let chain = Chain::connect(&net.rpc).await?;
+            if !chain.pq_enabled().await? {
+                return Err("post-quantum transactions are switched off on this chain; locking is not possible yet".into());
+            }
+            if chain.locked_to(&account).await?.is_some() {
+                return Err(format!("{} is already locked (to change the key, use rotate)", ss58(&account)));
+            }
+            let call = lock_call(&kp, &account, &chain.genesis().await?)?;
+            let hex = format!("0x{}", hex::encode(&call));
+            println!("Locks {} to this wallet's {} key ({}).", ss58(&account), kp.scheme().name(), ss58(&kp.account()));
+            println!("AFTER THIS, ORDINARY SIGNATURES (Talisman, Ledger, seed phrase) NO LONGER WORK FOR THIS ACCOUNT.");
+            println!("Only this wallet's 24 words can move its ICT. Check that you have them on paper first.\n");
+            println!("Send this call from {} (Talisman, SubWallet or polkadot.js):", ss58(&account));
+            println!("{hex}\n");
+            let rpc = net.rpc.replacen("http://", "ws://", 1).replacen("https://", "wss://", 1);
+            println!("polkadot.js Apps: https://polkadot.js.org/apps/?rpc={rpc}#/extrinsics/decode/{hex}");
+            println!("Then check with: incentium-pq-wallet balance --wallet ... --account {} --rpc ...", ss58(&account));
+        }
+        Cmd::Rotate { key, net, send: opts, new_wallet } => {
+            let kp = load_key(&key)?;
+            let account = locked_target(&key)?.ok_or("give the locked account with --account")?;
+            let new_kp = load_wallet_file(&new_wallet)?;
+            let chain = Chain::connect(&net.rpc).await?;
+            let proof = new_kp.sign_lock(&account, &chain.genesis().await?)?;
+            let mut call = vec![PQ_PALLET, ROTATE_PQ_KEY];
+            proof.encode_to(&mut call);
+            println!("rotating {} to the {} key of {}", ss58(&account), new_kp.scheme().name(), new_wallet.display());
+            send(&chain, &kp, Some(account), call, &opts).await?;
         }
     }
     Ok(())
@@ -655,6 +808,7 @@ mod tests {
                     0,
                     genesis,
                     0,
+                    None,
                 )
                 .unwrap();
                 let uxt = UncheckedExtrinsic::decode(&mut &xt[..]).unwrap();
@@ -664,6 +818,43 @@ mod tests {
                     2 * UNIT
                 );
                 assert_eq!(frame_system::Pallet::<Runtime>::account_nonce(&who), 1);
+                // Lock an existing account (Alice-like, ordinary key) with `lock_call`, then act
+                // for it with `build_extrinsic(.., Some(account))`.
+                let existing = [0x40u8 + scheme.id(); 32];
+                let existing_id = polkadot_sdk::sp_runtime::AccountId32::from(existing);
+                frame_support::assert_ok!(Balances::force_set_balance(
+                    frame_system::RawOrigin::Root.into(),
+                    existing_id.clone().into(),
+                    10 * UNIT
+                ));
+                let call_bytes = lock_call(&kp, &existing, &genesis).unwrap();
+                let lock = incentium_runtime::RuntimeCall::decode(&mut &call_bytes[..]).unwrap();
+                {
+                    use polkadot_sdk::sp_runtime::traits::Dispatchable;
+                    frame_support::assert_ok!(
+                        lock.dispatch(incentium_runtime::RuntimeOrigin::signed(existing_id.clone()))
+                    );
+                }
+                let xt = build_extrinsic(
+                    &kp,
+                    &call,
+                    0,
+                    VERSION.spec_version,
+                    VERSION.transaction_version,
+                    genesis,
+                    0,
+                    genesis,
+                    0,
+                    Some(existing),
+                )
+                .unwrap();
+                let uxt = UncheckedExtrinsic::decode(&mut &xt[..]).unwrap();
+                frame_support::assert_ok!(Executive::apply_extrinsic(uxt).unwrap());
+                assert_eq!(
+                    Balances::free_balance(polkadot_sdk::sp_runtime::AccountId32::from(bob)),
+                    4 * UNIT
+                );
+                assert_eq!(frame_system::Pallet::<Runtime>::account_nonce(&existing_id), 1);
                 // Clean up for the next scheme.
                 frame_support::assert_ok!(Balances::force_set_balance(
                     frame_system::RawOrigin::Root.into(),
