@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brand kit · Incentium</title>
-<meta name="description" content="Incentium logo files and the ICT token icon, in SVG and PNG, for websites, wallets, explorers and listings.">
+<meta name="description" content="Incentium logo files, the ICT token icon and the ICT supply API, for websites, wallets, explorers and listing sites.">
 <link rel="icon" type="image/svg+xml" href="/brand/incentium-logo-white-on-black.svg">
 <style>
   :root { --slate: #1c2230; --panel: #242b3a; --line: #39425a; --text: #e9ecf2; --muted: #97a1b4; --lamp: #e8a33d;
@@ -179,7 +179,7 @@
         <div class="ic-menu">
           <a href="https://incentium.org/news/" data-site="news"><b>News</b><small>Updates from the network</small></a>
           <a href="https://incentium.org/videos/" data-site="videos"><b>Videos</b><small>Launches, explainers and talks</small></a>
-          <a href="https://incentium.org/brand/" data-site="brand"><b>Brand kit</b><small>Logo files and the ICT token icon</small></a>
+          <a href="https://incentium.org/brand/" data-site="brand"><b>Brand kit</b><small>Logos, token icon and supply API</small></a>
           <a href="mailto:mail@incentium.org"><b>Contact</b><small>mail@incentium.org</small></a>
         </div>
       </div>
@@ -344,6 +344,16 @@
     <tr><td>Website</td><td><a href="https://incentium.org/">incentium.org</a></td></tr>
     <tr><td>Contact</td><td><a href="mailto:mail@incentium.org">mail@incentium.org</a></td></tr>
   </table>
+
+  <h2 id="supply">Supply API</h2>
+  <p class="sub">Plain numbers for listing sites such as CoinGecko and CoinMarketCap, read from the Incentium chain every 15 minutes.</p>
+  <table class="facts">
+    <tr><td>Total supply</td><td><a class="mono" href="/api/supply/total.txt">https://incentium.org/api/supply/total.txt</a></td></tr>
+    <tr><td>Circulating supply</td><td><a class="mono" href="/api/supply/circulating.txt">https://incentium.org/api/supply/circulating.txt</a></td></tr>
+    <tr><td>Max supply</td><td><a class="mono" href="/api/supply/max.txt">https://incentium.org/api/supply/max.txt</a></td></tr>
+    <tr><td>All figures (JSON)</td><td><a class="mono" href="/api/supply/index.json">https://incentium.org/api/supply/index.json</a></td></tr>
+  </table>
+  <p class="sub" style="margin-top:14px">Total supply is all ICT issued on the Incentium chain. Circulating supply is total supply minus the ICT held by protocol accounts: the launch vault, the development fund, the subnet pot, validator stake, work bonds and subnet registry deposits. ICT on Base is bridged one to one from ICT locked on Incentium, so its ERC-20 total supply shows only the bridged amount, not the supply of ICT.</p>
 
   <h2 id="use">Using the logo</h2>
   <ul class="rules">
