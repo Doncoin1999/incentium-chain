@@ -245,6 +245,9 @@ bench_build() {   # on the testnet server: the runtime with benchmarks compiled 
   if [ -d "$src" ]; then git -C "$src" checkout -q --detach "$c"; else mkdir -p "$(dirname "$src")"; git -C "$REPO" worktree add -q --detach "$src" "$c"; fi
   # A target directory of its own: the benchmark build must not mix with the upgrade wasm.
   export CARGO_TARGET_DIR=$HOME/incentium-build/target-bench
+  # pallet-revive's own benchmark contracts need the Solidity compiler; only pallet_pq_accounts is
+  # measured here, so build without them.
+  export SKIP_PALLET_REVIVE_FIXTURES=1
   echo "building $br ${c:0:10} with --features runtime-benchmarks (30-60 min the first time)"
   ( cd "$src" && SKIP_WASM_BUILD=1 nice -n 19 cargo test --locked -j 2 -p pallet-pq-accounts --features runtime-benchmarks ) \
     || die "the pallet's benchmarks fail in its test runtime"
