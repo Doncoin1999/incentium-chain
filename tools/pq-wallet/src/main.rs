@@ -552,13 +552,11 @@ async fn send(
     }
     for _ in 0..30 {
         tokio::time::sleep(Duration::from_secs(4)).await;
-        let next = chain
-            .call("system_accountNextIndex", rpc_params![ss58(&account)])
-            .await?
-            .as_u64()
-            .unwrap_or(0) as u32;
+        // The nonce in the chain's state at the best block, not `system_accountNextIndex`,
+        // which already counts the transaction while it waits in the pool.
+        let next = chain.account(&account).await?.3;
         if next > nonce {
-            println!("included: the account's nonce is now {next}");
+            println!("included in a block: the account's nonce is now {next}");
             return Ok(());
         }
     }
