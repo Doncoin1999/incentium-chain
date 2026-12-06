@@ -234,8 +234,15 @@ class Chain:
                 out[key][k.value] = int(v.value[0])
         for k, v in q("Registry", "Neurons", [0]):
             out["neurons"][v.value] = int(k.value)
-        for k, v in q("Registry", "NeuronTier", [0]):
-            out["tiers"][k.value] = int(v.value)
+        # The model each miner declared: NeuronModel from the open model list (runtime 13 on the
+        # testnet, 17 on mainnet), NeuronTier before it.
+        for item in ("NeuronModel", "NeuronTier"):
+            try:
+                for k, v in q("Registry", item, [0]):
+                    out["tiers"][k.value] = int(v.value)
+                break
+            except Exception:
+                out["tiers"] = {}
         out["issued"] = int(s.query("Balances", "TotalIssuance", block_hash=block_hash).value)
         out["bootstrap_until"] = int(s.query("Registry", "BootstrapUntil", block_hash=block_hash).value or 0)
         op = s.query("Registry", "BootstrapOperator", block_hash=block_hash).value
