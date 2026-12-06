@@ -139,7 +139,7 @@ fn weight_covers_verification() {
         let call = transfer(ICT);
         let tx = pq_tx(&kp, &call, 0);
         let w = tx.weight(&call);
-        assert!(w.ref_time() >= 650_000_000, "{w:?}");
+        assert!(w.ref_time() >= 1_700_000_000, "{w:?}");
         let (kf, _) = funded(Scheme::Falcon512);
         let tf = pq_tx(&kf, &call, 0);
         assert!(tf.weight(&call).ref_time() < w.ref_time());

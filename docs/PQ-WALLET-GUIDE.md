@@ -64,7 +64,7 @@ incentium-pq-wallet transfer --wallet ~/ict-pq-wallet.json --rpc wss://rpc.incen
 ```
 
 Add `--dry-run` to see the fee without sending. `--all` sends everything and closes the account.
-The fee is about 0.014 ICT (ML-DSA-65) or 0.010 ICT (Falcon-512), against about 0.008 ICT for an
+The fee is about 0.025 ICT (ML-DSA-65) or 0.017 ICT (Falcon-512) on mainnet (0.014 and 0.010 ICT on the testnet), against about 0.008 ICT for an
 ordinary transfer, because the post-quantum signature is larger and costs more to check.
 
 Other actions (staking, governance votes, …) work with `send-call`: build the call in polkadot.js

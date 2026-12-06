@@ -63,9 +63,10 @@ slår funksjonen av igjen. Saldoer blir liggende; kontoene kan brukes igjen når
 
 ## Fase B – vekter (før mainnet slås på)
 
-Vektene for signaturkontrollen er foreløpige og satt romslig (ca. 4 ganger målt tid). Kjør
-benchmark for `pallet_pq_accounts` på referanseserveren (`scripts/run-benchmarks.sh`) og send
-resultatet til Claude, som legger de målte vektene inn i en ny runtime.
+Ferdig 6. desember 2026. `bash ~/upgrade-spec20-pq.sh bench-build` på testnett-serveren, wasm-filen
+kopiert til server A og målt der med `bash ~/upgrade-spec20-pq.sh bench`. Målt i wasm: ML-DSA-65
+1,72 ms, Falcon-512 0,88 ms, låsing 0,49 ms. Vektene ligger i `pq-mainnet`; en kvantesikker
+overføring koster da ca. 0,025 ICT (ML-DSA-65) eller 0,017 ICT (Falcon-512).
 
 ## Fase C – mainnet (bryteren forblir av)
 

@@ -164,11 +164,12 @@ rotatePqKey(proof')   sent by the account with its CURRENT post-quantum key
 
 ## Fees and limits
 
-Weights are **placeholders** (`pallets/pq-accounts/src/weights.rs`), about 4× the native
-measurements (ML-DSA-65 156 µs, Falcon-512 47 µs, ~2 ns per signed byte). With them, a transfer
-costs about 0.014 ICT (ML-DSA-65) or 0.010 ICT (Falcon-512) against 0.008 ICT for an ordinary
-transfer. Run `scripts/run-benchmarks.sh` for `pallet_pq_accounts` on the reference server and
-replace the placeholders before mainnet switch-on.
+Weights (`pallets/pq-accounts/src/weights.rs`) were measured on 6 Dec 2026 in the wasm runtime on
+server A (8 cores, AMD EPYC-Rome) with `upgrade-spec20-pq.sh bench`: verification costs about
+1.72 ms (ML-DSA-65) or 0.88 ms (Falcon-512) plus about 7 ns per signed byte; locking or rotating
+about 0.49 ms. A transfer then costs about 0.025 ICT (ML-DSA-65) or 0.017 ICT (Falcon-512) against
+0.008 ICT for an ordinary transfer. The testnet's runtime 20 still has the earlier placeholder
+weights (ML-DSA-65 0.65 ms, Falcon-512 0.25 ms), so its fees are lower (0.014 and 0.010 ICT).
 
 Sizes: an ML-DSA-65 transfer is about 5.3 KB, a Falcon-512 transfer about 1.6 KB (ordinary: about
 150 B). Blocks hold 3.75 MiB of normal transactions, so roughly 700 ML-DSA transfers per block.
@@ -188,7 +189,7 @@ Sizes: an ML-DSA-65 transfer is about 5.3 KB, a Falcon-512 transfer about 1.6 KB
 
 1. `NET=testnet bash scripts/upgrade-spec20-pq.sh build` and `rehearse` on the testnet server.
 2. `upgrade`, `enable`, `smoke` on the testnet. Use it for some weeks; check eth-rpc and the explorer.
-3. Benchmarks on the reference server; replace the placeholder weights (a new spec).
+3. Benchmarks on server A; measured weights in `pq-mainnet` (done 6 Dec 2026).
 4. Mainnet: `build`, `rehearse` (fork of mainnet), `upgrade` on server A. The switch stays **off**.
 5. Switch on with a root-track referendum (`python3 scripts/pq_switch.py --referendum on`), or
    with sudo while the launch period lasts.
