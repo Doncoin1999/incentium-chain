@@ -24,7 +24,10 @@
 //! `AuthorizePq` + the runtime's ordinary extensions. See docs/PQ-ACCOUNTS.md.
 
 use clap::{Parser, Subcommand, ValueEnum};
-use codec::{Compact, Encode};
+use codec::Encode;
+use incentium_pq_crypto::tx::{
+    build_extrinsic, era_birth, lock_call, rotate_call, transfer_all_call, transfer_call, ChainState, ERA_PERIOD,
+};
 use incentium_pq_crypto::{wallet::Keypair, Scheme};
 use jsonrpsee::{core::client::ClientT, http_client::HttpClient, rpc_params, ws_client::WsClient};
 use polkadot_sdk::sp_core::crypto::{AccountId32, Ss58AddressFormat, Ss58Codec};
@@ -38,16 +41,7 @@ const SPEC_NAME: &str = "incentium";
 const MIN_SPEC_VERSION: u64 = 20;
 const SS58_PREFIX: u16 = 42;
 const DECIMALS: u32 = 9;
-const PQ_EXTENSION_VERSION: u8 = 1;
-const BALANCES_PALLET: u8 = 4;
-const TRANSFER_ALLOW_DEATH: u8 = 0;
-const TRANSFER_KEEP_ALIVE: u8 = 3;
-const TRANSFER_ALL: u8 = 4;
-const PQ_PALLET: u8 = 47;
-const LOCK_TO_PQ_KEY: u8 = 1;
-const ROTATE_PQ_KEY: u8 = 2;
 /// Mortal era: the transaction is only valid for this many blocks (about 13 minutes).
-const ERA_PERIOD: u64 = 64;
 
 #[derive(Parser)]
 #[command(name = "incentium-pq-wallet", version, about = "Wallet for Incentium post-quantum accounts")]
@@ -306,26 +300,6 @@ fn h256(v: &Value) -> Res<[u8; 32]> {
     b.try_into().map_err(|_| "expected 32 bytes".to_string())
 }
 
-/// sp_runtime `Era::mortal(period, current)` encoding.
-fn mortal_era(period: u64, current: u64) -> [u8; 2] {
-    let period = period.checked_next_power_of_two().unwrap_or(1 << 16).clamp(4, 1 << 16);
-    let phase = current % period;
-    let quantize_factor = (period >> 12).max(1);
-    let quantized_phase = phase / quantize_factor * quantize_factor;
-    let encoded = (period.trailing_zeros() - 1).clamp(1, 15) as u16
-        | ((quantized_phase / quantize_factor) << 4) as u16;
-    encoded.to_le_bytes()
-}
-
-/// First block of the mortal era that `mortal_era(period, current)` encodes.
-fn era_birth(period: u64, current: u64) -> u64 {
-    let period = period.checked_next_power_of_two().unwrap_or(1 << 16).clamp(4, 1 << 16);
-    let phase = current % period;
-    let quantize_factor = (period >> 12).max(1);
-    let quantized_phase = phase / quantize_factor * quantize_factor;
-    (current.max(quantized_phase) - quantized_phase) / period * period + quantized_phase
-}
-
 enum Rpc {
     Http(HttpClient),
     Ws(WsClient),
@@ -427,64 +401,6 @@ impl Chain {
     }
 }
 
-/// The post-quantum extrinsic for `call`: general format 5, transaction-extension version 1.
-/// `number` is the block the mortal era starts from and `birth_hash` the hash of the era's
-/// birth block ([`era_birth`]).
-#[allow(clippy::too_many_arguments)]
-fn build_extrinsic(
-    kp: &Keypair,
-    call: &[u8],
-    nonce: u32,
-    spec: u32,
-    txv: u32,
-    genesis: [u8; 32],
-    number: u64,
-    birth_hash: [u8; 32],
-    tip: u128,
-    locked: Option<[u8; 32]>,
-) -> Res<Vec<u8>> {
-    // Explicit data of the version-0 extensions, in runtime order: CheckNonZeroSender,
-    // CheckSpecVersion, CheckTxVersion, CheckGenesis (all empty), CheckEra, CheckNonce,
-    // CheckWeight (empty), ChargeTransactionPayment (tip), CheckMetadataHash (mode 0 = off),
-    // EthSetOrigin, WeightReclaim (empty).
-    let mut explicit = Vec::new();
-    explicit.extend(mortal_era(ERA_PERIOD, number));
-    Compact(nonce).encode_to(&mut explicit);
-    Compact(tip).encode_to(&mut explicit);
-    explicit.push(0);
-    // Implicit data: spec version, transaction version, genesis hash, era birth block hash,
-    // and the metadata hash (None, since the check is off).
-    let mut implicit = Vec::new();
-    spec.encode_to(&mut implicit);
-    txv.encode_to(&mut implicit);
-    implicit.extend(genesis);
-    implicit.extend(birth_hash);
-    implicit.push(0);
-
-    // What AuthorizePq verifies: extension version, call, then the other extensions' explicit
-    // and implicit data.
-    let mut implication = vec![PQ_EXTENSION_VERSION];
-    implication.extend(call);
-    implication.extend(&explicit);
-    implication.extend(&implicit);
-    let authorization = match locked {
-        None => kp.sign(&implication)?,
-        Some(account) => kp.sign_for(&account, &implication)?,
-    };
-
-    // 0x45 (format 5, general), extension version, AuthorizePq, the other extensions'
-    // explicit data, the call; with the SCALE length prefix in front.
-    let mut body = vec![0x45, PQ_EXTENSION_VERSION];
-    // AuthorizePq: the authorization, then the locked account (None for a fixed account).
-    authorization.encode_to(&mut body);
-    locked.encode_to(&mut body);
-    body.extend(&explicit);
-    body.extend(call);
-    let mut xt = Compact(body.len() as u32).encode();
-    xt.extend(body);
-    Ok(xt)
-}
-
 /// Build, sign and (unless dry-run) submit a post-quantum transaction for `call`.
 async fn send(
     chain: &Chain,
@@ -524,7 +440,8 @@ async fn send(
         .await?
         .as_u64()
         .ok_or("no nonce")? as u32;
-    let xt = build_extrinsic(kp, &call, nonce, spec as u32, txv as u32, genesis, number, birth_hash, 0, locked)?;
+    let state = ChainState { spec_version: spec as u32, transaction_version: txv as u32, genesis, number, birth_hash };
+    let xt = build_extrinsic(kp, &call, nonce, 0, &state, locked)?;
     let xt_hex = format!("0x{}", hex::encode(&xt));
 
     let info = chain.call("payment_queryInfo", rpc_params![xt_hex.clone()]).await;
@@ -561,22 +478,6 @@ async fn send(
         }
     }
     Err("not included after 2 minutes; check the explorer, or run `balance`".into())
-}
-
-/// `pqAccounts.lockToPqKey(proof)` for `account` on the chain with genesis hash `genesis`.
-fn lock_call(kp: &Keypair, account: &[u8; 32], genesis: &[u8; 32]) -> Res<Vec<u8>> {
-    let proof = kp.sign_lock(account, genesis)?;
-    let mut call = vec![PQ_PALLET, LOCK_TO_PQ_KEY];
-    proof.encode_to(&mut call);
-    Ok(call)
-}
-
-fn dest(to: &str) -> Res<Vec<u8>> {
-    let id = parse_ss58(to)?;
-    // MultiAddress::Id
-    let mut v = vec![0u8];
-    v.extend(id);
-    Ok(v)
 }
 
 async fn run(cli: Cli) -> Res<()> {
@@ -649,19 +550,15 @@ async fn run(cli: Cli) -> Res<()> {
             let kp = load_key(&key)?;
             let locked = locked_target(&key)?;
             let chain = Chain::connect(&net.rpc).await?;
-            let mut call = vec![BALANCES_PALLET];
-            if all {
-                call.push(TRANSFER_ALL);
-                call.extend(dest(&to)?);
-                call.push(0); // keep_alive = false: empties the account
+            let dest = parse_ss58(&to)?;
+            let call = if all {
                 println!("sending: everything to {to}");
+                transfer_all_call(&dest, false) // keep_alive = false: empties the account
             } else {
                 let value = parse_amount(amount.as_deref().unwrap_or_default())?;
-                call.push(if allow_death { TRANSFER_ALLOW_DEATH } else { TRANSFER_KEEP_ALIVE });
-                call.extend(dest(&to)?);
-                Compact(value).encode_to(&mut call);
                 println!("sending: {} to {to}", fmt_ict(value));
-            }
+                transfer_call(&dest, value, !allow_death)
+            };
             send(&chain, &kp, locked, call, &opts).await?;
         }
         Cmd::SendCall { key, net, send: opts, call } => {
@@ -696,9 +593,7 @@ async fn run(cli: Cli) -> Res<()> {
             let account = locked_target(&key)?.ok_or("give the locked account with --account")?;
             let new_kp = load_wallet_file(&new_wallet)?;
             let chain = Chain::connect(&net.rpc).await?;
-            let proof = new_kp.sign_lock(&account, &chain.genesis().await?)?;
-            let mut call = vec![PQ_PALLET, ROTATE_PQ_KEY];
-            proof.encode_to(&mut call);
+            let call = rotate_call(&new_kp, &account, &chain.genesis().await?)?;
             println!("rotating {} to the {} key of {}", ss58(&account), new_kp.scheme().name(), new_wallet.display());
             send(&chain, &kp, Some(account), call, &opts).await?;
         }
@@ -736,7 +631,7 @@ mod tests {
         use polkadot_sdk::sp_runtime::generic::Era;
         for current in [0u64, 1, 63, 64, 1000, 123_456, 9_999_999] {
             let era = Era::mortal(ERA_PERIOD, current);
-            assert_eq!(era.encode(), mortal_era(ERA_PERIOD, current).to_vec(), "{current}");
+            assert_eq!(era.encode(), incentium_pq_crypto::tx::mortal_era(ERA_PERIOD, current).to_vec(), "{current}");
             assert_eq!(era.birth(current), era_birth(ERA_PERIOD, current), "{current}");
         }
     }
@@ -792,23 +687,16 @@ mod tests {
                     10 * UNIT
                 ));
                 let bob = [0x22u8; 32];
-                let mut call = vec![BALANCES_PALLET, TRANSFER_KEEP_ALIVE];
-                call.extend(dest(&ss58(&bob)).unwrap());
-                Compact(2 * UNIT).encode_to(&mut call);
+                let call = transfer_call(&bob, 2 * UNIT, true);
                 let genesis: [u8; 32] = System::block_hash(0).into();
-                let xt = build_extrinsic(
-                    &kp,
-                    &call,
-                    0,
-                    VERSION.spec_version,
-                    VERSION.transaction_version,
+                let state = ChainState {
+                    spec_version: VERSION.spec_version,
+                    transaction_version: VERSION.transaction_version,
                     genesis,
-                    0,
-                    genesis,
-                    0,
-                    None,
-                )
-                .unwrap();
+                    number: 0,
+                    birth_hash: genesis,
+                };
+                let xt = build_extrinsic(&kp, &call, 0, 0, &state, None).unwrap();
                 let uxt = UncheckedExtrinsic::decode(&mut &xt[..]).unwrap();
                 frame_support::assert_ok!(Executive::apply_extrinsic(uxt).unwrap());
                 assert_eq!(
@@ -833,19 +721,7 @@ mod tests {
                         lock.dispatch(incentium_runtime::RuntimeOrigin::signed(existing_id.clone()))
                     );
                 }
-                let xt = build_extrinsic(
-                    &kp,
-                    &call,
-                    0,
-                    VERSION.spec_version,
-                    VERSION.transaction_version,
-                    genesis,
-                    0,
-                    genesis,
-                    0,
-                    Some(existing),
-                )
-                .unwrap();
+                let xt = build_extrinsic(&kp, &call, 0, 0, &state, Some(existing)).unwrap();
                 let uxt = UncheckedExtrinsic::decode(&mut &xt[..]).unwrap();
                 frame_support::assert_ok!(Executive::apply_extrinsic(uxt).unwrap());
                 assert_eq!(

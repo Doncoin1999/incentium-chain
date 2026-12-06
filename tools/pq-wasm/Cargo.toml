@@ -1,0 +1,21 @@
+[package]
+name = "incentium-pq-wasm"
+description = "Incentium post-quantum accounts in the browser (WebAssembly): keys from 24 words, addresses, signed transactions and lock proofs. Keys never leave the page."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+incentium-pq-crypto = { path = "../../primitives/pq-crypto", features = ["signing"] }
+# Pinned: `wasm-bindgen` (the CLI that writes the JavaScript glue) must be this exact version.
+wasm-bindgen = "=0.2.130"
+# Randomness from the browser's crypto.getRandomValues on wasm32.
+getrandom = { version = "0.2", features = ["js"] }
+hex = "0.4"
+
+[dev-dependencies]
+codec = { package = "parity-scale-codec", version = "3.7" }

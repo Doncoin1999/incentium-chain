@@ -55,6 +55,8 @@ use sha3::{
 pub mod falcon;
 pub mod mldsa;
 #[cfg(feature = "signing")]
+pub mod tx;
+#[cfg(feature = "signing")]
 pub mod wallet;
 
 #[cfg(test)]
