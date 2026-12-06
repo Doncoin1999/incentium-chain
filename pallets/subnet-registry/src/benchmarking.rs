@@ -2,7 +2,7 @@
 #![cfg(feature = "runtime-benchmarks")]
 
 use super::*;
-use alloc::vec;
+use alloc::{vec, vec::Vec};
 use polkadot_sdk::frame_benchmarking::v2::*;
 use polkadot_sdk::frame_support::{
     pallet_prelude::{BoundedVec, Get},
