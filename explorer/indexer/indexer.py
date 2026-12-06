@@ -172,9 +172,18 @@ class Chain:
     def block(self, n: int) -> dict:
         s = self.conn()
         h = s.get_block_hash(n)
-        blk = s.get_block(block_hash=h)
-        header = blk["header"]
-        exts = blk.get("extrinsics", [])
+        try:
+            blk = s.get_block(block_hash=h)
+            header = blk["header"]
+            n_ext = len(blk.get("extrinsics", []))
+        except Exception as e:
+            # Post-quantum transactions (runtime 20) are general extrinsics (format 5) that
+            # substrate-interface cannot decode. Count the raw extrinsics and decode only the
+            # header; the events (PqAccounts.Authorized, Balances.Transfer, ...) decode as usual.
+            log.info("block %d: extrinsics not decodable (%r); counting raw extrinsics", n, e)
+            raw = s.rpc_request("chain_getBlock", [h])["result"]["block"]
+            n_ext = len(raw.get("extrinsics", []))
+            header = s.get_block_header(block_hash=h)["header"]
         ts = None
         try:
             ts = int(s.query("Timestamp", "Now", block_hash=h).value) // 1000
@@ -186,7 +195,7 @@ class Chain:
             events.append({"idx": i, "extrinsic": v.get("extrinsic_idx"), "module": v["module_id"],
                            "name": v["event_id"], "attributes": v.get("attributes")})
         return {"n": n, "hash": h, "ts": ts, "author": self.author(h, header),
-                "n_extrinsics": len(exts), "events": events}
+                "n_extrinsics": n_ext, "events": events}
 
     def snapshot(self, block_hash: str) -> dict:
         s = self.conn()
