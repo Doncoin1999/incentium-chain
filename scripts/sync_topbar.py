@@ -24,6 +24,7 @@ PAGES = {                                   # page -> shared parts it carries
     "site/videos/index.html": ["topbar", "footer"],
     "site/research/index.html": ["topbar", "footer"],
     "site/wallet/index.html": ["topbar", "footer"],
+    "site/wallet/quantum/index.html": ["topbar", "footer"],
     "site/guides/index.html": ["topbar", "footer"],
     "site/guides/evm/index.html": ["topbar", "footer"],
     "site/run-a-validator/index.html": ["topbar", "footer"],

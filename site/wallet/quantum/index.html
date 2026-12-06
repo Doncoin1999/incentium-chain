@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum-safe wallet · Incentium</title>
+<meta name="description" content="Make an Incentium account protected by post-quantum signatures (ML-DSA-65 or Falcon-512), send ICT from it, or lock an existing account to a quantum-safe key. Keys stay in your browser.">
+<link rel="icon" type="image/svg+xml" href="/brand/incentium-logo-white-on-black.svg">
+<style>
+  :root { --slate: #1c2230; --panel: #242b3a; --line: #39425a; --text: #e9ecf2; --muted: #97a1b4; --lamp: #e8a33d; --ok: #6cc28a; --bad: #e07a6a;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  html { background: var(--slate); color: var(--text); }
+  body { margin: 0; font: 18px/1.65 var(--sans); }
+  a { color: var(--text); text-decoration-color: var(--lamp); text-underline-offset: 3px; }
+  a:hover { color: var(--lamp); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 44px 24px 96px; }
+  .kind { color: var(--lamp); font: 600 13px var(--sans); letter-spacing: .1em; text-transform: uppercase; }
+  h1 { font: 500 clamp(36px, 5vw, 52px)/1.1 var(--serif); margin: 8px 0 14px; }
+  .lede { color: var(--muted); font-size: 20px; max-width: 34em; margin: 0 0 8px; }
+  h2 { font: 500 30px/1.2 var(--serif); margin: 60px 0 16px; scroll-margin-top: 80px; }
+  h3 { font: 600 19px/1.3 var(--sans); margin: 28px 0 8px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin: 16px 0; }
+  .choose { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin: 18px 0; }
+  .choose a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; text-decoration: none; }
+  .choose a:hover { border-color: var(--lamp); color: var(--text); }
+  .choose b { display: block; font-size: 20px; margin-bottom: 4px; }
+  .choose small { color: var(--muted); font-size: 15px; }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 12px 0; }
+  ol.steps > li { counter-increment: s; position: relative; padding: 4px 0 18px 54px; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 2px; width: 36px; height: 36px; border-radius: 50%;
+    background: var(--lamp); color: #1b1b1b; font: 700 18px/36px var(--sans); text-align: center; }
+  ol.steps b { color: #fff; }
+  .warn { border-left: 4px solid var(--lamp); background: rgba(232,163,61,.08); border-radius: 8px; padding: 14px 18px; margin: 16px 0; }
+  .warn strong { color: var(--lamp); }
+  .safe li { margin: 6px 0; }
+  table.net { width: 100%; border-collapse: collapse; font-size: 16px; }
+  table.net td { border-top: 1px solid var(--line); padding: 10px 6px; vertical-align: middle; }
+  table.net td:first-child { color: var(--muted); width: 34%; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; word-break: break-all; }
+  button, .btn { font: 600 16px var(--sans); border-radius: 9px; border: 1px solid var(--line); background: transparent; color: var(--text); padding: 9px 16px; cursor: pointer; }
+  button:hover { border-color: var(--lamp); }
+  button.main { background: var(--lamp); border-color: var(--lamp); color: #1b1b1b; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.copy { font-size: 13px; padding: 4px 10px; margin-left: 8px; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  input, select { width: 100%; font: 17px var(--sans); color: var(--text); background: #1a202c; border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; }
+  input:focus, select:focus { outline: 2px solid var(--lamp); border-color: var(--lamp); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .big { font: 500 34px/1.2 var(--serif); margin: 6px 0; }
+  .muted { color: var(--muted); }
+  .msg { margin-top: 12px; min-height: 1.4em; }
+  .msg.ok { color: var(--ok); } .msg.bad { color: var(--bad); }
+  .review { border: 1px solid var(--lamp); border-radius: 10px; padding: 14px 16px; margin-top: 14px; }
+  details { border-top: 1px solid var(--line); padding: 12px 0; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details p { margin: 8px 0 0; color: #d5dae4; }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
+  .toc a { border: 1px solid var(--line); border-radius: 20px; padding: 4px 14px; font-size: 15px; text-decoration: none; }
+  @media (max-width: 760px) { .choose { grid-template-columns: 1fr; } table.net td:first-child { width: 40%; } }
+</style>
+<script src="/assets/rpc.js"></script>
+</head>
+<body data-site="wallet">
+<!-- ic:topbar -->
+<style>
+/* Incentium top bar: the same on every incentium.org site. Edit site/partials/topbar.html, then run
+   python3 scripts/sync_topbar.py (pages served by Python read this file when they start).
+   Six main tabs with menus; planned pages are shown as "soon" so the structure has room for them. */
+.ic-top { display: block; margin: 0; padding: 0; gap: 0; flex: none; position: relative; z-index: 50; background: #161b26; border-bottom: 1px solid #2f3749; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-top *, .ic-top *::before, .ic-top *::after { box-sizing: border-box; }
+.ic-top .ic-in { max-width: 1280px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 20px; }
+.ic-brand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; flex: none; }
+.ic-brand img { width: 30px; height: 28px; display: block; }
+.ic-brand span { font: 600 20px/1 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: .01em; }
+.ic-brand:hover span { color: #e8a33d; }
+.ic-nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.ic-grp { position: relative; }
+.ic-tab { display: flex; align-items: center; gap: 6px; background: none; border: 0; margin: 0; color: #97a1b4; font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+.ic-tab::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); opacity: .7; }
+.ic-tab:hover, .ic-grp.ic-open .ic-tab { color: #e9ecf2; background: #222a3a; }
+.ic-grp.ic-cur .ic-tab { color: #e8a33d; box-shadow: inset 0 -2px 0 #e8a33d; border-radius: 7px 7px 0 0; }
+.ic-menu { display: none; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); min-width: 270px; padding: 8px; background: #1b2130; border: 1px solid #2f3749; border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+.ic-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; } /* keeps hover across the gap */
+.ic-grp.ic-open .ic-menu { display: block; }
+.ic-ext .ic-tab { text-decoration: none; }
+.ic-ext .ic-tab::after { content: "\2197"; width: auto; height: auto; border: 0; transform: none; font-size: 13px; opacity: .8; }
+.ic-leave { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10,13,20,.62); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-leave[hidden] { display: none; }
+.ic-leave .ic-box { max-width: 520px; width: 100%; background: #1b2130; color: #e9ecf2; border: 1px solid #2f3749; border-radius: 14px; padding: 24px 26px; box-shadow: 0 20px 48px rgba(0,0,0,.5); }
+.ic-leave h2 { margin: 0 0 10px; font: 600 22px/1.25 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; color: #e9ecf2; }
+.ic-leave p { margin: 0 0 10px; color: #c3cad8; }
+.ic-leave ul { margin: 0 0 12px; padding-left: 20px; color: #c3cad8; }
+.ic-leave .ic-small { font-size: 14px; color: #97a1b4; }
+.ic-leave .ic-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.ic-leave .ic-btns a, .ic-leave .ic-btns button { font: 600 15px system-ui, sans-serif; border-radius: 9px; padding: 10px 18px; cursor: pointer; text-decoration: none; }
+.ic-leave .ic-go { background: #e8a33d; color: #161b26; border: 1px solid #e8a33d; }
+.ic-leave .ic-stay { background: transparent; color: #e9ecf2; border: 1px solid #2f3749; }
+.ic-grp:nth-last-child(-n+2) .ic-menu { left: auto; right: 0; transform: none; } /* stay inside the window */
+@media (hover: hover) and (min-width: 901px) { .ic-grp:hover .ic-menu, .ic-grp:focus-within .ic-menu { display: block; } }
+.ic-menu a, .ic-menu .ic-soon { display: block; padding: 8px 12px; border-radius: 7px; text-decoration: none; color: #e9ecf2; font-size: 14.5px; }
+.ic-menu a small, .ic-menu .ic-soon small { display: block; color: #8a93a6; font-size: 12.5px; margin-top: 1px; }
+.ic-menu a:hover { background: #262e40; }
+.ic-menu a:hover b { color: #e8a33d; }
+.ic-menu b { font-weight: 600; }
+.ic-menu a.ic-cur b { color: #e8a33d; }
+.ic-menu .ic-soon { color: #6f7889; cursor: default; }
+.ic-menu .ic-soon b::after { content: "soon"; margin-left: 8px; padding: 1px 6px; border: 1px solid #3a4357; border-radius: 9px; font-size: 11px; font-weight: 500; color: #8a93a6; vertical-align: 1px; }
+.ic-net { display: flex; flex: none; border: 1px solid #2f3749; border-radius: 8px; overflow: hidden; margin-left: 8px; }
+.ic-net a { color: #97a1b4; text-decoration: none; font-size: 13px; padding: 5px 10px; }
+.ic-net a:hover { color: #e9ecf2; background: #222a3a; }
+.ic-net a.ic-on { color: #161b26; background: #e8a33d; font-weight: 600; }
+.ic-net[hidden] { display: none; }
+.ic-burger { display: none; margin-left: auto; background: none; border: 1px solid #2f3749; border-radius: 8px; color: #e9ecf2; font: inherit; font-size: 14.5px; padding: 6px 12px; cursor: pointer; }
+.ic-top a:focus-visible, .ic-top button:focus-visible { outline: 2px solid #e8a33d; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .ic-top .ic-in { padding: 0 14px; gap: 12px; }
+  .ic-burger { display: block; }
+  .ic-net { margin-left: 0; }
+  .ic-nav { display: none; position: absolute; left: 0; right: 0; top: 56px; flex-direction: column; align-items: stretch; gap: 0; padding: 8px 14px 14px; background: #161b26; border-bottom: 1px solid #2f3749; max-height: calc(100vh - 56px); overflow-y: auto; }
+  .ic-top.ic-mob .ic-nav { display: flex; }
+  .ic-tab { width: 100%; justify-content: space-between; padding: 12px 6px; font-size: 16px; border-radius: 0; border-bottom: 1px solid #222a3a; }
+  .ic-grp.ic-cur .ic-tab { box-shadow: none; border-radius: 0; }
+  .ic-menu { position: static; transform: none; min-width: 0; border: 0; box-shadow: none; background: none; padding: 4px 0 8px 8px; }
+}
+@media (max-width: 480px) { .ic-brand span { display: none; } }
+</style>
+<header class="ic-top">
+  <div class="ic-in">
+    <a class="ic-brand" href="https://incentium.org/" aria-label="Incentium home">
+      <img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="30" height="28"><span>Incentium</span>
+    </a>
+    <button class="ic-burger" type="button" aria-expanded="false" aria-controls="ic-nav">Menu</button>
+    <nav class="ic-nav" id="ic-nav" aria-label="Incentium">
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Use</button>
+        <div class="ic-menu">
+          <a href="https://chat.incentium.org/" data-site="chat"><b>Chat</b><small>Ask the network's AI models</small></a>
+          <a href="https://incentium.org/wallet/" data-site="wallet"><b>Wallet</b><small>Accounts, balances and transfers</small></a>
+          <a href="https://faucet.incentium.org/" data-site="faucet"><b>Faucet</b><small>Free testnet ICT</small></a>
+        </div>
+      </div>
+      <div class="ic-grp ic-ext">
+        <a class="ic-tab" href="https://ict-swap.com/" data-leave rel="noopener">Trade ICT</a>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Earn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/mine/" data-site="mine"><b>Mine ICT</b><small>Run a miner on your own computer</small></a>
+          <a href="https://incentium.org/run-a-validator/" data-site="run-validator"><b>Run a validator</b><small>Produce blocks, validate SN0, serve RPC</small></a>
+          <a href="https://incentium.org/subnets/" data-site="subnets"><b>Subnets</b><small>Mine or validate in a subnet</small></a>
+          <a href="https://incentium.org/pools/" data-site="pools"><b>Subnet-pools</b><small>Stake ICT in a subnet's Alpha</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Network</button>
+        <div class="ic-menu">
+          <a href="https://explorer.incentium.org/" data-site="explorer"><b>Explorer</b><small>Blocks, accounts and transfers</small></a>
+          <a href="https://incentium.org/validators/" data-site="validators"><b>Validators</b><small>Who produces the blocks</small></a>
+          <a href="https://incentium.org/status/" data-site="status"><b>Status</b><small>Is the network healthy right now</small></a>
+          <a href="https://incentium.org/#network"><b>Network info</b><small>RPC endpoints, chain ID, bootnodes</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Govern</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/governance/" data-site="governance"><b>Referenda</b><small>Proposals and votes</small></a>
+          <a href="https://incentium.org/treasury/" data-site="treasury"><b>Treasury &amp; bounties</b><small>What the treasury holds and pays for</small></a>
+          <a href="https://incentium.org/subnets/#criteria"><b>SN1 unlock progress</b><small>The open criteria for the first subnet</small></a>
+          <a href="https://incentium.org/parameters/" data-site="parameters"><b>Parameters</b><small>Settings governance can change</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Learn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/whitepaper/" data-site="whitepaper"><b>Whitepaper</b><small>Why Incentium, and how it works</small></a>
+          <a href="https://incentium.org/spec/" data-site="spec"><b>Technical specification</b><small>The protocol in detail</small></a>
+          <a href="https://incentium.org/research/" data-site="research"><b>Research</b><small>Models, simulations and analyses</small></a>
+          <a href="https://incentium.org/guides/" data-site="guides"><b>Guides</b><small>Step by step, for every role</small></a>
+          <a href="https://git.incentium.org/incentium/incentium-chain"><b>Source code</b><small>Open source, on git.incentium.org</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">About</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/news/" data-site="news"><b>News</b><small>Updates from the network</small></a>
+          <a href="https://incentium.org/videos/" data-site="videos"><b>Videos</b><small>Launches, explainers and talks</small></a>
+          <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg"><b>Brand kit</b><small>Logo files</small></a>
+          <a href="mailto:mail@incentium.org"><b>Contact</b><small>mail@incentium.org</small></a>
+        </div>
+      </div>
+    </nav>
+    <div class="ic-net" hidden aria-label="Network"><a href="#" data-net="">Mainnet</a><a href="#" data-net="testnet">Testnet</a></div>
+  </div>
+  <div class="ic-leave" role="dialog" aria-modal="true" aria-labelledby="ic-leave-h" hidden>
+    <div class="ic-box">
+      <h2 id="ic-leave-h">You are leaving incentium.org</h2>
+      <p><b>ict-swap.com</b> is a separate website, not part of the Incentium protocol. There you can:</p>
+      <ul>
+        <li>swap ICT for USDC, wallet to wallet</li>
+        <li>move ICT to Base and back with the bridge</li>
+        <li>trade ICT on Uniswap, or add your own ICT and USDC to the pool</li>
+      </ul>
+      <p>Each comes with a step-by-step guide.</p>
+      <p class="ic-small">Incentium does not run Uniswap, set prices or guarantee any trade. Crypto trading carries risk; use amounts you can afford to lose.</p>
+      <div class="ic-btns"><a class="ic-go" href="https://ict-swap.com/" rel="noopener">Continue to ict-swap.com</a><button class="ic-stay" type="button">Stay here</button></div>
+    </div>
+  </div>
+</header>
+<script>
+(function () {
+  var top = document.currentScript && document.currentScript.previousElementSibling;
+  if (!top || !top.classList.contains("ic-top")) top = document.querySelector(".ic-top");
+  if (!top) return;
+  var groups = top.querySelectorAll(".ic-grp");
+  function closeAll(except) {
+    groups.forEach(function (g) { if (g !== except && !g.classList.contains("ic-ext")) { g.classList.remove("ic-open"); g.querySelector(".ic-tab").setAttribute("aria-expanded", "false"); } });
+  }
+  groups.forEach(function (g) {
+    var tab = g.querySelector(".ic-tab");
+    if (g.classList.contains("ic-ext")) return;
+    tab.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = !g.classList.contains("ic-open");
+      closeAll(g);
+      g.classList.toggle("ic-open", open);
+      tab.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  });
+  document.addEventListener("click", function (e) { if (!top.contains(e.target)) { closeAll(); top.classList.remove("ic-mob"); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeAll(); top.classList.remove("ic-mob"); } });
+  var burger = top.querySelector(".ic-burger");
+  burger.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var on = top.classList.toggle("ic-mob");
+    burger.setAttribute("aria-expanded", on ? "true" : "false");
+    burger.textContent = on ? "Close" : "Menu";
+  });
+  // Links to ict-swap.com (data-leave, in the top bar and footer) first show a "you are leaving" box.
+  var leave = top.querySelector(".ic-leave");
+  if (leave) {
+    document.body ? document.body.appendChild(leave) : document.addEventListener("DOMContentLoaded", function () { document.body.appendChild(leave); });
+    var shut = function () { leave.hidden = true; };
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[data-leave]");
+      if (!a) return;
+      e.preventDefault(); e.stopPropagation();
+      closeAll(); top.classList.remove("ic-mob");
+      leave.querySelector(".ic-go").href = a.href;
+      leave.hidden = false;
+      leave.querySelector(".ic-go").focus();
+    }, true);
+    leave.querySelector(".ic-stay").addEventListener("click", shut);
+    leave.addEventListener("click", function (e) { if (e.target === leave) shut(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") shut(); });
+  }
+  // The current page: mark its menu item and its main tab.
+  function markCurrent() {
+    var site = document.body && document.body.getAttribute("data-site");
+    if (!site) return;
+    var a = top.querySelector('.ic-menu a[data-site="' + site + '"]');
+    if (a) { a.classList.add("ic-cur"); a.setAttribute("aria-current", "page"); a.closest(".ic-grp").classList.add("ic-cur"); }
+  }
+  if (document.body) markCurrent(); else document.addEventListener("DOMContentLoaded", markCurrent);
+  // Mainnet / Testnet: shown on the pages that read ?net=testnet; the choice follows the
+  // links to the other incentium.org pages.
+  var NET_PAGES = ["/subnets/", "/pools/", "/validators/", "/governance/", "/treasury/", "/parameters/", "/status/"];
+  var here = location.hostname === "incentium.org" || location.hostname === "www.incentium.org";
+  var testnet = new URLSearchParams(location.search).get("net") === "testnet";
+  if (here && NET_PAGES.indexOf(location.pathname) >= 0) {
+    var net = top.querySelector(".ic-net");
+    net.hidden = false;
+    net.querySelectorAll("a").forEach(function (a) {
+      var want = a.getAttribute("data-net");
+      var u = new URL(location.href);
+      if (want) u.searchParams.set("net", want); else u.searchParams.delete("net");
+      a.href = u.pathname + u.search + u.hash;
+      if ((want === "testnet") === testnet) { a.classList.add("ic-on"); a.setAttribute("aria-current", "true"); }
+    });
+  }
+  if (testnet) {
+    top.querySelectorAll('.ic-menu a[href^="https://incentium.org/"]').forEach(function (a) {
+      var u = new URL(a.href);
+      if (NET_PAGES.indexOf(u.pathname) >= 0) { u.searchParams.set("net", "testnet"); a.href = u.href; }
+    });
+  }
+})();
+</script>
+<!-- /ic:topbar -->
+<div class="wrap">
+  <div class="kind">Use · Wallet</div>
+  <h1>Quantum-safe wallet</h1>
+  <p class="lede">An Incentium account protected by post-quantum signatures (ML-DSA-65 or Falcon-512). Make one from 24 words, send ICT, or lock an account you already have so that only a quantum-safe key can move it.</p>
+  <nav class="toc" aria-label="On this page">
+    <a href="#key">1. Your key</a><a href="#account">2. Balance and send</a><a href="#lock">Make an existing account quantum-safe</a><a href="#about">How it works</a>
+  </nav>
+
+  <div class="panel" id="q-net"><span class="muted">Checking the network…</span></div>
+  <div class="warn"><strong>Your 24 words stay on this computer.</strong> This page builds and signs transactions inside your browser. The words and the key are never sent anywhere and are forgotten when you close the page. Anyone who has the words can take the ICT: write them on paper, never in a message or a cloud note.</div>
+
+  <h2 id="key">1. Your key</h2>
+  <div class="panel">
+    <label for="q-scheme">Kind of key</label>
+    <select id="q-scheme">
+      <option value="ml-dsa-65">ML-DSA-65 (recommended: the NIST standard)</option>
+      <option value="falcon-512">Falcon-512 (smaller transactions, lower fee)</option>
+    </select>
+    <p class="muted" style="margin:8px 0 0">The same 24 words give a different account for each kind. Note which one you use: you need both the words and the kind to get the account back.</p>
+    <div class="row" style="margin-top:16px">
+      <button class="main" id="q-new">Make 24 new words</button>
+      <button id="q-have">I have my 24 words</button>
+    </div>
+    <div id="q-newbox" hidden>
+      <p><b>Write these 24 words on paper, in order.</b> They are shown once.</p>
+      <ol id="q-words" class="mono" style="columns:3;column-gap:28px;margin:10px 0 0;padding-left:28px"></ol>
+      <label style="font-weight:400;display:flex;gap:10px;align-items:flex-start;margin-top:16px"><input type="checkbox" id="q-wrote" style="width:auto;margin-top:5px"> I have written the 24 words on paper and checked them.</label>
+      <button class="main" id="q-usenew" disabled style="margin-top:10px">Continue</button>
+    </div>
+    <div id="q-havebox" hidden>
+      <label for="q-phrase">Your 24 words, separated by spaces</label>
+      <textarea id="q-phrase" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font:16px ui-monospace,Menlo,monospace;color:var(--text);background:#1a202c;border:1px solid var(--line);border-radius:9px;padding:11px 12px"></textarea>
+      <button class="main" id="q-usehave" style="margin-top:10px">Open my account</button>
+    </div>
+    <div class="msg" id="q-keymsg"></div>
+  </div>
+
+  <h2 id="account">2. Balance and send</h2>
+  <div class="panel" id="q-acct">
+    <p class="muted" id="q-nokey">Open a key in step 1 first.</p>
+    <div id="q-acctbox" hidden>
+      <div class="muted" id="q-acting-label">Your quantum-safe account</div>
+      <div class="row"><span class="mono" id="q-addr"></span><button class="copy" id="q-copy">Copy</button></div>
+      <div class="big" id="q-bal">…</div>
+      <div class="muted" id="q-bal2"></div>
+      <div class="muted" id="q-kind" style="margin-top:6px"></div>
+
+      <h3>Send ICT</h3>
+      <label for="q-to">To (an address starting with 5, or a MetaMask 0x address)</label>
+      <input id="q-to" autocomplete="off" spellcheck="false">
+      <label for="q-amt">Amount in ICT</label>
+      <input id="q-amt" inputmode="decimal" autocomplete="off" placeholder="for example 10 or 2.5">
+      <div class="row" style="margin-top:14px"><button class="main" id="q-review">Review</button></div>
+      <div class="review" id="q-rev" hidden></div>
+      <div class="msg" id="q-msg"></div>
+
+      <details style="margin-top:18px"><summary>Act for an account that is already locked to this key</summary>
+        <p>If you locked an existing account to this key earlier, type its address here. The page then shows and sends from that account.</p>
+        <div class="row" style="margin-top:8px"><input id="q-lockedaddr" spellcheck="false" placeholder="5…" style="flex:1"><button id="q-uselocked">Use it</button><button id="q-useown">Back to the key's own account</button></div>
+        <div class="msg" id="q-lockedmsg"></div>
+      </details>
+      <div class="row" style="margin-top:18px"><button id="q-forget">Forget the key on this page</button></div>
+    </div>
+  </div>
+
+  <h2 id="lock">Make an existing account quantum-safe</h2>
+  <p>You can keep your current address (and everything on it) and lock it to the quantum-safe key from step 1. After that, <b>only that key can move the ICT</b>: signatures from Talisman, SubWallet, Ledger or the old 12 words are refused.</p>
+  <div class="warn"><strong>This cannot be undone.</strong> You can later move the account to another quantum-safe key, but never back to an ordinary key. After locking, use this page (or the command-line wallet) for this account; Talisman, MetaMask, staking pages and swaps no longer work for it. Do not lock an account a miner or validator signs with.</div>
+  <div class="panel">
+    <p class="muted" id="l-needkey">Open a key in step 1 first.</p>
+    <div id="l-box" hidden>
+      <button class="main" id="l-connect">Connect Talisman or SubWallet</button>
+      <div id="l-form" hidden>
+        <label for="l-acct">Account to lock</label>
+        <select id="l-acct"></select>
+        <label style="font-weight:400;display:flex;gap:10px;align-items:flex-start;margin-top:16px"><input type="checkbox" id="l-ok" style="width:auto;margin-top:5px"> I understand that only the 24 words from step 1 can move this account afterwards, and I have them on paper.</label>
+        <button class="main" id="l-go" disabled style="margin-top:10px">Lock this account</button>
+      </div>
+      <div class="msg" id="l-msg"></div>
+    </div>
+  </div>
+
+  <h2 id="about">How it works</h2>
+  <details><summary>Why quantum-safe?</summary><p>Ordinary accounts sign with elliptic-curve keys (sr25519, ed25519, ECDSA). A large enough quantum computer could work out such a key from a signature. ML-DSA-65 (NIST FIPS 204) and Falcon-512 are built to resist that. Your account address is derived from the quantum-safe key, and the network checks its signature on every transaction.</p></details>
+  <details><summary>What does it cost?</summary><p>A transfer from a quantum-safe account costs about 0.025 ICT with ML-DSA-65 or 0.017 ICT with Falcon-512, against about 0.008 ICT for an ordinary transfer, because checking the larger signature takes more work.</p></details>
+  <details><summary>Which wallets support it?</summary><p>For now this page and the command-line wallet <code>incentium-pq-wallet</code>. Talisman, SubWallet, Nova and MetaMask cannot sign with these keys yet. They can still send ICT <i>to</i> a quantum-safe address, like to any other address.</p></details>
+  <details><summary>Is it switched on?</summary><p>The network has the feature from runtime 20, and it is switched on by an on-chain decision. Until then this page can make keys and show addresses and balances, but sending and locking are refused by the network. The box at the top of the page shows the current state.</p></details>
+  <details><summary>Getting the account back</summary><p>Open this page on any computer, choose the same kind of key, press <b>I have my 24 words</b> and type them. For a locked account, also type its address under <b>Act for an account that is already locked to this key</b>.</p></details>
+</div>
+
+<!-- ic:footer -->
+<style>
+/* Incentium footer: the same on every incentium.org page. Edit site/partials/footer.html, then run
+   python3 scripts/sync_topbar.py. Its columns follow the six tabs of the top bar. */
+.ic-foot { border-top: 1px solid #2f3749; background: #161b26; color: #97a1b4; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-foot .ic-in { max-width: 1280px; margin: 0 auto; padding: 28px 24px 36px; display: flex; flex-wrap: wrap; gap: 22px 40px; align-items: flex-start; }
+.ic-foot .ic-fbrand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; font: 600 17px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+.ic-foot .ic-fbrand img { width: 24px; height: 22px; }
+.ic-foot nav { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(120px, 1fr)); gap: 18px 24px; }
+.ic-foot nav div { display: flex; flex-direction: column; gap: 4px; }
+.ic-foot nav h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8a93a6; }
+.ic-foot nav a { color: #c3cad8; text-decoration: none; }
+.ic-foot nav a:hover { color: #e8a33d; }
+.ic-foot p { flex-basis: 100%; margin: 0; max-width: 60em; font-size: 13px; }
+.ic-foot p a { color: #8a93a6; }
+@media (max-width: 900px) { .ic-foot nav { grid-template-columns: repeat(3, minmax(120px, 1fr)); } }
+@media (max-width: 480px) { .ic-foot nav { grid-template-columns: repeat(2, minmax(120px, 1fr)); } }
+</style>
+<footer class="ic-foot">
+  <div class="ic-in">
+    <a class="ic-fbrand" href="https://incentium.org/"><img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="24" height="22">Incentium</a>
+    <nav aria-label="Incentium sites">
+      <div><h4>Use</h4>
+        <a href="https://chat.incentium.org/">Chat</a>
+        <a href="https://incentium.org/wallet/">Wallet</a>
+        <a href="https://faucet.incentium.org/">Faucet</a>
+      </div>
+      <div><h4>Trade ICT</h4>
+        <a href="https://ict-swap.com/" data-leave rel="noopener">ict-swap.com &#8599;</a>
+      </div>
+      <div><h4>Earn</h4>
+        <a href="https://incentium.org/mine/">Mine ICT</a>
+        <a href="https://incentium.org/run-a-validator/">Run a validator</a>
+        <a href="https://incentium.org/subnets/">Subnets</a>
+        <a href="https://incentium.org/pools/">Subnet-pools</a>
+      </div>
+      <div><h4>Network</h4>
+        <a href="https://explorer.incentium.org/">Explorer</a>
+        <a href="https://incentium.org/validators/">Validators</a>
+        <a href="https://incentium.org/status/">Status</a>
+        <a href="https://incentium.org/#network">Network info</a>
+      </div>
+      <div><h4>Govern</h4>
+        <a href="https://incentium.org/governance/">Referenda</a>
+        <a href="https://incentium.org/subnets/#criteria">SN1 unlock progress</a>
+        <a href="https://incentium.org/treasury/">Treasury &amp; bounties</a>
+        <a href="https://incentium.org/parameters/">Parameters</a>
+      </div>
+      <div><h4>Learn</h4>
+        <a href="https://incentium.org/whitepaper/">Whitepaper</a>
+        <a href="https://incentium.org/spec/">Technical specification</a>
+        <a href="https://incentium.org/research/">Research</a>
+        <a href="https://incentium.org/guides/">Guides</a>
+        <a href="https://git.incentium.org/incentium/incentium-chain">Source code</a>
+      </div>
+      <div><h4>About</h4>
+        <a href="https://incentium.org/news/">News</a>
+        <a href="https://incentium.org/videos/">Videos</a>
+        <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg">Brand kit</a>
+        <a href="mailto:mail@incentium.org">Contact</a>
+      </div>
+    </nav>
+    <p>Incentium is open-source software, published and run by no company or foundation. Nothing here is an offer to sell or a solicitation to buy anything. Test ICT has no value. · <a href="https://auth.incentium.org/admin">Admin</a></p>
+  </div>
+</footer>
+<!-- /ic:footer -->
+<script type="module">
+// Quantum-safe wallet. Keys live only in this page's memory (the WebAssembly module from
+// tools/pq-wasm, built by scripts/build-pq-web.sh); polkadot.js (/assets/wallet.js) reads the
+// chain and lets Talisman sign the lock call. Post-quantum transactions (format 5) are sent as
+// raw bytes with author_submitExtrinsic, since polkadot.js cannot encode them.
+const $ = (id) => document.getElementById(id);
+const UNIT = 1000000000n, ED = 1000000n;
+const TESTNET = new URLSearchParams(location.search).get("net") === "testnet";
+const RPCS = window.IctRpc ? IctRpc.list(TESTNET) : (TESTNET ? ["wss://testnet-rpc.incentium.org"] : ["wss://rpc.incentium.org", "wss://rpc2.incentium.org"]);
+if (window.IctRpc) IctRpc.refresh(TESTNET, RPCS);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+function say(el, text, kind) { el.textContent = text; el.className = "msg" + (kind ? " " + kind : ""); }
+function ict(x, dp = 4) {
+  const neg = x < 0n; if (neg) x = -x;
+  const w = x / UNIT, f = (x % UNIT).toString().padStart(9, "0").slice(0, dp).replace(/0+$/, "");
+  return (neg ? "-" : "") + w.toLocaleString("en-US") + (f ? "." + f : "");
+}
+function parseAmount(v) {
+  v = String(v).trim().replace(",", ".");
+  if (!/^\d+(\.\d{0,9})?$/.test(v)) throw new Error("Type the amount as a number, for example 10 or 2.5.");
+  const [w, f = ""] = v.split(".");
+  const n = BigInt(w) * UNIT + BigInt((f + "000000000").slice(0, 9));
+  if (n <= 0n) throw new Error("The amount must be more than 0.");
+  return n;
+}
+const short = (a) => a.slice(0, 6) + "…" + a.slice(-6);
+
+// ---- libraries
+let pq = null;
+async function loadPq() {
+  if (pq) return pq;
+  try {
+    const m = await import("/assets/pq/incentium_pq_wasm.js");
+    await m.default();
+    pq = m;
+    return pq;
+  } catch (e) {
+    throw new Error("The quantum-safe module could not be loaded. Reload the page; if it persists, the module is not published yet.");
+  }
+}
+const loadLib = () => new Promise((ok, fail) => {
+  if (window.IctWallet) return ok();
+  const sc = document.createElement("script");
+  sc.src = "/assets/wallet.js"; sc.onload = ok; sc.onerror = () => fail(new Error("Could not load the wallet library. Check your internet connection and reload."));
+  document.head.appendChild(sc);
+});
+let provider = null, apiP = null;
+async function api() {
+  await loadLib();
+  if (!apiP) {
+    provider = new window.IctWallet.WsProvider(RPCS);
+    apiP = window.IctWallet.ApiPromise.create({ provider, noInitWarn: true });
+  }
+  return apiP;
+}
+async function rpc(method, params = []) { await api(); return provider.send(method, params); }
+const W = () => window.IctWallet;
+const ss58 = (hex) => W().encodeAddress(W().hexToU8a(hex), 42);
+const hexOf = (addr) => W().u8aToHex(W().decodeAddress(addr));
+
+// ---- network state
+let enabled = false;
+async function checkNet() {
+  const box = $("q-net");
+  try {
+    const A = await api();
+    const spec = A.runtimeVersion.specVersion.toNumber();
+    const name = TESTNET ? "Incentium testnet" : "Incentium mainnet";
+    if (!A.query.pqAccounts) {
+      box.innerHTML = `<b>${name}</b> · runtime ${spec}: quantum-safe accounts need runtime 20 or later.`;
+      return;
+    }
+    enabled = (await A.query.pqAccounts.enabled()).isTrue;
+    box.innerHTML = `<b>${name}</b> · runtime ${spec} · quantum-safe transactions are ` +
+      (enabled ? `<b style="color:var(--ok)">on</b>.` : `<b style="color:var(--lamp)">not switched on yet</b>. You can make a key and see its address and balance; sending and locking open when the network switches the feature on.`) +
+      (TESTNET ? ` <a href="?">Go to mainnet</a>` : ` <a href="?net=testnet">Try it on the testnet</a>`);
+  } catch (e) { box.innerHTML = `<span style="color:var(--bad)">${esc(e.message || e)}</span>`; }
+}
+checkNet();
+
+// ---- step 1: the key
+let key = null, acting = null, lockedHex = "", unsub = null;
+$("q-new").onclick = async () => {
+  try {
+    const m = await loadPq();
+    const words = m.generateMnemonic().split(" ");
+    $("q-words").innerHTML = words.map((w) => `<li>${esc(w)}</li>`).join("");
+    $("q-newbox").hidden = false; $("q-havebox").hidden = true; $("q-wrote").checked = false; $("q-usenew").disabled = true;
+    say($("q-keymsg"), "");
+  } catch (e) { say($("q-keymsg"), e.message || String(e), "bad"); }
+};
+$("q-have").onclick = () => { $("q-havebox").hidden = false; $("q-newbox").hidden = true; $("q-words").innerHTML = ""; say($("q-keymsg"), ""); };
+$("q-wrote").onchange = () => { $("q-usenew").disabled = !$("q-wrote").checked; };
+$("q-usenew").onclick = () => openKey([...$("q-words").querySelectorAll("li")].map((li) => li.textContent).join(" "));
+$("q-usehave").onclick = () => openKey($("q-phrase").value.trim().toLowerCase().split(/\s+/).join(" "));
+
+async function openKey(phrase) {
+  const msg = $("q-keymsg");
+  say(msg, "Opening the key…");
+  try {
+    const m = await loadPq();
+    await api();
+    if (key) key.free();
+    key = new m.PqKey($("q-scheme").value, phrase);
+    $("q-words").innerHTML = ""; $("q-phrase").value = ""; $("q-newbox").hidden = $("q-havebox").hidden = true;
+    say(msg, `Key opened (${key.scheme}). The words are cleared from the page.`, "ok");
+    setActing(key.account, "");
+    $("l-needkey").hidden = true; $("l-box").hidden = false;
+  } catch (e) { say(msg, (e.message || String(e)).replace(/^Error: /, "") + ". Check the words and the kind of key.", "bad"); }
+}
+$("q-forget").onclick = () => {
+  if (unsub) { unsub(); unsub = null; }
+  if (key) { key.free(); key = null; }
+  acting = null; lockedHex = "";
+  $("q-acctbox").hidden = true; $("q-nokey").hidden = false; $("l-box").hidden = true; $("l-needkey").hidden = false;
+  say($("q-keymsg"), "The key is forgotten on this page.", "ok");
+};
+
+// ---- step 2: account, balance, send
+async function setActing(accountHex, locked) {
+  acting = accountHex; lockedHex = locked;
+  $("q-nokey").hidden = true; $("q-acctbox").hidden = false;
+  $("q-addr").textContent = ss58(acting);
+  $("q-acting-label").textContent = locked ? "Existing account, locked to this key" : "Your quantum-safe account";
+  $("q-kind").textContent = `Key: ${key.scheme}` + (locked ? ` · acting for ${short(ss58(locked))}` : "");
+  $("q-rev").hidden = true;
+  if (unsub) { unsub(); unsub = null; }
+  const A = await api();
+  $("q-bal").textContent = "…"; $("q-bal2").textContent = "";
+  unsub = await A.query.system.account(ss58(acting), ({ data }) => {
+    const free = data.free.toBigInt(), reserved = data.reserved.toBigInt(), frozen = (data.frozen ?? data.miscFrozen).toBigInt();
+    const sp = free - (frozen > ED ? frozen : ED);
+    $("q-bal").textContent = ict(free + reserved) + " ICT";
+    $("q-bal2").textContent = `${ict(sp > 0n ? sp : 0n)} ICT can be sent now`;
+  });
+}
+$("q-copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("q-addr").textContent); $("q-copy").textContent = "Copied"; setTimeout(() => ($("q-copy").textContent = "Copy"), 1500); } catch (e) { /* select by hand */ }
+};
+
+async function isLockedToKey(accountHex) {
+  const A = await api();
+  const info = await A.query.pqAccounts.lockedTo(ss58(accountHex));
+  if (!info || info.isNone) return false;
+  const j = info.unwrap().toJSON();
+  return String(j.commitment).toLowerCase() === key.commitment.toLowerCase();
+}
+$("q-uselocked").onclick = async () => {
+  const m = $("q-lockedmsg");
+  try {
+    const a = $("q-lockedaddr").value.trim();
+    const h = hexOf(a);
+    if (!(await isLockedToKey(h))) throw new Error("That account is not locked to this key (check the address and the kind of key).");
+    await setActing(h, h);
+    say(m, "Now acting for the locked account.", "ok");
+  } catch (e) { say(m, e.message || String(e), "bad"); }
+};
+$("q-useown").onclick = () => { if (key) { setActing(key.account, ""); say($("q-lockedmsg"), ""); } };
+
+async function destHex(typed) {
+  const A = await api();
+  if (W().isEthereumAddress(typed)) {
+    // A MetaMask address: the native account behind it, as pallet-revive maps it.
+    const orig = await A.query.revive.originalAccount(typed);
+    if (orig && orig.isSome) return W().u8aToHex(orig.unwrap());
+    const acc = new Uint8Array(32).fill(0xee); acc.set(W().hexToU8a(typed), 0); return W().u8aToHex(acc);
+  }
+  if (!/^5[1-9A-HJ-NP-Za-km-z]{46,47}$/.test(typed)) throw new Error("The address is not valid. An Incentium address starts with 5 (or 0x for MetaMask). Copy it again in full.");
+  return hexOf(typed);
+}
+
+// Build and sign a post-quantum transaction for `call` (hex), from the acting account.
+async function build(call) {
+  const [ver, genesis, fin] = await Promise.all([rpc("state_getRuntimeVersion"), rpc("chain_getBlockHash", [0]), rpc("chain_getFinalizedHead")]);
+  const number = parseInt((await rpc("chain_getHeader", [fin])).number, 16);
+  const birth = await rpc("chain_getBlockHash", [pq.eraBirth(number)]);
+  const nonce = Number(await rpc("system_accountNextIndex", [ss58(acting)]));
+  const xt = key.extrinsic(call, nonce, ver.specVersion, ver.transactionVersion, genesis, number, birth, lockedHex);
+  let fee = 0n;
+  try { fee = BigInt(String((await rpc("payment_queryInfo", [xt])).partialFee)); } catch (e) { /* shown as unknown */ }
+  return { xt, nonce, fee };
+}
+async function submitAndWait(p, m) {
+  const A = await api();
+  await rpc("author_submitExtrinsic", [p.xt]);
+  say(m, "Sent. Waiting for the next block…");
+  for (let i = 0; i < 40; i++) {
+    await new Promise((r) => setTimeout(r, 3000));
+    const acc = await A.query.system.account(ss58(acting));
+    if (acc.nonce.toNumber() > p.nonce) return;
+  }
+  throw new Error("Not in a block after 2 minutes. Check the explorer before you try again.");
+}
+
+let pending = null;
+["q-to", "q-amt"].forEach((id) => $(id).oninput = () => { $("q-rev").hidden = true; pending = null; });
+$("q-review").onclick = async () => {
+  const m = $("q-msg"), rev = $("q-rev");
+  rev.hidden = true; pending = null; say(m, "");
+  try {
+    if (!key) throw new Error("Open a key in step 1 first.");
+    if (!enabled) throw new Error("Quantum-safe transactions are not switched on on this network yet.");
+    const typed = $("q-to").value.trim();
+    const to = await destHex(typed);
+    if (to.toLowerCase() === acting.toLowerCase()) throw new Error("This is your own address. Choose the address of the person you are paying.");
+    const amt = parseAmount($("q-amt").value);
+    say(m, "Signing with your quantum-safe key…");
+    const p = await build(pq.transferCall(to, amt.toString(), true));
+    const A = await api();
+    const { data } = await A.query.system.account(ss58(acting));
+    const frozen = (data.frozen ?? data.miscFrozen).toBigInt();
+    const spendable = data.free.toBigInt() - (frozen > ED ? frozen : ED);
+    if (amt + p.fee > spendable) throw new Error(`Not enough ICT. You can send at most about ${ict(spendable > p.fee ? spendable - p.fee : 0n)} ICT after the fee.`);
+    pending = { ...p, amt, to };
+    rev.innerHTML = `<b>Please check:</b><br>Send <b>${esc(ict(amt, 9))} ICT</b><br>to <span class="mono">${esc(typed)}</span><br>` +
+      `<span class="muted">Starts with <b>${esc(typed.slice(0, 6))}</b> and ends with <b>${esc(typed.slice(-6))}</b> · fee about ${p.fee ? esc(ict(p.fee, 6)) : "?"} ICT</span>` +
+      `<div class="row" style="margin-top:12px"><button class="main" id="q-send">Yes, send it</button><button id="q-cancel">Cancel</button></div>`;
+    rev.hidden = false; say(m, "");
+    $("q-cancel").onclick = () => { rev.hidden = true; pending = null; };
+    $("q-send").onclick = async () => {
+      const p2 = pending; if (!p2) return;
+      $("q-send").disabled = $("q-cancel").disabled = $("q-review").disabled = true;
+      try {
+        await submitAndWait(p2, m);
+        say(m, `Done: ${ict(p2.amt, 9)} ICT sent to ${short(typed)}.`, "ok");
+        rev.hidden = true; $("q-amt").value = ""; pending = null;
+      } catch (e) { say(m, e.message || String(e), "bad"); }
+      finally { $("q-review").disabled = false; }
+    };
+  } catch (e) { say(m, e.message || String(e), "bad"); }
+};
+
+// ---- lock an existing account (signed by its ordinary key in Talisman / SubWallet)
+$("l-connect").onclick = async () => {
+  const b = $("l-connect"), m = $("l-msg");
+  b.disabled = true; say(m, "");
+  try {
+    await loadLib();
+    const ext = await W().web3Enable("Incentium quantum-safe wallet");
+    if (!ext.length) throw new Error("No wallet found. Install Talisman or SubWallet, allow incentium.org, and try again.");
+    const accs = await W().web3Accounts({ ss58Format: 42 });
+    if (!accs.length) throw new Error("Your wallet did not share any accounts with this page.");
+    $("l-acct").innerHTML = accs.map((a) => `<option value="${esc(a.address)}">${esc(a.meta.name || "Account")} · ${esc(short(a.address))}</option>`).join("");
+    b.hidden = true; $("l-form").hidden = false;
+  } catch (e) { b.disabled = false; say(m, e.message || String(e), "bad"); }
+};
+$("l-ok").onchange = () => { $("l-go").disabled = !$("l-ok").checked; };
+$("l-go").onclick = async () => {
+  const m = $("l-msg"), addr = $("l-acct").value;
+  $("l-go").disabled = true;
+  try {
+    if (!key) throw new Error("Open a key in step 1 first.");
+    if (!enabled) throw new Error("Quantum-safe transactions are not switched on on this network yet, so accounts cannot be locked yet.");
+    const A = await api(), h = hexOf(addr);
+    const cur = await A.query.pqAccounts.lockedTo(addr);
+    if (cur && cur.isSome) throw new Error("This account is already locked to a quantum-safe key.");
+    const genesis = A.genesisHash.toHex();
+    const tx = A.tx(A.createType("Call", key.lockCall(h, genesis)));
+    const inj = await W().web3FromAddress(addr);
+    say(m, "Approve the lock in your wallet…");
+    await new Promise((ok, fail) => {
+      tx.signAndSend(addr, { signer: inj.signer }, ({ status, dispatchError }) => {
+        if (dispatchError) {
+          let t = dispatchError.toString();
+          if (dispatchError.isModule) { const d = A.registry.findMetaError(dispatchError.asModule); t = `${d.section}.${d.name}`; }
+          return fail(new Error("The network refused the lock (" + t + ")."));
+        }
+        if (status.isInBlock) ok();
+      }).catch(fail);
+    });
+    await setActing(h, h);
+    say(m, `Locked. ${short(addr)} now only accepts this quantum-safe key; the page acts for it in step 2.`, "ok");
+  } catch (e) {
+    const t = e.message || String(e);
+    say(m, /cancel|reject/i.test(t) ? "You cancelled in your wallet. Nothing was locked." : t, "bad");
+    $("l-go").disabled = !$("l-ok").checked;
+  }
+};
+</script>
+
+</body>
+</html>
