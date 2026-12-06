@@ -12,6 +12,11 @@
 #     NET=testnet bash upgrade-spec20-pq.sh enable     sudo pqAccounts.setEnabled(true) on the testnet
 #     NET=testnet bash upgrade-spec20-pq.sh smoke      a real post-quantum transfer on the testnet
 #
+#   Weights (phase B), before mainnet is switched on:
+#     bash upgrade-spec20-pq.sh bench-build            testnet server: runtime with benchmarks (pq-mainnet)
+#     copy ~/incentium-runtime-bench-pq.wasm and this script to SERVER A, there:
+#     bash upgrade-spec20-pq.sh bench                  measure pallet_pq_accounts, print the weights
+#
 #   Mainnet, only after the testnet has run cleanly (on the testnet server, then server A):
 #     bash upgrade-spec20-pq.sh build | rehearse       as above, against a fork of mainnet
 #     copy ~/incentium-runtime-spec20-mainnet.wasm, ~/upgrade_runtime_wasm.py, ~/pq_switch.py and this
@@ -225,4 +230,57 @@ smoke() {   # a real post-quantum transfer on the live chain $UP_URL (testnet)
   "$WALLET_BIN" balance --wallet "$w" --rpc "$UP_URL"
 }
 
-case "${1:-}" in build) build ;; rehearse) rehearse ;; upgrade) upgrade ;; enable) enable ;; smoke) smoke ;; *) sed -n '2,23p' "$0" ;; esac
+# --- weights for pallet_pq_accounts (phase B) -------------------------------------------------
+BENCH_WASM=${BENCH_WASM:-$HOME/incentium-runtime-bench-pq.wasm}
+
+bench_build() {   # on the testnet server: the runtime with benchmarks compiled in (branch pq-mainnet)
+  [ -d "$REPO/.git" ] || die "no git checkout at $REPO (set REPO=...)"
+  export PATH="$HOME/.cargo/bin:$PATH"
+  command -v cargo >/dev/null || die "cargo not found"
+  rustup target list --installed | grep -q wasm32v1-none || rustup target add wasm32v1-none
+  rustup component list --installed | grep -q rust-src || rustup component add rust-src
+  local br=pq-mainnet src=$HOME/incentium-build/pq-mainnet
+  if [ -f "$HOME/incentium-$br.bundle" ]; then git -C "$REPO" fetch -q "$HOME/incentium-$br.bundle" "$br"; else git -C "$REPO" fetch -q "$REMOTE" "$br"; fi
+  local c; c=$(git -C "$REPO" rev-parse FETCH_HEAD)
+  if [ -d "$src" ]; then git -C "$src" checkout -q --detach "$c"; else mkdir -p "$(dirname "$src")"; git -C "$REPO" worktree add -q --detach "$src" "$c"; fi
+  # A target directory of its own: the benchmark build must not mix with the upgrade wasm.
+  export CARGO_TARGET_DIR=$HOME/incentium-build/target-bench
+  echo "building $br ${c:0:10} with --features runtime-benchmarks (30-60 min the first time)"
+  ( cd "$src" && SKIP_WASM_BUILD=1 nice -n 19 cargo test --locked -j 2 -p pallet-pq-accounts --features runtime-benchmarks ) \
+    || die "the pallet's benchmarks fail in its test runtime"
+  export WASM_BUILD_WORKSPACE_HINT="$src"
+  ( cd "$src" && nice -n 19 cargo build --release --locked -j 2 -p incentium-runtime --features runtime-benchmarks )
+  local w=$CARGO_TARGET_DIR/release/wbuild/incentium-runtime/incentium_runtime.compact.compressed.wasm
+  [ -f "$w" ] || die "benchmark wasm not built"
+  cp "$w" "$BENCH_WASM"
+  echo "benchmark wasm: $BENCH_WASM ($(du -h "$BENCH_WASM" | cut -f1)). NOT for upgrades."
+  echo "next: copy it and this script to server A and run there: bash $(basename "$0") bench"
+}
+
+bench() {   # on server A (mainnet hardware), when it is otherwise quiet: measure and print the weights
+  [ -s "$BENCH_WASM" ] || die "missing $BENCH_WASM: run bench-build on the testnet server and copy it here"
+  local b=$HOME/benchmark tool=$HOME/benchmark/frame-omni-bencher out=$HOME/benchmark/weights/pallet_pq_accounts.rs
+  mkdir -p "$b/weights"
+  if [ ! -x "$tool" ]; then
+    for url in https://github.com/paritytech/polkadot-sdk/releases/download/polkadot-stable2610/frame-omni-bencher \
+               https://github.com/paritytech/polkadot-sdk/releases/latest/download/frame-omni-bencher; do
+      echo "downloading frame-omni-bencher from $url"
+      if curl -fsSL -o "$tool" "$url"; then chmod +x "$tool"; break; fi
+    done
+  fi
+  [ -x "$tool" ] || die "could not download frame-omni-bencher"
+  "$tool" --version
+  echo "measuring pallet_pq_accounts (5-15 min)"
+  "$tool" v1 benchmark pallet --runtime "$BENCH_WASM" --pallet pallet_pq_accounts --extrinsic "*" \
+    --steps 50 --repeat 20 --output "$out"
+  echo; echo "=== weights measured on $(hostname), $(nproc) cores, $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)"
+  # One line per function: base time, time per byte (n), reads/writes. Send this block to Claude.
+  awk '/fn [a-z0-9_]+\(/ { match($0, /fn [a-z0-9_]+/); f=substr($0, RSTART+3, RLENGTH-3) }
+       /Weight::from_parts\(/ && !/saturating_mul/ && f { match($0, /from_parts\([0-9_]+/); printf "%-22s base %s ps\n", f, substr($0, RSTART+11, RLENGTH-11) }
+       /saturating_mul\(n/ && f { match($0, /from_parts\([0-9_]+/); printf "%-22s per byte %s ps\n", f, substr($0, RSTART+11, RLENGTH-11) }
+       /reads\(|writes\(/ && f { gsub(/^[ \t.]+/, ""); printf "%-22s %s\n", f, $0 }' "$out"
+  echo; echo "full file: $out"
+}
+
+case "${1:-}" in build) build ;; rehearse) rehearse ;; upgrade) upgrade ;; enable) enable ;; smoke) smoke ;;
+  bench-build) bench_build ;; bench) bench ;; *) sed -n '2,28p' "$0" ;; esac
