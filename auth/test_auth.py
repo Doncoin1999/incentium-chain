@@ -76,8 +76,12 @@ def test_flow_register_approve_verify_revoke():
     assert "Domain=.incentium.org" in h["Set-Cookie"] and "Secure" in h["Set-Cookie"] and "HttpOnly" in h["Set-Cookie"]
     ann = session_from(h)
     assert req(port, "GET", "/verify", cookie=ann)[0] == 200
-    # Ann is not an admin
+    # Ann is not an admin: no admin page, and the admin-only check (incentium.org/adm/) refuses her
     assert req(port, "GET", "/admin", cookie=ann)[0] == 303
+    assert req(port, "GET", "/verify?admin=1", cookie=ann)[0] == 403
+    s, h, _ = req(port, "GET", "/verify?admin=1", cookie=admin)
+    assert s == 200 and h["X-Incentium-User"] == "boss@example.org"
+    assert req(port, "GET", "/verify?admin=1")[0] == 303
     # revoking ends her sessions at once
     req(port, "POST", "/admin", {"csrf": csrf, "email": "ann@example.org", "action": "revoke"}, cookie=admin)
     assert req(port, "GET", "/verify", cookie=ann)[0] == 303

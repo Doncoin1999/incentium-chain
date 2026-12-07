@@ -116,6 +116,7 @@
 .ic-grp.ic-open .ic-menu { display: block; }
 .ic-ext .ic-tab { text-decoration: none; }
 .ic-ext .ic-tab::after { content: "\2197"; width: auto; height: auto; border: 0; transform: none; font-size: 13px; opacity: .8; }
+.ic-adm .ic-tab { color: #e8a33d; } .ic-adm .ic-tab::after { content: none; } .ic-adm[hidden] { display: none !important; }
 .ic-leave { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10,13,20,.62); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
 .ic-leave[hidden] { display: none; }
 .ic-leave .ic-box { max-width: 520px; width: 100%; background: #1b2130; color: #e9ecf2; border: 1px solid #2f3749; border-radius: 14px; padding: 24px 26px; box-shadow: 0 20px 48px rgba(0,0,0,.5); }
@@ -221,6 +222,9 @@
           <a href="mailto:mail@incentium.org"><b>Contact</b><small>mail@incentium.org</small></a>
         </div>
       </div>
+      <div class="ic-grp ic-ext ic-adm" hidden>
+        <a class="ic-tab" href="https://incentium.org/adm/">Adm</a>
+      </div>
     </nav>
     <div class="ic-net" hidden aria-label="Network"><a href="#" data-net="">Mainnet</a><a href="#" data-net="testnet">Testnet</a></div>
   </div>
@@ -294,6 +298,8 @@
     if (a) { a.classList.add("ic-cur"); a.setAttribute("aria-current", "page"); a.closest(".ic-grp").classList.add("ic-cur"); }
   }
   if (document.body) markCurrent(); else document.addEventListener("DOMContentLoaded", markCurrent);
+  // Adm (incentium.org/adm/, admins only): the tab shows on a browser that has opened it once.
+  try { if (localStorage.getItem("ic_adm") === "1") top.querySelector(".ic-adm").hidden = false; } catch (e) { /* no storage */ }
   // Mainnet / Testnet: shown on the pages that read ?net=testnet; the choice follows the
   // links to the other incentium.org pages.
   var NET_PAGES = ["/subnets/", "/pools/", "/validators/", "/governance/", "/treasury/", "/parameters/", "/status/"];

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Adm · Newsroom · Incentium</title>
+<link rel="icon" href="https://incentium.org/brand/incentium-mark.svg">
+<style>
+:root { --slate:#1c2230; --panel:#242b3a; --line:#39425a; --text:#e9ecf2; --muted:#97a1b4; --lamp:#e8a33d; --good:#6fbf8a; --bad:#d9776b; --blue:#7fb2ff;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; --sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; --mono:ui-monospace,Menlo,Consolas,monospace; }
+* { box-sizing:border-box; }
+html { background:var(--slate); color:var(--text); }
+body { margin:0; font:16px/1.55 var(--sans); }
+a { color:var(--text); text-decoration-color:var(--lamp); text-underline-offset:3px; }
+header { display:flex; align-items:center; gap:14px; padding:14px 24px; border-bottom:1px solid var(--line); background:#161b26; position:sticky; top:0; z-index:5; }
+header img { width:30px; } header b { font:600 20px var(--serif); } header .tab { color:var(--lamp); font-weight:700; letter-spacing:.08em; font-size:13px; border:1px solid #8a6a35; border-radius:6px; padding:2px 8px; }
+header .sp { flex:1; } header .who { color:var(--muted); font-size:14px; }
+main { display:grid; grid-template-columns: minmax(340px, 1fr) minmax(420px, 1.25fr); gap:24px; padding:24px; max-width:1500px; margin:0 auto; }
+@media (max-width: 980px) { main { grid-template-columns:1fr; } }
+h1 { font:500 30px/1.15 var(--serif); margin:0 0 6px; } h2 { font:500 22px var(--serif); margin:0 0 12px; }
+.muted { color:var(--muted); } .small { font-size:13px; }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px 20px; }
+.list { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+.row { border:1px solid var(--line); border-radius:10px; padding:10px 12px; cursor:pointer; background:#1f2533; }
+.row:hover { border-color:#56627f; } .row.sel { border-color:var(--lamp); }
+.row .t { font-weight:600; } .row .m { font-size:13px; color:var(--muted); display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.chip { font-size:12px; border:1px solid var(--line); border-radius:999px; padding:0 8px; }
+.chip.scheduled { color:var(--blue); border-color:#3e5d8f; } .chip.published { color:var(--good); border-color:#3d6b4c; } .chip.draft { color:var(--muted); }
+.grp { margin-top:18px; font:600 12px var(--sans); letter-spacing:.1em; color:var(--muted); text-transform:uppercase; }
+label { display:block; font-weight:600; font-size:14px; margin:14px 0 5px; }
+label .muted { font-weight:400; }
+input, textarea, select { width:100%; font:inherit; color:var(--text); background:#161b26; border:1px solid var(--line); border-radius:8px; padding:9px 11px; }
+textarea { resize:vertical; }
+#f-body { min-height:340px; font:15px/1.55 var(--mono); }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.btns { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+button { font:600 15px var(--sans); border-radius:8px; padding:9px 16px; border:1px solid var(--line); background:#2b3346; color:var(--text); cursor:pointer; }
+button.main { background:var(--lamp); border-color:var(--lamp); color:#1b1408; }
+button.danger { color:var(--bad); border-color:#6a3a35; background:transparent; }
+button:disabled { opacity:.5; cursor:default; }
+.msg { margin-top:12px; min-height:1.4em; } .msg.ok { color:var(--good); } .msg.bad { color:var(--bad); }
+.count { float:right; font-weight:400; color:var(--muted); } .count.over { color:var(--bad); }
+.preview { margin-top:16px; border-top:1px solid var(--line); padding-top:12px; }
+.preview h1 { font-size:34px; } .preview .lede { color:var(--muted); font-size:18px; }
+.preview table { border-collapse:collapse; } .preview td, .preview th { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; }
+.preview code { background:#161b26; border:1px solid var(--line); border-radius:4px; padding:0 5px; }
+.help { font-size:13px; color:var(--muted); margin-top:6px; }
+</style></head>
+<body>
+<header><img src="https://incentium.org/brand/incentium-mark.svg" alt=""><b>Incentium</b><span class="tab">ADM</span><span class="muted">Newsroom</span>
+  <span class="sp"></span><span class="who">Signed in as {{USER}}</span> <a class="small" href="https://incentium.org/news/" target="_blank">News page &#8599;</a> <a class="small" href="https://auth.incentium.org/logout">Sign out</a></header>
+<main>
+  <section>
+    <div class="panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div><h1>Stories</h1><div class="muted small">Times are shown in your computer's time zone. Due stories go out within 20 seconds.</div></div>
+        <button class="main" id="new">New story</button>
+      </div>
+      <div id="lists"><p class="muted">Loading…</p></div>
+    </div>
+  </section>
+  <section>
+    <div class="panel" id="editor">
+      <h2 id="ed-title">New story</h2>
+      <label for="f-title">Title</label>
+      <input id="f-title" maxlength="200" autocomplete="off">
+      <label for="f-summary">Summary <span class="muted">(what the news list shows)</span><span class="count" id="c-summary">0 / 700</span></label>
+      <textarea id="f-summary" rows="3"></textarea>
+      <label for="f-body">Story text <span class="muted">(paste or write; leave empty to link to a story elsewhere)</span></label>
+      <textarea id="f-body" spellcheck="true"></textarea>
+      <div class="help">Formatting: <code>## Heading</code>, a blank line between paragraphs, <code>- point</code> or <code>1. step</code> for lists, <code>**bold**</code>, <code>[text](https://…)</code> for links, and <code>| a | b |</code> rows for a table.</div>
+      <div class="two">
+        <div><label for="f-url">Link to the source <span class="muted">(optional)</span></label><input id="f-url" placeholder="https://…" autocomplete="off"></div>
+        <div><label for="f-source">Source name</label><input id="f-source" placeholder="Incentium" autocomplete="off"></div>
+      </div>
+      <div class="two">
+        <div><label for="f-kind">Kind</label><select id="f-kind"><option value="network">Incentium network</option><option value="world">Open AI world</option></select></div>
+        <div><label for="f-at">Publish at</label><input id="f-at" type="datetime-local"></div>
+      </div>
+      <div class="btns">
+        <button class="main" id="b-schedule">Schedule</button>
+        <button id="b-now">Publish now</button>
+        <button id="b-draft">Save as draft</button>
+        <button id="b-preview">Preview</button>
+        <span style="flex:1"></span>
+        <button class="danger" id="b-unpub" hidden>Take off the site</button>
+        <button class="danger" id="b-del" hidden>Delete</button>
+      </div>
+      <div class="msg" id="msg"></div>
+      <div class="preview" id="preview" hidden></div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  try { localStorage.setItem("ic_adm", "1"); } catch (e) { /* the Adm tab shows on this browser */ }
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const API = "/adm/api";
+  let items = [], cur = null, dirty = false;
+
+  async function call(path, body) {
+    const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-Newsroom": "1" }, body: JSON.stringify(body) };
+    const r = await fetch(API + path, { credentials: "same-origin", cache: "no-store", ...opt });
+    let j = {}; try { j = await r.json(); } catch (e) { /* login page or error */ }
+    if (!r.ok) throw new Error(j.error || (r.status === 403 || r.redirected ? "Your sign-in has expired: reload the page and sign in again." : "The server answered " + r.status + "."));
+    return j;
+  }
+  const fmt = (t) => new Date(t * 1000).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const localInput = (t) => { const d = new Date(t * 1000); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+  const nextHour = () => { const d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1); return Math.floor(d / 1000); };
+
+  function say(t, kind) { $("msg").textContent = t || ""; $("msg").className = "msg" + (kind ? " " + kind : ""); }
+  function counter() { const n = $("f-summary").value.trim().length; $("c-summary").textContent = n + " / 700"; $("c-summary").className = "count" + (n > 700 ? " over" : ""); }
+
+  async function load() {
+    const j = await call("/items");
+    items = j.items;
+    const groups = [["scheduled", "Scheduled"], ["draft", "Drafts"], ["published", "Published"]];
+    $("lists").innerHTML = groups.map(([st, name]) => {
+      let g = items.filter((i) => i.status === st);
+      if (st === "published") g = g.reverse().slice(0, 30);
+      return `<div class="grp">${name} (${items.filter((i) => i.status === st).length})</div><div class="list">` +
+        (g.length ? g.map((i) => `<div class="row${cur && cur.id === i.id ? " sel" : ""}" data-id="${i.id}"><div class="t">${esc(i.title)}</div>
+          <div class="m"><span class="chip ${i.status}">${i.status}</span>${esc(fmt(i.publish_at))}${i.link ? ` · <a href="${esc(i.link)}" target="_blank" onclick="event.stopPropagation()">view &#8599;</a>` : ""}</div></div>`).join("")
+          : '<div class="muted small">None.</div>') + "</div>";
+    }).join("");
+    document.querySelectorAll(".row").forEach((r) => (r.onclick = () => edit(items.find((i) => i.id === r.dataset.id))));
+  }
+
+  function edit(it) {
+    if (dirty && !confirm("Leave this story without saving your changes?")) return;
+    cur = it || null; dirty = false;
+    $("ed-title").textContent = it ? (it.status === "published" ? "Published story" : "Edit story") : "New story";
+    $("f-title").value = it ? it.title : ""; $("f-summary").value = it ? it.summary : ""; $("f-body").value = it ? it.body : "";
+    $("f-url").value = it ? it.url : ""; $("f-source").value = it ? it.source : "Incentium"; $("f-kind").value = it ? it.kind : "network";
+    $("f-at").value = localInput(it ? it.publish_at : nextHour());
+    const pub = it && it.status === "published";
+    $("b-schedule").textContent = pub ? "Save changes" : "Schedule";
+    $("b-now").hidden = pub; $("b-draft").hidden = pub; $("b-unpub").hidden = !pub; $("b-del").hidden = !it;
+    $("preview").hidden = true; counter(); say("");
+    document.querySelectorAll(".row").forEach((r) => r.classList.toggle("sel", !!(it && r.dataset.id === it.id)));
+    $("f-title").focus();
+  }
+
+  function form(extra) {
+    const at = $("f-at").value ? Math.floor(new Date($("f-at").value) / 1000) : 0;
+    return { title: $("f-title").value, summary: $("f-summary").value, body: $("f-body").value, url: $("f-url").value,
+      source: $("f-source").value, kind: $("f-kind").value, publish_at: at, ...extra };
+  }
+
+  async function save(mode) {
+    const btns = document.querySelectorAll(".btns button"); btns.forEach((b) => (b.disabled = true));
+    try {
+      let d = form(mode === "draft" ? { draft: true } : {});
+      if (mode === "now") d.publish_at = Math.floor(Date.now() / 1000);
+      if (mode === "schedule" && (!cur || cur.status !== "published") && d.publish_at < Date.now() / 1000 - 60)
+        if (!confirm("That time has passed, so the story will go out right away. Continue?")) return;
+      const it = cur ? await call(`/items/${cur.id}/update`, d) : await call("/items", d);
+      dirty = false; cur = it;
+      say(it.status === "published" ? "Published on incentium.org/news/." : it.status === "draft" ? "Saved as a draft." : "Scheduled for " + fmt(it.publish_at) + ".", "ok");
+      await load(); edit(it); say(it.status === "published" ? "Published on incentium.org/news/." : it.status === "draft" ? "Saved as a draft." : "Scheduled for " + fmt(it.publish_at) + ".", "ok");
+    } catch (e) { say(e.message, "bad"); }
+    finally { btns.forEach((b) => (b.disabled = false)); }
+  }
+
+  $("new").onclick = () => edit(null);
+  $("b-schedule").onclick = () => save("schedule");
+  $("b-now").onclick = () => save("now");
+  $("b-draft").onclick = () => save("draft");
+  $("b-del").onclick = async () => {
+    if (!cur || !confirm(cur.status === "published" ? "Delete this story and take it off the site? This cannot be undone." : "Delete this story? This cannot be undone.")) return;
+    try { await call(`/items/${cur.id}/delete`, {}); dirty = false; cur = null; await load(); edit(null); say("Deleted.", "ok"); } catch (e) { say(e.message, "bad"); }
+  };
+  $("b-unpub").onclick = async () => {
+    if (!cur || !confirm("Take this story off the news page? It stays here as a draft.")) return;
+    try { const it = await call(`/items/${cur.id}/unpublish`, {}); dirty = false; await load(); edit(it); say("Taken off the site; kept as a draft.", "ok"); } catch (e) { say(e.message, "bad"); }
+  };
+  $("b-preview").onclick = async () => {
+    try {
+      const j = await call("/preview", { body: $("f-body").value });
+      $("preview").innerHTML = `<h1>${esc($("f-title").value)}</h1><p class="lede">${esc($("f-summary").value)}</p>${j.html}`;
+      $("preview").hidden = false;
+    } catch (e) { say(e.message, "bad"); }
+  };
+  ["f-title", "f-summary", "f-body", "f-url", "f-source", "f-kind", "f-at"].forEach((id) => $(id).addEventListener("input", () => { dirty = true; if (id === "f-summary") counter(); }));
+  window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+  load().then(() => edit(null)).catch((e) => { $("lists").innerHTML = `<p class="msg bad">${esc(e.message)}</p>`; });
+  setInterval(() => { if (!dirty) load().catch(() => {}); }, 30000);
+})();
+</script>
+</body></html>

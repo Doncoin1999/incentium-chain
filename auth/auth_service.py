@@ -244,8 +244,11 @@ def make_handler(store: Store, base: str = BASE, cookie_domain: str = COOKIE_DOM
         def verify(self):
             """Caddy forward_auth: 200 lets the request through; anything else is sent to the browser."""
             user, _ = store.session(self.token())
-            if user:
+            if user and (self.query().get("admin") != "1" or user["admin"]):
                 return self.send(200, "", ctype="text/plain", headers=[("X-Incentium-User", user["email"])])
+            if user:  # /verify?admin=1: signed in, but not an admin (incentium.org/adm/)
+                return self.send(403, page("Admins only", "<h1>Admins only</h1><p>This page is for Incentium administrators.</p>"
+                                           "<p class='small'><a href='https://incentium.org/'>incentium.org</a></p>"))
             host = self.headers.get("X-Incentium-Host") or self.headers.get("X-Forwarded-Host", "incentium.org")
             uri = self.headers.get("X-Forwarded-Uri", "/")
             nxt = safe_next(f"https://{host}{uri}")
