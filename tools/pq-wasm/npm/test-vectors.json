@@ -1,0 +1,11 @@
+{
+  "about": "Pinned recovery vectors: the account each scheme derives from this 24-word phrase (protocol version 1). Any Incentium post-quantum wallet must reproduce them.",
+  "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
+  "accounts": {
+    "ml-dsa-65": "0x78802b8d886d3b36abcf7f92cb16b32af0f262fcfae357ba98e6a3022f3f47c8",
+    "falcon-512": "0x2cfce1f3e136778a07397977a5793b0b22839356e8d3b3e5b480ef565e8b0868"
+  },
+  "ss58_prefix": 42,
+  "extrinsic": { "format_byte": "0x45", "extension_version": 1, "extension": "AuthorizePostQuantum" },
+  "pallet": { "name": "PqAccounts", "index": 47, "calls": { "lock_to_pq_key": 1, "rotate_pq_key": 2 } }
+}

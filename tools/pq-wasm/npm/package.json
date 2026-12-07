@@ -1,0 +1,26 @@
+{
+  "name": "@incentium/pq",
+  "version": "0.1.0",
+  "description": "Incentium post-quantum accounts (ML-DSA-65, Falcon-512): keys from 24 words, addresses, signed transactions and lock proofs, in WebAssembly. The same code the Incentium runtime tests accept.",
+  "license": "Apache-2.0",
+  "homepage": "https://incentium.org/wallet/quantum/",
+  "repository": { "type": "git", "url": "https://git.incentium.org/incentium/incentium-chain.git", "directory": "tools/pq-wasm" },
+  "keywords": ["incentium", "post-quantum", "ml-dsa", "falcon", "substrate", "wallet", "webassembly"],
+  "type": "module",
+  "main": "./node/incentium_pq_wasm.cjs",
+  "module": "./web/incentium_pq_wasm.js",
+  "types": "./web/incentium_pq_wasm.d.ts",
+  "exports": {
+    ".": {
+      "types": "./web/incentium_pq_wasm.d.ts",
+      "node": "./node/incentium_pq_wasm.cjs",
+      "default": "./web/incentium_pq_wasm.js"
+    },
+    "./web": "./web/incentium_pq_wasm.js",
+    "./node": "./node/incentium_pq_wasm.cjs",
+    "./web/incentium_pq_wasm_bg.wasm": "./web/incentium_pq_wasm_bg.wasm",
+    "./test-vectors.json": "./test-vectors.json"
+  },
+  "files": ["web/", "node/", "test-vectors.json", "README.md", "LICENSE"],
+  "sideEffects": false
+}
