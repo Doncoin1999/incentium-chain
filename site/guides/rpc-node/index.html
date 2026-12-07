@@ -135,6 +135,7 @@
 .ic-menu b { font-weight: 600; }
 .ic-menu a.ic-cur b { color: #e8a33d; }
 .ic-menu .ic-soon { color: #6f7889; cursor: default; }
+.ic-menu a[target="_blank"] b::after { content: "\2197"; margin-left: 6px; font-weight: 400; font-size: 12px; color: #8a93a6; }
 .ic-menu .ic-soon b::after { content: "soon"; margin-left: 8px; padding: 1px 6px; border: 1px solid #3a4357; border-radius: 9px; font-size: 11px; font-weight: 500; color: #8a93a6; vertical-align: 1px; }
 .ic-net { display: flex; flex: none; border: 1px solid #2f3749; border-radius: 8px; overflow: hidden; margin-left: 8px; }
 .ic-net a { color: #97a1b4; text-decoration: none; font-size: 13px; padding: 5px 10px; }
@@ -171,8 +172,14 @@
           <a href="https://faucet.incentium.org/" data-site="faucet"><b>Faucet</b><small>Free testnet ICT</small></a>
         </div>
       </div>
-      <div class="ic-grp ic-ext">
-        <a class="ic-tab" href="https://ict-swap.com/" data-leave rel="noopener">Trade ICT</a>
+      <div class="ic-grp ic-trade">
+        <button class="ic-tab" type="button" aria-expanded="false">Trade ICT</button>
+        <div class="ic-menu">
+          <a href="https://ict-swap.com/" target="_blank" rel="noopener"><b>Atomic Swap</b><small>ICT for USDC, wallet to wallet</small></a>
+          <a href="https://ict-swap.com/bridge/" target="_blank" rel="noopener"><b>Bridge to/from Base</b><small>Move ICT to Base and back (Beta)</small></a>
+          <a href="https://app.aero.xyz/swap?from=8453-0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913&amp;to=8453-0x47Ed7dC5024CD3a57EEDE3e27284b999409bDa28" target="_blank" rel="noopener"><b>DEX-pool on Base</b><small>Trade ICT/USDC on Aero, after the bridge</small></a>
+          <a href="https://ict-swap.com/guide/" target="_blank" rel="noopener"><b>Guide</b><small>How to trade ICT, step by step</small></a>
+        </div>
       </div>
       <div class="ic-grp">
         <button class="ic-tab" type="button" aria-expanded="false">Earn</button>
@@ -216,7 +223,7 @@
         <div class="ic-menu">
           <a href="https://incentium.org/news/" data-site="news"><b>News</b><small>Updates from the network</small></a>
           <a href="https://incentium.org/videos/" data-site="videos"><b>Videos</b><small>Launches, explainers and talks</small></a>
-          <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg"><b>Brand kit</b><small>Logo files</small></a>
+          <a href="https://incentium.org/brand/" data-site="brand"><b>Brand kit</b><small>Logos, token icon and supply API</small></a>
           <a href="mailto:mail@incentium.org"><b>Contact</b><small>mail@incentium.org</small></a>
         </div>
       </div>
@@ -233,10 +240,10 @@
       <ul>
         <li>swap ICT for USDC, wallet to wallet</li>
         <li>move ICT to Base and back with the bridge</li>
-        <li>trade ICT on Uniswap, or add your own ICT and USDC to the pool</li>
+        <li>find the ICT/USDC pool on Aero, a decentralised exchange on Base</li>
       </ul>
       <p>Each comes with a step-by-step guide.</p>
-      <p class="ic-small">Incentium does not run Uniswap, set prices or guarantee any trade. Crypto trading carries risk; use amounts you can afford to lose.</p>
+      <p class="ic-small">Incentium does not run ict-swap.com or Aero, set prices or guarantee any trade. Crypto trading carries risk; use amounts you can afford to lose.</p>
       <div class="ic-btns"><a class="ic-go" href="https://ict-swap.com/" rel="noopener">Continue to ict-swap.com</a><button class="ic-stay" type="button">Stay here</button></div>
     </div>
   </div>
@@ -455,10 +462,14 @@ bash install-operator.sh {NET} --rpc rpc.example.org --name my-node</code></pre>
       <div><h4>Use</h4>
         <a href="https://chat.incentium.org/">Chat</a>
         <a href="https://incentium.org/wallet/">Wallet</a>
+        <a href="https://incentium.org/wallet/quantum/">Quantum-safe wallet</a>
         <a href="https://faucet.incentium.org/">Faucet</a>
       </div>
       <div><h4>Trade ICT</h4>
-        <a href="https://ict-swap.com/" data-leave rel="noopener">ict-swap.com &#8599;</a>
+        <a href="https://ict-swap.com/" target="_blank" rel="noopener">Atomic Swap &#8599;</a>
+        <a href="https://ict-swap.com/bridge/" target="_blank" rel="noopener">Bridge to/from Base &#8599;</a>
+        <a href="https://app.aero.xyz/swap?from=8453-0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913&amp;to=8453-0x47Ed7dC5024CD3a57EEDE3e27284b999409bDa28" target="_blank" rel="noopener">DEX-pool on Aero &#8599;</a>
+        <a href="https://ict-swap.com/guide/" target="_blank" rel="noopener">Trading guide &#8599;</a>
       </div>
       <div><h4>Earn</h4>
         <a href="https://incentium.org/mine/">Mine ICT</a>
@@ -488,7 +499,7 @@ bash install-operator.sh {NET} --rpc rpc.example.org --name my-node</code></pre>
       <div><h4>About</h4>
         <a href="https://incentium.org/news/">News</a>
         <a href="https://incentium.org/videos/">Videos</a>
-        <a href="https://incentium.org/brand/incentium-logo-white-on-black.svg">Brand kit</a>
+        <a href="https://incentium.org/brand/">Brand kit</a>
         <a href="mailto:mail@incentium.org">Contact</a>
       </div>
     </nav>

@@ -22,8 +22,8 @@ def test_top_bar_links_home_and_to_every_site():
                 "https://incentium.org/whitepaper/", "https://incentium.org/videos/", "https://incentium.org/subnets/",
                 "https://incentium.org/pools/", "https://incentium.org/validators/", "https://incentium.org/governance/"):
         assert url in bar
-    # six main tabs; Admin lives in the footer, not in the top bar
-    assert bar.count('class="ic-tab"') == 6
+    # seven main tabs; Admin lives in the footer, not in the top bar
+    assert bar.count('class="ic-tab"') == 7   # Use, Trade ICT, Earn, Network, Govern, Learn, About
     assert "auth.incentium.org/admin" not in bar and "auth.incentium.org/admin" in S.partial("footer")
     for rel in S.PAGES:
         assert 'class="ic-brand" href="https://incentium.org/"' in open(os.path.join(S.ROOT, rel)).read(), rel

@@ -47,6 +47,7 @@ PAGES = {                                   # page -> shared parts it carries
     "site/status/index.html": ["topbar", "footer"],
     "site/news/index.html": ["topbar", "footer"],
     "site/news/quantum-safe-accounts/index.html": ["topbar", "footer"],
+    "site/brand/index.html": ["topbar", "footer"],
 }
 PARTS = ["topbar", "footer"]
 

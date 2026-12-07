@@ -1,6 +1,6 @@
-# Incentium Technical Specification v0.2
+# Incentium Technical Specification v0.3
 
-Nov 29, 2026 · **Eyesee Tee**
+Dec 5, 2026 · **Eyesee Tee**
 
 ## 1. Scope and conventions
 
@@ -633,35 +633,38 @@ Sign-in uses a signed message (no transaction, no fee): the gateway checks the s
 
 ## 14. EVM compatibility and bridge to Base
 
-ICT reaches EVM wallets and exchanges through a Hyperlane Warp Route between the Incentium chain and Base, which the project deploys and operates itself without anyone's permission. The bridge is built and tested on testnet ahead of time, but is not switched on for mainnet until day 90; it then opens with caps.
+ICT reaches EVM wallets and exchanges through a Hyperlane Warp Route between the Incentium chain and Base. The route opened on mainnet on 4 December 2026, earlier than the original plan (about day 90, after an external audit, by referendum), as a **Beta run by ict-swap.com**, an external provider, in the same way as the atomic swap's trading page (Section 18). It is not part of the protocol, was not decided by referendum, and uses no protocol funds. The original conditions, an external audit and independent signers, remain the next steps (14.3).
 
 ### 14.1 Design
 
 1. **EVM on the Incentium chain.** The runtime adds `pallet-revive` (REVM backend, pallet index 30), so MetaMask and Solidity contracts work directly on the chain; Ethereum JSON-RPC comes from Parity's `eth-rpc` server beside a node. (Frontier was planned first but has no release for the SDK version the chain runs.) Each EVM address maps to a native account; ICT keeps 9 decimals natively and is shown with 18 decimals in the EVM. **Status (1 Dec 2026):** on the testnet since 22 Nov 2026 (RPC `https://evm-testnet.incentium.org`, chain ID 20261118); on mainnet since runtime 17 (30 Nov 2026), public RPC `https://evm.incentium.org`, chain ID 428428. Both IDs applied for in ethereum-lists/chains on 29 Nov 2026; the mainnet entry moves from *incubating* to *active* with the public RPC. Still to do on mainnet: `pallet-revive` benchmarks on the mainnet hardware, and an EVM block explorer.
-2. **Hyperlane core** contracts are deployed on the Incentium EVM with Hyperlane's own tooling (`hyperlane core deploy`). They are Hyperlane's standard, widely used contracts; no bridge code is written in-house.
-3. **Warp Route Incentium ↔ Base** (`hyperlane warp deploy`): native ICT is locked as collateral on the Incentium chain, and an equal amount of ICT is minted as an ERC-20 on Base. Moving back burns the ERC-20 and releases the locked ICT. Locked ICT always equals the ERC-20 supply, so the 21,000,000 cap is unchanged.
-4. **Agents run by the project:** Hyperlane validators sign outgoing messages, and a relayer delivers them. The interchain security module (ISM) is a multisig of these validators (proposed: 5 of 7).
-5. **Bridge page** (`bridge.incentium.org`): connect Talisman and MetaMask, enter an amount, confirm; the page shows fee and progress.
+2. **Hyperlane core** contracts are deployed on the Incentium EVM with Hyperlane's own tooling (`hyperlane core deploy`; Hyperlane domain `428428`). They are Hyperlane's standard, widely used contracts; no bridge code is written in-house. On Base the route uses Hyperlane's existing core deployment.
+3. **Warp Route Incentium ↔ Base** (`hyperlane warp deploy`): native ICT is locked as collateral in a `HypNative` contract on the Incentium chain, and an equal amount of ICT is minted on Base by a `HypERC20` contract, address `0x47Ed7dC5024CD3a57EEDE3e27284b999409bDa28` (18 decimals). Moving back burns the ERC-20 and releases the locked ICT. Locked ICT always equals the ERC-20 supply, so the 21,000,000 cap is unchanged.
+4. **Checks on each message.** Into Base, the interchain security module (ISM) requires all of: signatures from 2 of 3 validators, each run on its own server by the operator, with signatures published to cloud storage; a rate limit; and a pause switch. Into Incentium, 3 of 5 of Hyperlane's own validators for Base must sign (Abacus Works, Zee Prime, Substance Labs, Luganodes, Enigma), with the same rate limit and pause. A relayer run by the operator delivers the messages; no fee is charged for delivery.
+5. **Pages.** `bridge.ict-swap.com` (Hyperlane's bridge interface): connect MetaMask, choose the direction and amount, confirm; the page shows progress. `ict-swap.com/bridge/` explains the route and links it with the DEX pool.
 
 ### 14.2 Security
 
-- Caps per transfer, per day and in total, raised step by step; a pause switch held by governance.
-- Continuous monitoring that locked ICT equals the ERC-20 supply on Base, with an alert on any difference.
-- Validator keys in hardware security modules. At launch the project runs the validators, which is disclosed; the signer set then moves to independent operators.
-- The ISM can be replaced later without redeploying the route, so the bridge can move to a trust-minimized model (light client or ZK proofs).
-- External audit of the EVM integration and the Hyperlane configuration before mainnet use.
+| Measure | Today (Beta, from 4 Dec 2026) | Next step |
+| --- | --- | --- |
+| Rate limit | 25,000 ICT per 24 hours in each direction; a larger transfer waits and is delivered when the limit allows | Raised step by step as the route proves itself |
+| Pause | Pause switch held by the owner, `0x01C65ac8CD7D32336b54dfEEFCC8b485607741Da` (ict-swap.com) | Owner moved to a multisig (Safe); a pause key for governance |
+| Supply monitoring | A guardian program checks without pause that ICT on Base ≤ ICT locked on Incentium; on a breach it pauses the route and sends an alert, and it reports any change to owner, ISM, limit or pause state | Published dashboard |
+| Signers | Into Base: 3 validators run by the operator on separate servers (disclosed). Into Incentium: Hyperlane's validators | Independent operators; keys in hardware security modules |
+| Audit | None yet | External audit of the EVM integration and the Hyperlane configuration |
+| Trust model | Multisig ISM | The ISM can be replaced without redeploying the route, towards a light client or ZK proofs |
 
 ### 14.3 Liquidity and delivery
 
-An ICT/USDC pool on a Base DEX is needed before trading can start. If the development fund seeds it, that is decided by an on-chain vote and disclosed.
+An ICT/USDC pool on a Base DEX opened with the bridge: a concentrated-liquidity (Slipstream) pool on **Aero** (formerly Aerodrome), pool `0x99B4036E25Ecb393fd9e3b2ABe56977b0f1145A3`, seeded on 4 December 2026 by the operator with 8,000 ICT offered from 0.50 USDC per ICT and upward. The development fund was not used. Anyone can trade and anyone can add liquidity.
 
-| Step | Deliverable | Ready by |
+| Step | Deliverable | Status |
 | --- | --- | --- |
 | 1 | EVM (`pallet-revive`) in the runtime, address mapping and decimals | Testnet: done 22 Nov 2026. Mainnet: done 30 Nov 2026 (runtime 17), public RPC `https://evm.incentium.org` 1 Dec 2026; benchmarks on the mainnet servers still to run |
-| 2 | Hyperlane core and Warp Route against Base Sepolia | Testnet |
-| 3 | Bridge page with Talisman and MetaMask | Before day 90 after genesis (about 16 Feb 2027) |
-| 4 | External audit; validator keys in HSMs | Before day 90 after genesis |
-| 5 | Mainnet route with caps; DEX pool | Switched on about day 90 after genesis, by referendum |
+| 2 | Hyperlane core and Warp Route against Base Sepolia | Done on the testnet |
+| 3 | Mainnet route with caps, bridge page and guardian | Done 4 Dec 2026, as a Beta run by ict-swap.com |
+| 4 | ICT/USDC pool on a Base DEX | Done 4 Dec 2026 (Aero) |
+| 5 | Owner to a multisig; external audit; independent signers with keys in HSMs | Next: owner within 30 days of opening; audit and signers before the limits are raised substantially |
 
 ## 15. Subnet categories (*proposed* 20 Nov 2026)
 
