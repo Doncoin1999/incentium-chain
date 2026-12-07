@@ -817,3 +817,59 @@ Until the pallet and the probes run on mainnet, `EndpointShare` is 0 and the fun
 | 6 | Endpoint probes in the validator software; `report` | `neuron/` | 3 | Done in code; testnet rehearsal open. Block producers report with their stash account, which never sits on a server, so their probes need a separate reporter key (open) |
 | 7 | `EndpointShare` in `ict-emission` and the daily payout in `endpoints`; switched on by a Parameters-track vote after the testnet rehearsal | `ict-emission`, `pallets/endpoints` | 3, 6 | Done in code; switched on by vote |
 | 8 | Explorer that can index from any registered archive node | `explorer/` | 3, 4 | Open |
+
+## 20. Post-quantum accounts (runtime 20, module `pq-accounts`)
+
+Runtime 20 lets an account be controlled by a post-quantum signature: ML-DSA-65 (NIST FIPS 204, pure mode) or Falcon-512 (original padded format). It is ported from Subtensor release-487 (Apache-2.0) and simplified to fixed keys with no registration. Code: `primitives/pq-crypto`, `pallets/pq-accounts`, `tools/pq-wallet`; branches `pq-testnet` and `pq-mainnet`; repository document `docs/PQ-ACCOUNTS.md`. *Status 7 Dec 2026: switched on on the testnet; mainnet runs runtime 20 with the feature switched off until an on-chain decision. Browser wallet: [incentium.org/wallet/quantum](https://incentium.org/wallet/quantum/).*
+
+**Schemes**
+
+| Scheme id | Algorithm | Public key | Signature | Authorization (encoded) |
+| --- | --- | --- | --- | --- |
+| 1 | ML-DSA-65, pure mode, context `incentium/pq/v1/tx` | 1,952 B | 3,309 B | 5,262 B |
+| 2 | Falcon-512, original format, `fn-dsa` 0.3.0 pinned | 897 B | 666 B | 1,564 B |
+
+**Account derivation (protocol version 1)**
+
+account = BLAKE2b-256("incentium/pq/v1/account" ‖ 1 ‖ s ‖ SHAKE256-512("incentium/pq/v1/key" ‖ 1 ‖ s ‖ pk))
+
+A key is valid only if its account is not a valid Ed25519 point, not a valid Ristretto (sr25519) point and does not end in twelve `0xEE` bytes (a pallet-revive Ethereum fallback account). Wallets derive key i from a 24-word BIP-39 mnemonic as SHAKE256-256(`incentium/pq/v1/seed` ‖ 1 ‖ s ‖ bip39\_seed ‖ i) and use the first valid i (about 40% of keys are valid).
+
+**Transaction format.** A general extrinsic (format 5, byte `0x45`) with transaction-extension version 1, whose pipeline is `(AuthorizePq, CheckNonZeroSender, CheckSpecVersion, CheckTxVersion, CheckGenesis, CheckEra, CheckNonce, CheckWeight, ChargeTransactionPayment, CheckMetadataHash, EthSetOrigin, WeightReclaim)`: the version-0 pipeline with `AuthorizePq` in front. Signed (format 4) extrinsics and Ethereum transactions always use version 0, which is the ordinary pipeline with RejectPqLocked (zero bytes) in front. The signed bytes of ordinary transactions are unchanged; the metadata lists the new extension and the transaction version goes from 3 to 4. Version 1 contains the ordinary extensions without RejectPqLocked; v16 metadata lists both versions.
+
+**Rules (`AuthorizePq`)**
+
+1. The origin must not already be authorized; post-quantum transactions must be switched on (`Enabled`), otherwise `InvalidTransaction::Custom(210)`.
+2. Derive the account from the public key and check that it is valid (above).
+3. Verify the signature over `M = "incentium/pq/v1/transaction" ‖ 1 ‖ s ‖ account ‖ implication`, where the implication is the extension version, the call, and the explicit and implicit data of every following extension (nonce, era, tip, metadata-hash mode; spec version, transaction version, genesis hash, era birth hash, metadata hash). Falcon signs SHAKE256-512(`incentium/pq/v1/falcon-message` ‖ 1 ‖ 2 ‖ SCALE(context) ‖ pk ‖ M). The runtime streams M into the hash, with a 16 MiB ceiling. A failure gives `BadProof`.
+4. Set the origin to `Signed(account)`; nonce, era, fees and weight are handled by the following extensions as for any account. `prepare` emits `Authorized { who, scheme }`.
+
+**Locking an existing account.** Each owner chooses: a new post-quantum account, or lock the account they already have and keep its address, balance, stake, neuron registrations, subnets and launch-vault claims.
+
+1. `lock_to_pq_key(proof)` is sent by the account itself with its ordinary key. The proof is a signature by the new key over `incentium/pq/v1/lock` ‖ 1 ‖ s ‖ account ‖ genesis hash (its own context), so nobody can lock an account to a key they do not hold. Requires `Enabled`; fee only, no deposit. Stores `LockedTo[account] = (scheme, commitment)` and emits `Locked`.
+2. `RejectPqLocked`, first in version 0, refuses any signed origin whose account is in `LockedTo` with `InvalidTransaction::Custom(211)` at validation: no fee, never in a block. Ethereum transactions that map to a locked account are refused the same way.
+3. `AuthorizePq` with `locked_account = Some(a)` requires `LockedTo[a]` to match the key (scheme and commitment; `Custom(212)` if not locked) and verifies the signature over M with account a.
+4. `rotate_pq_key(proof)`, signed with the current post-quantum key, moves the lock to a new key (`KeyRotated`). There is no unlock with the ordinary key.
+
+Limits: a lock protects direct signatures; multisig members still act for a multisig account, and sudo can act for any account until the launch period ends. Accounts a running neuron signs with should not be locked until the neuron supports post-quantum signing.
+
+**State and calls**
+
+| Item | Meaning |
+| --- | --- |
+| `Enabled: bool` | Whether post-quantum transactions are accepted; genesis `false` on live chains, `true` in devnet presets |
+| `set_enabled(bool)` | Root only: sudo in the launch period, a Root-track referendum afterwards. Turning it off stops new post-quantum transactions; balances are untouched |
+| Events | `EnabledSet { enabled }`, `Authorized { who, scheme }` |
+| Pallet index | 47 |
+
+**Weights and fees.** Measured on 6 December 2026 in the wasm runtime on the mainnet hardware (server A, 8 cores, AMD EPYC-Rome) with frame-omni-bencher (50 steps, 20 repeats): ML-DSA-65 verification 1.72 ms, Falcon-512 0.88 ms, plus about 7 ns per signed byte and one read; locking or rotating a key about 0.49 ms. A transfer then costs about 0.025 ICT (ML-DSA-65) or 0.017 ICT (Falcon-512), against 0.0076 ICT for an ordinary transfer. These weights are in the mainnet runtime 20; the testnet's runtime 20 still carries the earlier, lower placeholder weights (fees about 0.014 and 0.010 ICT).
+
+**Invariants**
+
+- Only a valid post-quantum signature over the full implication yields `Signed(account)` for a post-quantum account; no classical signature route can produce it.
+- A signature is bound to one chain (genesis hash), one runtime and transaction version, one nonce and one era, and cannot be replayed on Bittensor (different domains).
+- Version-0 transactions behave exactly as in runtime 19.
+
+**Not covered (phase 1):** post-quantum signing in the neuron software, post-quantum validator session keys (Aura, GRANDPA), post-quantum EVM accounts, multisig safe derivations, message signing, browser-wallet support, and a policy for accounts that never move.
+
+**Rollout:** testnet upgrade and switch-on (`scripts/upgrade-spec20-pq.sh`), benchmarks, independent review, mainnet upgrade with the switch off, switch-on by vote (`scripts/pq_switch.py`).
