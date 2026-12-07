@@ -7,6 +7,7 @@ Run on the server that serves incentium.org (the testnet server), with sudo:
   sudo python3 news.py add-b64 <one line from the daily news draft>
   python3 news.py list
   sudo python3 news.py remove N        # N as shown by list
+  sudo python3 news.py clear           # remove every item (a dated backup of news.json is kept)
 """
 import argparse, base64, datetime as dt, json, os, re, sys, tempfile
 
@@ -72,6 +73,7 @@ def main():
     s = sub.add_parser("add-b64"); s.add_argument("data")
     sub.add_parser("list")
     s = sub.add_parser("remove"); s.add_argument("n", type=int)
+    sub.add_parser("clear")
     a = p.parse_args()
     if a.cmd == "add":
         add({"title": a.title, "summary": a.summary, "url": a.url, "source": a.source,
@@ -94,5 +96,14 @@ def main():
         print(f"removed: {gone['title']}")
 
 
+    elif a.cmd == "clear":
+        items = load()
+        if items:
+            backup = path() + ".bak-" + dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+            with open(backup, "w", encoding="utf-8") as f:
+                json.dump(items, f, indent=1, ensure_ascii=False)
+            print(f"backup: {backup}")
+        save([])
+        print(f"removed all {len(items)} items")
 if __name__ == "__main__":
     main()
