@@ -1,6 +1,6 @@
 # Incentium
 
-Dec 5, 2026 · **Eyesee Tee**
+Dec 8, 2026 · **Eyesee Tee**
 
 ## Abstract
 
@@ -80,7 +80,7 @@ ICT has a fixed maximum supply of 21,000,000 and is issued only through block re
 | Development fund | 3% of issuance, governed by on-chain vote, plus whatever the endpoint share below does not pay out (10% until block production opens; Section 8) |
 | Block producers | 2% of issuance plus all transaction fees |
 | Public RPC and archive nodes | Up to 5% of issuance, by measured availability (Section 3) |
-| Registration fee (miners and validators) | Burned in full |
+| Registration fee (miners and validators) | 1 ICT at base; doubles after a 2-hour interval (600 blocks) with more than 3 registrations and falls 10% after a quieter one; burned in full. The first 1,000 new miners after the launch period have it paid for them (Section 5.1) |
 | Subnet slot | Sold by Dutch auction; half to the treasury, half burned (Section 6.1) |
 | Pool trading fee | 0.5%, half of which is burned |
 
@@ -126,7 +126,7 @@ where T is the number of tokens served and accepted, Q is a quality factor betwe
 
 **Sybil protection:** Registration costs a fee that is burned, and each key is capped in how many work units it can be credited per epoch.
 
-**Validators:** Anyone can register a validator or a miner and stake, from the first day: no one has to approve it. The fee for a place follows demand, and when a subnet is full a newcomer takes the place of the lowest earner that is past a 7-day immunity. During the launch period (until 1 January 2027) the launch operator runs the first validators and registers new miners for free through its registration service.
+**Validators:** Anyone can register a validator or a miner and stake, from the first day: no one has to approve it. The fee for a place follows demand, and when a subnet is full a newcomer takes the place of the lowest earner that is past a 7-day immunity. During the launch period (until 1 January 2027) the launch operator runs the first validators and registers new miners for free through its registration service, with an invite code that the operator hands out in advance (decided 8 December 2026). From 1 January 2027 the same service pays the registration fee for the first 1,000 new miners, from the Miner onboarding bounty, so a newcomer with no ICT can start at once; after that miners pay the fee themselves. Setting up a miner takes one command on a Mac, a Windows PC or Linux: https://incentium.org/mine.
 
 **Model choice (decided 27 November 2026):** SN0 is open to ordinary hardware and to new models as they appear. Instead of one fixed model, the chain holds a list of approved open models, each with its weight file's hash, the memory it needs and a value factor G. Each miner chooses a model its machine can run, and its work units become W × G, so a miner that offers the network a better model earns more ICT per verified token. The list starts with the Qwen3.5 family (Apache 2.0):
 
@@ -160,7 +160,7 @@ The time from genesis (18 November 2026) until 1 January 2027 is a launch period
 
 | Rule | Launch period (until 1 January 2027) | From 1 January 2027 |
 | --- | --- | --- |
-| Registration of miners and validators | By the launch operator, who builds up SN0's first capacity; no fee | Open to everyone, with the normal fee |
+| Registration of miners and validators | By the launch operator's registration service, with an invite code handed out in advance; no fee | Open to everyone for the normal fee (1 ICT at base). The registration service pays it for the first 1,000 new miners, from the Miner onboarding bounty; after that miners pay it themselves |
 | Validator minimum stake | None | 1,000 ICT |
 | Genesis allocation | 100 ICT to the launch operator for fees and first stake, counted in the 21,000,000 cap | – |
 | Rewards | 25% paid at once; 75% locked in an on-chain launch vault | Paid directly |
@@ -170,7 +170,7 @@ The time from genesis (18 November 2026) until 1 January 2027 is a launch period
 
 **Amounts.** The launch period lasts about 43 days, so about 310,000 ICT are issued in it (the exact figure depends on block times). Miners and validators earn about 279,000 ICT: about 70,000 are paid during the period and about 209,000 (1.0% of the maximum supply) go into the launch vault. The other roughly 31,000 ICT go to the on-chain development fund, which only governance can spend. The launch operator account and all hotkey addresses are published at launch, so anyone can follow the vault.
 
-**At the end of the launch period.** In the block where the launch period ends, the runtime itself — not a person — carries out three disclosed steps: it removes the sudo key, so that from then on every change goes through on-chain governance; it creates and approves three bounties from the development fund, 1,200 ICT to pay the registration fee for the first 1,000 new miners after the launch period (added 8 December 2026), 25,000 ICT for marketing and up to 50,000 ICT for listing ICT on a recognised exchange; and it appoints their curator. The fund holds about 31,000 ICT on 1 January 2027, so the marketing bounty is funded at once and the listing bounty when the fund has grown enough, between about March and July 2027 depending on how much of the fund's share goes to block producers and endpoints by then. The code that does this is public before genesis.
+**At the end of the launch period.** In the block where the launch period ends, the runtime itself — not a person — carries out three disclosed steps: it removes the sudo key, so that from then on every change goes through on-chain governance; it creates and approves three bounties from the development fund, 1,200 ICT to pay the registration fee for the first 1,000 new miners after the launch period (added 8 December 2026), 25,000 ICT for marketing and up to 50,000 ICT for listing ICT on a recognised exchange; and it appoints their curator. The fund held 13,053 ICT on 8 December 2026 and grows by about 650 ICT a day, so it holds about 28,700 ICT on 1 January 2027: the onboarding and marketing bounties are funded first, in January, and the listing bounty when the fund has grown enough, about 75 days later at that pace (around the end of March 2027). The code that does this is public before genesis.
 
 **How the bounties are run.** The curator is at first the launch operator, through a 2-of-3 multisig account whose keys are stored apart. The curator splits each bounty into child bounties — for example a brief for a video or a series of posts — and awards each one to the creator's or provider's address after the result is measured, publishing the measurement. Every award is public on chain and waits a few days before it can be claimed, during which governance can stop it; governance can also replace the curator at any time. A curator can never pay out more than the bounty holds, and what is left when a bounty closes returns to the fund. Paid content must be marked as advertising. The aim is to hand curation to independent curators over time.
 

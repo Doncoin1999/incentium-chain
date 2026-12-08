@@ -1,6 +1,6 @@
-# Incentium Technical Specification v0.3
+# Incentium Technical Specification v0.4
 
-Dec 5, 2026 · **Eyesee Tee**
+Dec 8, 2026 · **Eyesee Tee**
 
 ## 1. Scope and conventions
 
@@ -521,7 +521,7 @@ The first weeks of mainnet are a launch period in which the network can be built
 
 | Item | Launch period (until 1 January 2027) | From 1 January 2027 |
 | --- | --- | --- |
-| Registration of miners and validators | By the launch operator, who builds up SN0's first capacity; no fee | Open to everyone, with the normal fee |
+| Registration of miners and validators | By the launch operator's registration service (`scripts/register_service.py`), with single-use invite codes handed out in advance (decided 8 Dec 2026); no fee | Open to everyone for the fee (`NeuronFee`, 1 ICT at base; doubles after a 600-block interval with more than `REG_TARGET` = 3 registrations, falls 10 % after a quieter one; burned). The registration service pays it for the first 1,000 new miners from the Miner onboarding bounty (at most 2 ICT each, never a fourth registration in one interval); then miners pay it themselves |
 | Validator minimum stake | None | 1,000 ICT |
 | Genesis allocation | 100 ICT to the launch operator for transaction fees and first stake, counted in the 21M cap | – |
 | Rewards | 25% paid at once; 75% locked per account in an on-chain launch vault | Paid directly |
@@ -560,7 +560,7 @@ A runtime test runs the whole period: registration and stake from the 100 ICT al
 **End of the launch period (runtime, `governance`):** in the block where the launch period ends, the runtime itself carries out three disclosed steps. Nobody has to act.
 
 1. It removes the sudo key; from then on every change goes through on-chain governance.
-2. It creates and approves three bounties from the development fund: 1,200 ICT for miner onboarding (added 8 Dec 2026 with `launch.set_plan`: the curator pays it in parts to the registration service's account, which pays the network fee for the first 1,000 new miners after the launch period, at most 2 ICT each and never a fourth registration in one 600-block fee interval; then miners register with their own ICT), 25,000 ICT for marketing (curated bounties) and up to 50,000 ICT for listing ICT on a recognised exchange. The fund holds about 31,000 ICT on 1 January 2027, so the marketing bounty is funded at once and the listing bounty when the fund has grown enough, between about March and July 2027 depending on how much of the fund's share goes to block producers and endpoints by then.
+2. It creates and approves three bounties from the development fund: 1,200 ICT for miner onboarding (added 8 Dec 2026 with `launch.set_plan`: the curator pays it in parts to the registration service's account, which pays the network fee for the first 1,000 new miners after the launch period, at most 2 ICT each and never a fourth registration in one 600-block fee interval; then miners register with their own ICT), 25,000 ICT for marketing (curated bounties) and up to 50,000 ICT for listing ICT on a recognised exchange. The fund held 13,053 ICT on 8 December 2026 and grows by about 650 ICT a day, so it holds about 28,700 ICT on 1 January 2027: the onboarding and marketing bounties are funded first, in January, and the listing bounty when the fund has grown enough, about 75 days later at that pace (around the end of March 2027).
 3. It appoints the curator: a 2-of-3 multisig created at genesis from three separately stored keys, held at first by the launch operator. Governance can replace the curator at any time.
 
 **Governance from genesis:**
