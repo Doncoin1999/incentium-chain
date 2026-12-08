@@ -115,6 +115,21 @@ Or send that person a code by email: when they enter it, they are registered and
 - Linux: `curl -sSL …/install-miner.sh | INCENTIUM_REGISTER=https://register-mainnet.incentium.org INCENTIUM_INVITE=ICT-XXXX-XXXX bash`
   (with `INCENTIUM_RPC` set to mainnet).
 
+## After the launch period: the first 1,000 new miners (decided 8 Dec 2026)
+
+From 1 January 2027 anyone registers on chain for a fee that is burned (1 ICT; it doubles after
+a 600-block interval with more than 3 registrations). New miners hold no ICT, so the service pays
+the fee for them, without a code, for 1,000 miners in all (codes used in the launch period count
+too). Then it answers 410 and miners register with their own ICT.
+
+- One per IP every 24 h, at most `--daily-total` a day (36 keeps within 3 per fee interval), at most
+  `--max-fee` 2 ICT each, and never a fourth registration in one fee interval.
+- The money: the "Miner onboarding" bounty (1,200 ICT), added to the launch plan with
+  `python scripts/launch_plan.py --url ws://127.0.0.1:9946 add-onboarding` on server A (sudo, before
+  1 January 2027). The curator pays it in parts to the registrar account.
+- The service's unit gets `--sponsor-cap 1000 --sponsor-state /home/administrator/incentium-mainnet/sponsored.json --daily-total 36`.
+- `curl https://register-mainnet.incentium.org/` shows `sponsored_left`.
+
 ## Disclosure
 
 The explorer shows `BootstrapOperator`; after step 1 it is the registrar address. Say on incentium.org

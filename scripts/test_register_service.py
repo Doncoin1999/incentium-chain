@@ -146,3 +146,68 @@ def test_codes_are_stored_hashed_and_normalised(tmp_path):
     assert c not in text and c[-4:] in text  # only a hint of the last four
     assert normalise("ict7k3mq9td") == "ICT-7K3M-Q9TD" and normalise("ICT-0000-0000") == ""
     assert InviteBook(p).check(c, "5Alice", "1.1.1.1") is None  # survives a restart
+
+
+# ---------------------------------------------------------------- after the launch period
+from register_service import Sponsorship  # noqa: E402
+
+
+def make_sponsored(cap=3, daily=50, fee=10**9, regs=0, launch=False):
+    registered, calls = set(), []
+    clock = {"t": 2_000_000.0}
+    state = {"launch": launch, "fee": fee, "regs": regs}
+
+    def register(hk):
+        calls.append(hk)
+        registered.add(hk)
+        state["regs"] += 1
+        return 11
+
+    book = InviteBook(None, now=lambda: clock["t"])
+    sponsor = Sponsorship(None, cap, now=lambda: clock["t"])
+    r = Registrar(GEN, register, verify, lambda hk: hk in registered, lambda: state["launch"],
+                  lambda a: a.startswith("5"), Limits(None, daily, now=lambda: clock["t"]), "mainnet", book,
+                  sponsor, lambda: (state["fee"], state["regs"], 300), 2 * 10**9)
+    return r, book, sponsor, calls, clock, state
+
+
+def test_after_the_launch_period_the_service_pays_for_new_miners_without_a_code():
+    r, _, sponsor, calls, _, state = make_sponsored()
+    assert r.info()["open"] and not r.info()["launch_period"] and r.info()["sponsored_left"] == 3
+    code, body = ireq(r, "5Alice", "1.1.1.1")  # no code needed any more
+    assert code == 200 and body["sponsored_left"] == 2
+    assert ireq(r, "5Bob", "1.1.1.1")[0] == 429  # one per IP and day
+    assert ireq(r, "5Bob", "2.2.2.2")[0] == 200
+    assert ireq(r, "5Alice", "1.1.1.1") == (200, {"hotkey": "5Alice", "already": True})
+    assert calls == ["5Alice", "5Bob"]
+
+
+def test_it_never_drives_the_fee_up_or_pays_too_much():
+    r, _, _, calls, _, state = make_sponsored(regs=3)
+    code, body = ireq(r, "5Alice", "1.1.1.1")
+    assert code == 429 and "minutes" in body["error"]  # a 4th registration in the interval would double it
+    state["regs"], state["fee"] = 0, 3 * 10**9
+    assert ireq(r, "5Alice", "1.1.1.1")[0] == 429  # above the 2 ICT it pays at most
+    state["fee"] = 10**9
+    assert ireq(r, "5Alice", "1.1.1.1")[0] == 200
+    assert calls == ["5Alice"]
+
+
+def test_the_sponsorship_ends_after_the_cap_and_codes_count_towards_it():
+    r, book, sponsor, calls, clock, state = make_sponsored(cap=2, launch=True)
+    c = book.create(1)[0]
+    assert ireq(r, "5Alice", "1.1.1.1", c)[0] == 200  # launch period, with a code
+    assert sponsor.left() == 1
+    state["launch"] = False
+    assert ireq(r, "5Bob", "2.2.2.2")[0] == 200
+    code, body = ireq(r, "5Carol", "3.3.3.3")
+    assert code == 410 and "own ICT" in body["error"]
+    assert not r.info()["open"] and r.info()["sponsored_left"] == 0
+    assert calls == ["5Alice", "5Bob"]
+
+
+def test_sponsorship_survives_a_restart(tmp_path):
+    p = str(tmp_path / "s.json")
+    s = Sponsorship(p, 1000)
+    s.record("5Alice")
+    assert Sponsorship(p, 1000).left() == 999
