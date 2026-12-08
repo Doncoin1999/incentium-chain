@@ -76,7 +76,8 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     //     existing accounts can lock themselves to a post-quantum key (RejectPqLocked added to
     //     version 0, zero bytes).
     //     (Testnet goes 18 -> 20; mainnet 19 -> 20. Same post-quantum code on both.)
-    spec_version: 20,
+    //     21: each subnet earns issuance by the ICT in its pool, up to a cap.
+    spec_version: 21,
     impl_version: 1,
     apis: apis::RUNTIME_API_VERSIONS,
     // 2: the transaction extensions changed (EthSetOrigin added).
