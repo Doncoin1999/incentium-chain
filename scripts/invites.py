@@ -18,6 +18,8 @@ miner that retries after a network error is not refused.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
 import hashlib
 import json
 import os
@@ -58,9 +60,29 @@ class InviteBook:
         self.path, self.now, self.max_failures = path, now, max_failures_per_day
         self.lock = threading.RLock()
         self.data = {"codes": {}, "failures": {}, "pending": {}}
-        if path and os.path.exists(path):
-            with open(path) as f:
-                self.data.update(json.load(f))
+        self._reload()
+
+    def _reload(self):
+        """Read the file again: the operator adds codes with this script while the registration
+        service runs, so the service must never work from (or write back) an old copy."""
+        if self.path and os.path.exists(self.path):
+            with open(self.path) as f:
+                self.data = {"codes": {}, "failures": {}, "pending": {}, **json.load(f)}
+
+    @contextlib.contextmanager
+    def _locked(self):
+        """One writer at a time, across processes (the service and this script) and threads."""
+        with self.lock:
+            if not self.path:
+                yield
+                return
+            with open(self.path + ".lock", "a") as lf:
+                fcntl.flock(lf, fcntl.LOCK_EX)
+                try:
+                    self._reload()
+                    yield
+                finally:
+                    fcntl.flock(lf, fcntl.LOCK_UN)
 
     # -- storage
     def save(self):
@@ -73,7 +95,7 @@ class InviteBook:
 
     # -- the operator
     def create(self, n: int, note: str = "") -> list[str]:
-        with self.lock:
+        with self._locked():
             out = []
             while len(out) < n:
                 c = new_code()
@@ -86,7 +108,7 @@ class InviteBook:
             return out
 
     def revoke(self, code: str) -> bool:
-        with self.lock:
+        with self._locked():
             e = self.data["codes"].get(digest(code))
             if not e or e["hotkey"]:
                 return False
@@ -100,6 +122,8 @@ class InviteBook:
     # -- the registration service
     def blocked(self, ip: str) -> str | None:
         """Too many wrong codes from this address in the last 24 h."""
+        with self._locked():
+            pass
         t = self.now()
         recent = [x for x in self.data["failures"].get(ip, []) if t - x < DAY]
         if len(recent) >= self.max_failures:
@@ -108,7 +132,7 @@ class InviteBook:
 
     def check(self, code: str, hotkey: str, ip: str) -> str | None:
         """None if `code` may register `hotkey`; otherwise the reason (and the failure counts)."""
-        with self.lock:
+        with self._locked():
             e = self.data["codes"].get(digest(code)) if normalise(code) else None
             if e and not e["revoked"] and e["hotkey"] in (None, hotkey):
                 return None
@@ -122,7 +146,7 @@ class InviteBook:
             return "That invite code is not valid. Check it and try again."
 
     def use(self, code: str, hotkey: str) -> None:
-        with self.lock:
+        with self._locked():
             e = self.data["codes"][digest(code)]
             e["hotkey"], e["used"] = hotkey, int(self.now())
             self.data["pending"].pop(hotkey, None)
@@ -130,7 +154,7 @@ class InviteBook:
 
     def wait(self, hotkey: str, contact: dict, ip: str) -> None:
         """Keep a request without a code for the operator to approve by hand."""
-        with self.lock:
+        with self._locked():
             c = {k: str(contact.get(k, ""))[:n] for k, n in (("name", 100), ("email", 200), ("note", 500))}
             self.data["pending"][hotkey] = {**c, "ip": ip, "at": int(self.now())}
             # Bounded: the oldest requests go first if someone floods the list.
@@ -141,7 +165,7 @@ class InviteBook:
             self.save()
 
     def done(self, hotkey: str) -> None:
-        with self.lock:
+        with self._locked():
             if self.data["pending"].pop(hotkey, None) is not None:
                 self.save()
 

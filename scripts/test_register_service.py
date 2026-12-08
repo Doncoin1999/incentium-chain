@@ -211,3 +211,16 @@ def test_sponsorship_survives_a_restart(tmp_path):
     s = Sponsorship(p, 1000)
     s.record("5Alice")
     assert Sponsorship(p, 1000).left() == 999
+
+
+def test_codes_made_while_the_service_runs_are_seen_and_kept(tmp_path):
+    p = str(tmp_path / "book.json")
+    service_book = InviteBook(p)                 # the running service
+    r = Registrar(GEN, lambda hk: 5, verify, lambda hk: False, lambda: True,
+                  lambda a: a.startswith("5"), Limits(None, 50), "mainnet", service_book)
+    first = InviteBook(p).create(1)[0]           # the operator, in another process, later
+    assert ireq(r, "5Mallory", "6.6.6.6", "ICT-2222-2222")[0] == 403  # the service saves a failure
+    second = InviteBook(p).create(1)[0]
+    assert ireq(r, "5Alice", "1.1.1.1", first)[0] == 200   # not lost by that save
+    assert ireq(r, "5Bob", "2.2.2.2", second)[0] == 200
+    assert len(InviteBook(p).rows()) == 2
