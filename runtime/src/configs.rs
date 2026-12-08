@@ -452,9 +452,9 @@ parameter_types! {
     pub const PoolMinTrade: u128 = UNIT / 100;
 }
 
-/// What the start-price formula needs: the ICT a day the average subnet other than SN0
-/// receives (all issuance less SN0's floor, shared by the subnets; the fund's share comes out
-/// of SN0's part) and the days until ICT's next halving.
+/// What the start-price formula needs: the ICT a day a fully staked subnet other than SN0
+/// receives (its cap, or less when the subnets together would pass SN0's floor; the fund's
+/// share comes out of SN0's part) and the days until ICT's next halving.
 pub struct PoolIssuance;
 impl pallet_subnet_pools::IssuanceInfo for PoolIssuance {
     fn subnet_ict_per_day() -> u128 {
@@ -463,7 +463,8 @@ impl pallet_subnet_pools::IssuanceInfo for PoolIssuance {
         let floor = pallet_ict_consensus::Sn0FloorPpm::<Runtime>::get() as u128;
         let others_ppm = 1_000_000u128.saturating_sub(floor.min(1_000_000));
         let n = (pallet_subnet_registry::SubnetCount::<Runtime>::get() as u128).max(1);
-        per_day * others_ppm / 1_000_000 / n
+        let cap = pallet_ict_consensus::SubnetCapPpm::<Runtime>::get() as u128;
+        per_day * cap.min(others_ppm / n) / 1_000_000
     }
     fn days_to_ict_halving() -> u64 {
         let halvings = pallet_ict_emission::Halvings::<Runtime>::get();

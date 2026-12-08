@@ -79,7 +79,7 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     //     pipeline version 1 with AuthorizePq first, switched off until `pqAccounts.setEnabled`;
     //     existing accounts can lock themselves to a post-quantum key (RejectPqLocked added to
     //     version 0, zero bytes).
-    spec_version: 20,
+    spec_version: 21,
     impl_version: 1,
     apis: apis::RUNTIME_API_VERSIONS,
     // 2: the transaction extensions changed (EthSetOrigin added).

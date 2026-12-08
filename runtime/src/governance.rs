@@ -159,7 +159,8 @@ impl<O: Into<Result<CustomOrigin, O>> + From<CustomOrigin>> frame_support::trait
 /// The calls the Parameters track may make, each within the bounds its own pallet enforces:
 /// emission shares (fund, block producers, endpoints), the endpoint register's deposit, minimum
 /// score and operator cap, subnet spacing and count, SN0's model list (G, tolerance, status, pinned hash), the block producers' count and staking
-/// minimums, and Alpha's required return (start prices) and bonus share for new subnets.
+/// minimums, Alpha's required return (start prices) and bonus share for new subnets, and each
+/// subnet's issuance cap and full stake.
 /// Everything else (runtime upgrades, the subnet emergency brake, the swap attestation, ending
 /// the genesis keys' reserve) stays on the Root track.
 pub struct ParameterCalls;
@@ -187,6 +188,7 @@ impl frame_support::traits::Contains<RuntimeCall> for ParameterCalls {
                 | RuntimeCall::SubnetPools(
                     Pools::set_required_return { .. } | Pools::set_next_bonus_ppm { .. }
                 )
+                | RuntimeCall::Consensus(pallet_ict_consensus::Call::set_subnet_claim_params { .. })
         )
     }
 }

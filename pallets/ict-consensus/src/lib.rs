@@ -8,10 +8,13 @@
 //!   validators by dividends. With no usable weights the pot carries over.
 //! - Once subnet registration has unlocked (subnet registration specification, 25 Nov 2026):
 //!   - validators of SN1 and later stake on their own subnet (`stake_subnet`);
-//!   - each epoch the pot is shared between SN0 and the other subnets. The other subnets'
-//!     combined share ramps from 0 to its maximum over 180 days from the unlock, shared by
-//!     their stake. SN0 keeps at least `Sn0FloorPpm` of all issuance (50 %, a protected
-//!     parameter: only the Protected track changes it). The development fund's, block
+//!   - each epoch the pot is shared between SN0 and the other subnets (decided 8 Dec 2026).
+//!     Each subnet claims `SubnetCapPpm` of all issuance (6.25 %) times its stake as a share
+//!     of `SubnetFullStake` (100,000 ICT), at most 1; its stake is the ICT in its pool as a
+//!     moving average (`StakeAvg`, mean age 15 days). If the claims add up to more than what
+//!     SN0's floor leaves (50 %), every claim is scaled down by the same factor. SN0 gets the
+//!     rest and never less than `Sn0FloorPpm` of all issuance (50 %, a protected parameter:
+//!     only the Protected track changes it). Cap and full stake are on the Parameters track. The development fund's, block
 //!     producers' and endpoints' shares come out of SN0's part only (`SubnetsShare`, read by
 //!     `ict-emission`), so the other subnets' part is not reduced;
 //!   - SN1 and later pay 50 % to miners, 38 % to validators and 12 % to the owner;
@@ -53,7 +56,12 @@ pub trait AlphaHooks<AccountId> {
     /// Alpha `who` holds in the subnet, on all hotkeys (votes).
     fn staker_alpha(netuid: u16, who: &AccountId) -> u128;
     /// One settled epoch of `blocks` blocks: issue Alpha, pay the bonus by these ICT payments.
-    fn on_epoch(netuid: u16, blocks: u32, miners: &[(AccountId, u128)], validators: &[(AccountId, u128)]);
+    fn on_epoch(
+        netuid: u16,
+        blocks: u32,
+        miners: &[(AccountId, u128)],
+        validators: &[(AccountId, u128)],
+    );
     /// Pay validator `hotkey` `amount` ICT from `source`: its take, the rest to its stakers.
     fn pay_validator(netuid: u16, source: &AccountId, hotkey: &AccountId, amount: u128) -> bool;
     /// The subnet was closed.
@@ -106,8 +114,17 @@ pub mod pallet {
     /// SN1 and later: miners 50 %, validators 38 %, owner 12 % of the subnet's slice.
     pub const SUBNET_MINER_PPM: u128 = 500_000;
     pub const SUBNET_OWNER_PPM: u128 = 120_000;
-    /// The other subnets' share ramps in over 180 days from the unlock.
-    pub const EMISSION_RAMP_BLOCKS: u128 = 180 * ict_economics::BLOCKS_PER_DAY as u128;
+    /// A subnet's claim before scaling: 6.25 % of all issuance at full stake (decided
+    /// 8 Dec 2026; 50 % shared by the first 8 slots). Parameters track.
+    pub const DEFAULT_SUBNET_CAP_PPM: u32 = 62_500;
+    /// Stake (ICT in the pool, moving average) at which a subnet claims its full cap.
+    pub const DEFAULT_SUBNET_FULL_STAKE: u128 = 100_000 * ict_economics::UNIT;
+    /// Mean age of the stake average: 15 days, like a 30-day simple average. New stake
+    /// counts 63 % after 15 days, 86 % after 30 and 95 % after 45.
+    pub const STAKE_AVG_DAYS: u64 = 15;
+    /// Bounds the Parameters track may set: cap up to 50 %, full stake at least 1,000 ICT.
+    pub const MAX_SUBNET_CAP_PPM: u32 = 500_000;
+    pub const MIN_SUBNET_FULL_STAKE: u128 = 1_000 * ict_economics::UNIT;
     /// Upper bound of subnets queued for settlement (the registry's cap limit).
     pub const MAX_PENDING: u32 = pallet_subnet_registry::MAX_SUBNETS_LIMIT as u32;
 
@@ -216,6 +233,29 @@ pub mod pallet {
     #[pallet::storage]
     pub type Sn0FloorPpm<T> = StorageValue<_, u32, ValueQuery, DefaultSn0Floor>;
 
+    #[pallet::type_value]
+    pub fn DefaultSubnetCap() -> u32 {
+        DEFAULT_SUBNET_CAP_PPM
+    }
+
+    /// Each subnet's claim at full stake, in ppm of all issuance (6.25 %). Parameters track.
+    #[pallet::storage]
+    pub type SubnetCapPpm<T> = StorageValue<_, u32, ValueQuery, DefaultSubnetCap>;
+
+    #[pallet::type_value]
+    pub fn DefaultSubnetFullStake() -> u128 {
+        DEFAULT_SUBNET_FULL_STAKE
+    }
+
+    /// Stake at which a subnet claims its full cap (100,000 ICT). Parameters track.
+    #[pallet::storage]
+    pub type SubnetFullStake<T> = StorageValue<_, u128, ValueQuery, DefaultSubnetFullStake>;
+
+    /// Each subnet's stake (the ICT in its pool) as a moving average, updated when an epoch
+    /// is settled. A new subnet starts at 0 and grows into its stake.
+    #[pallet::storage]
+    pub type StakeAvg<T> = StorageMap<_, Twox64Concat, NetUid, u128, ValueQuery>;
+
     /// Share of all issuance that goes to SN1 and later in the current epoch, in ppm. Set when
     /// an epoch is settled, for the next one; `ict-emission` reads it to take the fund's,
     /// block producers' and endpoints' shares from SN0's part only.
@@ -238,6 +278,11 @@ pub mod pallet {
         /// SN0's floor was changed on the Protected track.
         Sn0FloorSet {
             ppm: u32,
+        },
+        /// The subnets' cap and full stake were changed on the Parameters track.
+        SubnetClaimParamsSet {
+            cap_ppm: u32,
+            full_stake: u128,
         },
         Staked {
             who: T::AccountId,
@@ -318,6 +363,8 @@ pub mod pallet {
         ShareTooHigh,
         /// Use `stake` / `unstake` for SN0.
         UseSn0Calls,
+        /// Cap above 50 % or full stake below 1,000 ICT.
+        ClaimParamsOutOfBounds,
     }
 
     #[pallet::hooks]
@@ -346,9 +393,10 @@ pub mod pallet {
             Self::begin_settle(epoch - 2);
             // Every validator is a neuron, so n bounds both the rows and the payouts.
             <T as Config>::WeightInfo::settle(neurons, neurons).saturating_add(
+                // Per subnet: its stake, its average and claim (read and write), its slice.
                 T::DbWeight::get().reads_writes(
-                    2 + 2 * pallet_subnet_registry::SubnetCount::<T>::get() as u64,
-                    2,
+                    2 + 4 * pallet_subnet_registry::SubnetCount::<T>::get() as u64,
+                    2 + pallet_subnet_registry::SubnetCount::<T>::get() as u64,
                 ),
             )
         }
@@ -501,6 +549,29 @@ pub mod pallet {
             Self::deposit_event(Event::Sn0FloorSet { ppm });
             Ok(())
         }
+
+        /// Set each subnet's cap (ppm of all issuance) and the stake at which it is reached
+        /// (Parameters track). SN0's floor still bounds what the subnets get together.
+        #[pallet::call_index(7)]
+        #[pallet::weight(T::DbWeight::get().writes(2))]
+        pub fn set_subnet_claim_params(
+            origin: OriginFor<T>,
+            cap_ppm: u32,
+            full_stake: u128,
+        ) -> DispatchResult {
+            ensure_root(origin)?;
+            ensure!(
+                cap_ppm <= MAX_SUBNET_CAP_PPM && full_stake >= MIN_SUBNET_FULL_STAKE,
+                Error::<T>::ClaimParamsOutOfBounds
+            );
+            SubnetCapPpm::<T>::put(cap_ppm);
+            SubnetFullStake::<T>::put(full_stake);
+            Self::deposit_event(Event::SubnetClaimParamsSet {
+                cap_ppm,
+                full_stake,
+            });
+            Ok(())
+        }
     }
 
     impl<T: Config> Pallet<T> {
@@ -592,20 +663,85 @@ pub mod pallet {
             }
         }
 
-        /// Share of all issuance that SN1 and later subnets get together now, in ppm: 0 before
-        /// the unlock, then rising linearly over 180 days to `PPM - Sn0FloorPpm`.
-        pub fn others_share_ppm() -> u128 {
-            let Some(unlocked) = pallet_subnet_registry::UnlockedAt::<T>::get() else {
-                return 0;
-            };
-            if !pallet_subnet_registry::Phase2Enabled::<T>::get() {
-                return 0;
+        /// True once subnet registration has unlocked and the other subnets are paid.
+        fn subnets_paid() -> bool {
+            pallet_subnet_registry::UnlockedAt::<T>::get().is_some()
+                && pallet_subnet_registry::Phase2Enabled::<T>::get()
+        }
+
+        /// The ICT that counts as a subnet's stake now: its pool's ICT (the held auction ICT
+        /// while the pool is closed), or its ICT stake for subnets without an Alpha pool.
+        fn stake_now(netuid: NetUid) -> u128 {
+            if T::Alpha::active(netuid) {
+                T::Alpha::stake_ict(netuid)
+            } else {
+                SubnetTotalStake::<T>::get(netuid)
             }
-            let now: u64 = polkadot_sdk::frame_system::Pallet::<T>::block_number().saturated_into();
-            let elapsed = now.saturating_sub(unlocked as u64) as u128;
-            let ramp = mul_div(PPM, elapsed, EMISSION_RAMP_BLOCKS).min(PPM);
-            let max = PPM.saturating_sub((Sn0FloorPpm::<T>::get() as u128).min(PPM));
-            mul_div(max, ramp, PPM)
+        }
+
+        /// Epochs in the stake average's mean age (15 days of epochs, at least 1).
+        fn avg_epochs() -> u128 {
+            let len = (<T as pallet_weights::Config>::EpochLength::get() as u64).max(1);
+            ((STAKE_AVG_DAYS * ict_economics::BLOCKS_PER_DAY) / len).max(1) as u128
+        }
+
+        /// Move every subnet's stake average one epoch towards its stake now, and drop the
+        /// averages of subnets that no longer exist. Called once per settled epoch.
+        pub fn update_stake_averages() {
+            let n = Self::avg_epochs();
+            let gone: Vec<NetUid> = StakeAvg::<T>::iter_keys()
+                .filter(|k| *k == SN0 || !Subnets::<T>::contains_key(k))
+                .collect();
+            for k in gone {
+                StakeAvg::<T>::remove(k);
+            }
+            for netuid in Subnets::<T>::iter_keys().filter(|k| *k != SN0) {
+                let now = Self::stake_now(netuid);
+                let avg = StakeAvg::<T>::get(netuid);
+                let next = if now >= avg {
+                    avg + (now - avg) / n
+                } else {
+                    avg - (avg - now).div_ceil(n)
+                };
+                if next == 0 {
+                    StakeAvg::<T>::remove(netuid);
+                } else {
+                    StakeAvg::<T>::insert(netuid, next);
+                }
+            }
+        }
+
+        /// Each paid subnet's share of all issuance, in ppm (decided 8 Dec 2026):
+        /// claim = cap x min(average stake / full stake, 1); if the claims add up to more than
+        /// `PPM - Sn0FloorPpm`, all are scaled down by the same factor. Subnets that claim
+        /// nothing are left out. Empty before the unlock.
+        pub fn subnet_shares() -> Vec<(NetUid, u128)> {
+            if !Self::subnets_paid() {
+                return Vec::new();
+            }
+            let cap = SubnetCapPpm::<T>::get() as u128;
+            let full = SubnetFullStake::<T>::get().max(1);
+            let mut claims: Vec<(NetUid, u128)> = Subnets::<T>::iter_keys()
+                .filter(|k| *k != SN0)
+                .map(|k| (k, mul_div(cap, StakeAvg::<T>::get(k).min(full), full)))
+                .filter(|(_, c)| *c > 0)
+                .collect();
+            claims.sort_by_key(|(k, _)| *k);
+            let total: u128 = claims.iter().map(|(_, c)| *c).sum();
+            let room = PPM.saturating_sub((Sn0FloorPpm::<T>::get() as u128).min(PPM));
+            if total <= room {
+                return claims;
+            }
+            claims
+                .into_iter()
+                .map(|(k, c)| (k, mul_div(c, room, total)))
+                .collect()
+        }
+
+        /// Share of all issuance that SN1 and later subnets get together now, in ppm: the sum
+        /// of their shares, never more than `PPM - Sn0FloorPpm`.
+        pub fn others_share_ppm() -> u128 {
+            Self::subnet_shares().iter().map(|(_, s)| *s).sum()
         }
 
         /// The other subnets' share of the pot when they get `share` of all issuance and
@@ -620,52 +756,21 @@ pub mod pallet {
             mul_div(share.min(PPM), PPM, pot).min(PPM)
         }
 
-        /// Whether any subnet besides SN0 has stake (and so can be paid).
-        fn any_staked_subnet() -> bool {
-            Subnets::<T>::iter_keys().filter(|n| *n != SN0).any(|n| {
-                if T::Alpha::active(n) {
-                    T::Alpha::stake_ict(n) > 0
-                } else {
-                    SubnetTotalStake::<T>::get(n) > 0
-                }
-            })
-        }
-
-        /// How the pot is shared this epoch: SN0 first, then each staked subnet by its stake.
-        /// Subnets without stake get nothing; if none has stake, SN0 gets the whole pot. The
-        /// subnets get their share of issuance now, of the pot as minted (`SubnetsShare`).
+        /// How the pot is shared this epoch: each subnet's share of issuance (`subnet_shares`),
+        /// taken from the pot as minted (`SubnetsShare`), and SN0 the rest. If no subnet
+        /// claims anything, SN0 gets the whole pot.
         pub fn allocation(pot: u128) -> Vec<(NetUid, u128)> {
-            let share =
-                Self::others_pot_ppm(Self::others_share_ppm(), SubnetsShare::<T>::get() as u128);
-            let staked: Vec<(NetUid, u128)> = if share == 0 {
-                Vec::new()
-            } else {
-                Subnets::<T>::iter_keys()
-                    .filter(|n| *n != SN0)
-                    .map(|n| {
-                        let st = if T::Alpha::active(n) {
-                            T::Alpha::stake_ict(n)
-                        } else {
-                            SubnetTotalStake::<T>::get(n)
-                        };
-                        (n, st)
-                    })
-                    .filter(|(_, st)| *st > 0)
-                    .collect()
-            };
-            let total: u128 = staked.iter().map(|(_, s)| *s).sum();
-            if total == 0 {
-                return alloc::vec![(SN0, pot)];
-            }
-            let others = mul_div(pot, share, PPM);
-            let mut out = Vec::with_capacity(staked.len() + 1);
+            let minted = SubnetsShare::<T>::get() as u128;
+            let mut out = alloc::vec![(SN0, pot)];
             let mut given = 0u128;
-            for (n, st) in staked {
-                let slice = mul_div(others, st, total);
+            for (netuid, share) in Self::subnet_shares() {
+                // A subnet with a share settles even when its slice rounds to nothing (its
+                // weights are used and, with an Alpha pool, its Alpha is issued).
+                let slice = mul_div(pot, Self::others_pot_ppm(share, minted), PPM).min(pot - given);
                 given += slice;
-                out.push((n, slice));
+                out.push((netuid, slice));
             }
-            out.insert(0, (SN0, pot - given));
+            out[0].1 = pot - given;
             out
         }
 
@@ -686,6 +791,9 @@ pub mod pallet {
             );
             LastSettled::<T>::put(we);
             let unlocked = pallet_subnet_registry::Phase2Enabled::<T>::get();
+            if Self::subnets_paid() {
+                Self::update_stake_averages();
+            }
             let plan = Self::allocation(pot);
             let mut planned = alloc::collections::BTreeSet::new();
             let mut queue: Vec<(NetUid, u128)> = Vec::new();
@@ -712,12 +820,7 @@ pub mod pallet {
                 PendingSettle::<T>::put((we, BoundedVec::truncate_from(queue)));
             }
             // The subnets' share of issuance for the next epoch.
-            let next = if Self::others_share_ppm() > 0 && Self::any_staked_subnet() {
-                Self::others_share_ppm()
-            } else {
-                0
-            };
-            SubnetsShare::<T>::put(next as u32);
+            SubnetsShare::<T>::put(Self::others_share_ppm() as u32);
         }
 
         /// Settle the next queued subnet. Returns its neuron count, or `None` if none waits.
@@ -763,11 +866,14 @@ pub mod pallet {
             // A new Alpha subnet has no Alpha yet, so no validator would count and nobody would
             // ever be paid the bonus that creates the first Alpha. Until some Alpha is staked
             // in the subnet, every validator that revealed weights counts equally.
-            let alpha_bootstrap = netuid != SN0
-                && T::Alpha::active(netuid)
-                && T::Alpha::total_alpha(netuid) == 0;
+            let alpha_bootstrap =
+                netuid != SN0 && T::Alpha::active(netuid) && T::Alpha::total_alpha(netuid) == 0;
             for (v, row) in rows {
-                let st = if alpha_bootstrap { 1 } else { Self::stake_on(netuid, &v) };
+                let st = if alpha_bootstrap {
+                    1
+                } else {
+                    Self::stake_on(netuid, &v)
+                };
                 if st == 0 || pallet_work_verify::Pallet::<T>::is_banned(&v) {
                     continue;
                 }
@@ -863,7 +969,9 @@ pub mod pallet {
                     }
                     let amt = mul_div(to_miners, *inc, PPM);
                     if Self::pay(&pot_acct, &hk, amt, launch, netuid == SN0) {
-                        pallet_subnet_registry::Pallet::<T>::note_neuron_paid(netuid, uid as u16, amt);
+                        pallet_subnet_registry::Pallet::<T>::note_neuron_paid(
+                            netuid, uid as u16, amt,
+                        );
                         paid += amt;
                         miners += 1;
                         if alpha {
