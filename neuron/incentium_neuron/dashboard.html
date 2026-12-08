@@ -116,6 +116,8 @@ details summary{cursor:pointer;color:var(--muted)}
       <h2>Running</h2>
       <p class="note">Keep the computer switched on, plugged in and online. On a laptop, keep the lid open. Incentium starts by itself when you log in.</p>
       <button id="pause" class="ghost">Pause</button>
+      <p class="note" style="margin-top:16px">Network: <b id="netname">–</b>. <span id="netnote"></span></p>
+      <button id="switchnet" class="ghost">Switch network</button>
       <details style="margin-top:16px"><summary>Your miner address</summary><pre id="addr"></pre></details>
       <details style="margin-top:8px"><summary>Activity</summary><pre id="log"></pre></details>
     </section>
@@ -177,6 +179,9 @@ function render(s) {
         : "This computer can run a larger model. It is used once the network opens that tier.")
     : "";
   $("pause").textContent = s.paused ? "Resume" : "Pause";
+  $("netname").textContent = s.network === "mainnet" ? "Mainnet" : "Testnet";
+  $("netnote").textContent = s.network === "mainnet" ? "ICT earned here is real." : "Testnet ICT has no value.";
+  $("switchnet").textContent = s.network === "mainnet" ? "Switch to testnet" : "Switch to mainnet";
   $("addr").textContent = s.address + (s.uid != null ? `\nuid ${s.uid} in SN0` : "");
   $("log").textContent = s.log.slice().reverse().join("\n");
 }
@@ -209,6 +214,15 @@ $("showphrase").addEventListener("click", async () => {
 $("stored").addEventListener("change", (e) => { $("backupdone").disabled = !e.target.checked; });
 $("backupdone").addEventListener("click", async () => { await post("/api/backup/done"); $("phrase").replaceChildren(); tick(); });
 $("pause").addEventListener("click", async () => { await post("/api/pause", {paused: !S.paused}); tick(); });
+$("switchnet").addEventListener("click", async () => {
+  const to = S.network === "mainnet" ? "testnet" : "mainnet";
+  const why = to === "mainnet"
+    ? "Mine on mainnet, where ICT is real? Until 1 January 2027 you need an invite code (or approval) to join."
+    : "Mine on the testnet instead? Testnet ICT has no value. Your key stays the same.";
+  if (!confirm(why)) return;
+  await post("/api/network", {network: to});
+  tick();
+});
 $("chaton").addEventListener("change", async (e) => { await post("/api/chat", {enabled: e.target.checked}); tick(); });
 </script>
 </body>

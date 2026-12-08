@@ -20,7 +20,11 @@ function Install-IncentiumNode {
 
   $Repo    = if ($env:INCENTIUM_REPO)    { $env:INCENTIUM_REPO }    else { 'incentium/incentium-chain' }
   $Branch  = if ($env:INCENTIUM_BRANCH)  { $env:INCENTIUM_BRANCH }  else { 'main' }
-  $Network = if ($env:INCENTIUM_NETWORK) { $env:INCENTIUM_NETWORK } else { 'testnet' }
+  # New installs mine on mainnet. $env:INCENTIUM_NETWORK='testnet' (or 'mainnet') also moves an
+  # existing install; without it, an update keeps the network the node already uses.
+  $Network = if ($env:INCENTIUM_NETWORK) { $env:INCENTIUM_NETWORK } else { 'mainnet' }
+  $NetExplicit = if ($env:INCENTIUM_NETWORK) { '1' } else { '0' }
+  if ($Network -notin @('mainnet', 'testnet')) { throw "INCENTIUM_NETWORK must be mainnet or testnet (got $Network)" }
   $D       = Join-Path $env:USERPROFILE '.incentium-node'
   $Port    = 7777
   $Startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'Incentium Node.lnk'
@@ -195,10 +199,12 @@ function Install-IncentiumNode {
   Say 'Saving settings'
   $cfgPy = @'
 import json, os, secrets, sys
-home, network, llama, port = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+home, network, llama, port, explicit = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5] == "1"
 p = os.path.join(home, "config.json")
 c = json.load(open(p)) if os.path.exists(p) else {}
 c.setdefault("token", secrets.token_urlsafe(24))
+if explicit and c.get("network") not in (None, network):
+    c["network"], c["request"], c["day"] = network, None, {}
 c.setdefault("network", network)
 c["llama_server"], c["port"] = llama, port
 with open(p + ".tmp", "w") as f:
@@ -207,7 +213,7 @@ os.replace(p + ".tmp", p)
 print(c["token"])
 '@
   [IO.File]::WriteAllText("$D\save-config.py", $cfgPy)
-  $Token = (& $Py "$D\save-config.py" $D $Network $Llama $Port | Select-Object -Last 1)
+  $Token = (& $Py "$D\save-config.py" $D $Network $Llama $Port $NetExplicit | Select-Object -Last 1)
   if ($LASTEXITCODE -ne 0 -or -not $Token) { Fail 'could not save the settings' }
   $Token = $Token.Trim()
   $Url = "http://127.0.0.1:$Port/?t=$Token"

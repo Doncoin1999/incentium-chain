@@ -195,6 +195,14 @@ def test_node_end_to_end(monkeypatch):
         assert wait_for(lambda: node.st.phase == "paused" and node.llama is None)
         call("POST", "/api/pause", {"paused": False}, token=tok)
         assert wait_for(lambda: node.st.phase == "mining")
+        # switching network on the dashboard: same key, the node reconnects without a restart
+        assert call("POST", "/api/network", {"network": "devnet"}, token=tok)[0] == 400
+        assert cfg["network"] == "testnet"
+        assert call("POST", "/api/network", {"network": "mainnet"}, token=tok)[0] == 200
+        assert cfg["network"] == "mainnet" and cfg["request"] is None
+        assert wait_for(lambda: any("switching to mainnet" in x for x in node.st.log)), list(node.st.log)
+        assert wait_for(lambda: node.st.phase == "mining"), (node.st.phase, list(node.st.log))
+        assert json.loads(call("GET", "/api/status", token=tok)[2])["network"] == "mainnet"
     finally:
         node.shutdown()
         srv.shutdown()

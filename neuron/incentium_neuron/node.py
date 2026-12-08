@@ -417,10 +417,21 @@ class Node:
             raise RuntimeError(why)
         self.st.say(f"{h.cpu}, {h.ram_gb:.0f} GB memory{', ' + h.gpu if h.gpu else ''}: up to tier {h.max_tier()}")
         self.connect()
+        net_in_use = self.cfg["network"]
         miner = None
         validators, looked = [], 0.0
         last_check = 0.0
         while not self.stop.is_set():
+            if self.cfg["network"] != net_in_use:
+                # Switched on the dashboard: same key and model, another chain.
+                net_in_use = self.cfg["network"]
+                self.st.say(f"switching to {net_in_use}")
+                self.st.set(phase="connecting", message=f"Connecting to {net_in_use}…", uid=None,
+                            declared_tier=None, validators=0, free=None, locked=None, rpc="")
+                self.chain = None
+                self.connect()
+                miner, validators, looked, last_check = None, [], 0.0, 0.0
+                continue
             if self.cfg["paused"]:
                 self.stop_llama()
                 self.keep_awake(False)
@@ -651,6 +662,15 @@ def make_handler(node: Node):
             if p == "/api/chat":
                 cfg.set(chat=bool(body.get("enabled")))
                 return self.send(200, {"ok": True})
+            if p == "/api/network":
+                net = str(body.get("network", ""))
+                if net not in NETWORKS:
+                    return self.send(400, {"error": "unknown network"})
+                if net != cfg["network"]:
+                    # A request waiting on one network means nothing on the other.
+                    cfg.set(network=net, request=None, day={})
+                    node.wake.set()
+                return self.send(200, {"ok": True, "network": net})
             if p == "/api/pause":
                 cfg.set(paused=bool(body.get("paused")))
                 node.wake.set()

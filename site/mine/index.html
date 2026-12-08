@@ -291,6 +291,7 @@
 
   <h1>Mine ICT on your computer</h1>
   <p class="lede">Your computer answers small AI tasks with an open Qwen model. Validators check the answers, and the network pays in ICT. Setting it up is one line, and nothing needs an administrator password.</p>
+  <p>The node mines on <b>mainnet</b>, where ICT is real. Until 1 January 2027 new miners join with an invite code; without one, your request waits for approval. You can switch to the testnet, where ICT has no value, on the dashboard.</p>
 
   <nav class="jump" aria-label="Choose your computer"><a href="#mac">Mac</a><a href="#windows">Windows</a><a href="#linux">Linux</a></nav>
 
@@ -344,8 +345,10 @@
     </li>
     <li>
       <h2>Run this line</h2>
-      <div class="cmd"><code>curl -sSL https://git.incentium.org/incentium/incentium-chain/raw/branch/main/scripts/install-miner.sh | bash</code>
+      <p>Put your invite code in place of <code>ICT-XXXX-XXXX</code>.</p>
+      <div class="cmd"><code>curl -sSL https://git.incentium.org/incentium/incentium-chain/raw/branch/main/scripts/install-miner.sh | INCENTIUM_NETWORK=mainnet INCENTIUM_INVITE=ICT-XXXX-XXXX bash</code>
         <button class="copy" type="button">Copy</button></div>
+      <p class="small">For the testnet instead, leave out both settings.</p>
     </li>
     <li>
       <h2>Back up your key</h2>
@@ -378,7 +381,7 @@
       <p><code class="small">$env:INCENTIUM_UNINSTALL=1; irm https://git.incentium.org/incentium/incentium-chain/raw/branch/main/scripts/install-node.ps1 | iex</code></p>
     </div>
   </div>
-  <p class="small" style="margin-top:32px">The node runs on the Incentium testnet while the network is being tested. While it mines, it can also answer visitors on <a href="https://chat.incentium.org/">Incentium Chat</a>; you can switch that off on its dashboard.</p>
+  <p class="small" style="margin-top:32px">The node mines on mainnet by default. On the testnet it can also answer visitors on <a href="https://chat.incentium.org/">Incentium Chat</a>; you can switch that off on its dashboard. To install straight onto the testnet, put <code>INCENTIUM_NETWORK=testnet</code> before <code>bash</code> on a Mac, or run <code>$env:INCENTIUM_NETWORK='testnet'</code> first on Windows.</p>
 </div>
 <!-- ic:footer -->
 <style>

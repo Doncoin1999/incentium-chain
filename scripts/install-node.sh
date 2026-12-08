@@ -14,7 +14,10 @@ set -euo pipefail
 
 REPO="${INCENTIUM_REPO:-incentium/incentium-chain}"
 BRANCH="${INCENTIUM_BRANCH:-main}"
-NETWORK="${INCENTIUM_NETWORK:-testnet}"
+# New installs mine on mainnet. INCENTIUM_NETWORK=testnet (or mainnet) also moves an existing
+# install; without it, an update keeps the network the node already uses.
+NETWORK="${INCENTIUM_NETWORK:-mainnet}"
+NET_EXPLICIT="${INCENTIUM_NETWORK:+1}"
 D="$HOME/.incentium-node"
 LABEL="org.incentium.node"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
@@ -24,6 +27,7 @@ say()  { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 die()  { printf '\n\033[31mSomething went wrong: %s\033[0m\n' "$*" >&2; exit 1; }
 
 [ "$(uname -s)" = "Darwin" ] || die "this installer is for Mac. On Linux, use scripts/install-miner.sh."
+case "$NETWORK" in mainnet|testnet) ;; *) die "INCENTIUM_NETWORK must be mainnet or testnet (got $NETWORK)" ;; esac
 
 # ---------------------------------------------------------------- uninstall
 if [ "${1:-}" = "--uninstall" ]; then
@@ -123,12 +127,14 @@ fi
 
 # ---------------------------------------------------------------- settings (kept on update)
 say "Saving settings"
-"$PY" - "$D" "$NETWORK" "$LLAMA" "$PORT" <<'PYEOF'
+"$PY" - "$D" "$NETWORK" "$LLAMA" "$PORT" "${NET_EXPLICIT:-0}" <<'PYEOF'
 import json, os, secrets, sys
-home, network, llama, port = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+home, network, llama, port, explicit = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5] == "1"
 p = os.path.join(home, "config.json")
 c = json.load(open(p)) if os.path.exists(p) else {}
 c.setdefault("token", secrets.token_urlsafe(24))
+if explicit and c.get("network") not in (None, network):
+    c["network"], c["request"], c["day"] = network, None, {}
 c.setdefault("network", network)
 c["llama_server"], c["port"] = llama, port
 fd = os.open(p + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)

@@ -17,8 +17,14 @@
 # Run it again at any time to update or move to a higher tier; your key is kept.
 set -euo pipefail
 
-RPC="${INCENTIUM_RPC:-wss://testnet-rpc.incentium.org}"
-REGISTER="${INCENTIUM_REGISTER:-https://register.incentium.org}"
+# INCENTIUM_NETWORK=mainnet sets the mainnet RPC and registration service (with INCENTIUM_INVITE).
+case "${INCENTIUM_NETWORK:-testnet}" in
+  mainnet) DEF_RPC=wss://rpc.incentium.org; DEF_REGISTER=https://register-mainnet.incentium.org ;;
+  testnet) DEF_RPC=wss://testnet-rpc.incentium.org; DEF_REGISTER=https://register.incentium.org ;;
+  *) echo "INCENTIUM_NETWORK must be mainnet or testnet" >&2; exit 1 ;;
+esac
+RPC="${INCENTIUM_RPC:-$DEF_RPC}"
+REGISTER="${INCENTIUM_REGISTER:-$DEF_REGISTER}"
 # Mainnet launch period: an invite code from the operator registers the miner at once.
 #   curl -sSL .../install-miner.sh | INCENTIUM_INVITE=ICT-XXXX-XXXX bash
 INVITE="${INCENTIUM_INVITE:-}"
