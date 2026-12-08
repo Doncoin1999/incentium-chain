@@ -63,7 +63,7 @@ With the 18% cap, the largest subnet's share stayed at or below 17.1% and the He
 ### 2.6 Recommended changes to the whitepaper
 
 1. **Alpha injection:** replace the fixed schedule with price-aware injection (Section 7).
-2. **Phase 2 allocation metric:** use the geometric mean of the pool's ICT reserve and Alpha market value, both as 30-day averages. Drop “net ICT staked”.
+2. **Phase 2 allocation metric:** use the geometric mean of the pool's ICT reserve and Alpha market value, both as 30-day averages. Drop “net ICT staked”. *(Superseded 8 Dec 2026: L is the ICT in the pool as a moving average, each subnet claims up to a cap and SN0 keeps the rest; Sections 6 and 8. The 18 % cap in Section 2.5 belongs to the earlier relative design.)*
 3. **Phase 3 fee metric:** count fees only on each account's net daily flow, so a same-day round trip counts as zero; keep the fee at 0.5% and lower the fee weight from 0.2 to 0.1 until organic volume is known.
 
 ### 2.7 Limitations
@@ -363,25 +363,25 @@ The page fills `min_alpha_out` / `min_ict_out` from the quote and a slippage lim
 
 ## 8. Modules `utility-metrics`, `payments` and `phase-control`
 
-`utility-metrics` decides each subnet's share of issuance in Phase 3 from on-chain data only (in Phase 2 the share follows ICT staked on each subnet, Section 6); `payments` pays user revenue out 50/38/12 like issuance; `phase-control` switches phases on.
+`utility-metrics` decides each subnet's share of issuance in Phase 3 from on-chain data only, with the same structure as Phase 2 (Section 6: each subnet claims up to `SubnetCapPpm` by its own scores, the claims together at most 1 − `Sn0FloorPpm`, SN0 the rest; rewritten 8 Dec 2026); `payments` pays user revenue out 50/38/12 like issuance; `phase-control` switches phases on.
 
 **Metrics, updated once per epoch as 30-day exponential moving averages (90-day for L once the marketplace opens, Section 10)**
 
 | Symbol | Definition | Used in |
 | --- | --- | --- |
-| L | √(pool ICT reserve × Alpha price × Alpha supply), using the epoch's average price; real ICT in the pool and Alpha in circulation count; the auction ICT the pool opened with does not | Phase 3 |
+| L | The ICT in the subnet's pool, as the moving average `StakeAvg` of Phase 2 (mean age 15 days) | Phases 2 and 3 |
 | R | User revenue routed to the subnet through `payments`, in ICT | Phase 3 |
 | F | Burned fees, counted only on each account's net daily flow per subnet | Phase 3 |
 
-**Allocation**
+**Allocation (rewritten 8 Dec 2026)**
 
 ```latex
-\text{Phase 3:}\quad S_s = 0.45\,\frac{\bar L_s}{\sum_j \bar L_j} + 0.45\,\frac{\bar R_s}{\sum_j \bar R_j} + 0.10\,\frac{\bar F_s}{\sum_j \bar F_j}
+\begin{aligned} U_s &= 0.45\,\min\!\left(\frac{\bar L_s}{L_{full}}, 1\right) + 0.45\,\min\!\left(\frac{\bar R_s}{R_{full}}, 1\right) \\ &\quad + 0.10\,\min\!\left(\frac{\bar F_s}{F_{full}}, 1\right) \\ \text{claim}_s &= \text{SubnetCapPpm} \times U_s \end{aligned}
 ```
 
-Then floors (1% for a subnet's first 30 days) and the cap (18%) are applied, and any excess is redistributed pro rata to the uncapped subnets. The Phase 3 weights (0.45 / 0.45 / 0.10) are the recommendation from Section 2.6 and replace the whitepaper's 0.4 / 0.4 / 0.2 if adopted.
+If Σ claims ≤ 1 − `Sn0FloorPpm`, each subnet gets its claim; otherwise each gets claimₛ × (1 − `Sn0FloorPpm`) / Σ claims. SN0 gets the rest. There is no floor for new subnets (they start at 0 and grow into their claim) and no redistribution of unclaimed issuance between subnets: what the subnets do not claim stays with SN0. `L_full` = `SubnetFullStake` (100,000 ICT); `R_full` and `F_full` are *proposed* at 500 ICT and 50 ICT of 30-day average a day; all three and the weights are on the Parameters track. Phase 2 is the case with weights (1, 0, 0); when `Phase3` switches on, the weights move linearly to (0.45, 0.45, 0.10) over 180 days. The weights 0.45 / 0.45 / 0.10 are the recommendation from Section 2.6. The earlier draft (shares normalised between subnets, a 1 % floor for a subnet's first 30 days and an 18 % cap, as in `ict-economics::allocation`) is dropped: it handed the whole subnet pot to however few subnets existed. Those helper functions are not used by the runtime.
 
-**Revenue cap (*proposed* 20 Nov 2026).** The issuance a subnet gains through R in an epoch may not exceed k × the ICT value burned from its revenue in that epoch (half of the Alpha bought with revenue, valued at the epoch's average price), with k = 0.8. Self-paid revenue then costs more than the issuance it returns, whoever pays it. R weight left unused by the cap is redistributed to L and F pro rata. Not simulated yet (Section 9). The addendum of 20 Nov 2026 also proposed replacing L with net stake inflow; that is not adopted, because Section 2.3 found that net ICT staked degenerates to an equal split.
+**Revenue cap (*proposed* 20 Nov 2026).** The issuance a subnet gains through R in an epoch may not exceed k × the ICT value burned from its revenue in that epoch (half of the Alpha bought with revenue, valued at the epoch's average price), with k = 0.8. Self-paid revenue then costs more than the issuance it returns, whoever pays it. The part of a claim that R cannot use under the cap is not redistributed: SN0 keeps it. Not simulated yet (Section 9). The addendum of 20 Nov 2026 also proposed replacing L with net stake inflow; that is not adopted, because Section 2.3 found that net ICT staked degenerates to an equal split.
 
 **Payments (`payments`)**
 
@@ -416,7 +416,7 @@ Switches can only move forward. Each switch takes effect at the start of the epo
 
 **Simulation work still to do**
 
-- The recommended Phase 3 setup (geometric-mean L, weights 0.45 / 0.45 / 0.10, net-flow fee metric) has not been simulated as a whole yet; Section 2 tested its parts separately.
+- The Phase 3 setup of Section 8 (claims by U with thresholds and the 6.25 % cap, L as pool ICT, weights 0.45 / 0.45 / 0.10, net-flow fee metric, SN0 keeping what is unclaimed) has not been simulated yet; Section 2 tested the earlier relative design and its parts separately. Simulate it, and calibrate `R_full` and `F_full`, before Phase 3 is switched on.
 - Add an ICT price model and miner/validator selling pressure.
 - Stress tests: a market crash (inflow drops 90%), a bank run on one subnet, and 32 subnets instead of 12.
 - Calibrate the value factor G of each model against real hardware costs once testnet data exists.

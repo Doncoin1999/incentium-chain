@@ -286,33 +286,38 @@ An open category covers anything else. SN0 is the template for category 2; categ
 
 ## 7. Phase 3 – Utility Calibration
 
-*This section is the direction for Phase 3. It builds on the Alpha pools of Section 6.5 and will be simulated again with the rules decided on 25 November 2026 before it is adopted.*
+*This section is the direction for Phase 3, rewritten on 8 December 2026 to follow the allocation rule of Phase 2 (Section 6.3). It is not yet built and will be simulated before it is adopted.*
 
-In Phase 3, ICT issuance is allocated between subnets by measured utility: each subnet's market value, its user revenue and its trading turnover. Each is measured in a way that makes manipulation cost more than it gains.
+Phase 3 keeps the structure of Phase 2 and changes only what a subnet is measured by. In Phase 2 a subnet earns issuance by the ICT bound in its pool. In Phase 3 it earns by a utility score that adds user revenue and trading turnover to that. As in Phase 2, each subnet claims a share of issuance by its own score, up to a cap; the subnets together get at most the half SN0 does not keep; and SN0 keeps everything the subnets do not claim. A subnet therefore never gains issuance just because other subnets are weak or few, and a lone or weak subnet cannot take issuance away from SN0's miners.
 
 ### 7.1 How the three metrics are measured
 
-- **Market value (L)** is the locked value of the subnet's pool (Section 6.5): the geometric mean of the ICT in the pool and the market value of the Alpha in circulation, averaged over 90 days. Market value alone follows quality well but rewards pumping; the pool reserve alone resists pumping but follows quality poorly. The geometric mean sits between them.
+- **Locked value (L)** is the ICT in the subnet's pool, as a moving average: the same stake measure as in Phase 2. Simulation showed that the pool reserve resists pumping well but follows quality less well than market value; in Phase 3 quality is carried by revenue instead.
 - **User revenue (R)** from the payment gateway is the strongest signal of real utility. Only revenue settled on chain counts, and the issuance a subnet can gain through R is capped by the value its revenue burns (Section 7.3), so paying yourself revenue costs more than it returns.
 - **Turnover (F)** is measured as burned fees, counted only on each account's net daily flow per subnet. A same-day round trip therefore counts as zero. Simulation showed that, at a uniform fee rate, fees and volume move together, so what deters wash trading is the fee rate relative to the metric's weight, not the choice between them.
 
 ### 7.2 Allocation formula
 
+Each metric counts up to a threshold of its own, and the three are combined into a utility score between 0 and 1:
+
 ```latex
-S_s = 0.45 \cdot \frac{\bar L_s}{\sum_j \bar L_j} + 0.45 \cdot \frac{\bar R_s}{\sum_j \bar R_j} + 0.10 \cdot \frac{\bar F_s}{\sum_j \bar F_j}
+\begin{aligned} U_s = {} & 0.45 \cdot \min\!\left(\frac{\bar L_s}{L_{full}}, 1\right) + 0.45 \cdot \min\!\left(\frac{\bar R_s}{R_{full}}, 1\right) \\ & + 0.10 \cdot \min\!\left(\frac{\bar F_s}{F_{full}}, 1\right) \end{aligned}
 ```
 
-where the bars denote moving averages: 90 days for L, 30 days for R and F. A subnet's share of issuance is its S divided by the sum of S across all subnets.
+where the bars denote moving averages (30 days for R and F; L as in Phase 2). A subnet claims `cap × U_s` of all issuance, with the cap of 6.25% from Phase 2. If the claims add up to more than the half SN0 does not keep, every claim is scaled down by the same factor. SN0 gets the rest and never less than half.
+
+The thresholds are set on the Parameters track, like the full stake of Phase 2: L_full starts at the same 100,000 ICT; R_full and F_full are *proposed* at 500 ICT and 50 ICT of 30-day average a day and will be calibrated in simulation. Phase 2 is the special case with all weight on L. When Phase 3 is switched on, the weights move from (1, 0, 0) to (0.45, 0.45, 0.10) over 180 days, so a subnet with stake but no revenue yet sees its claim change gradually, not overnight.
 
 ### 7.3 Safeguards against manipulation
 
-- **Cap:** No subnet receives more than 18% of issuance.
-- **Floor:** New subnets receive at least 1% for their first 30 days.
-- **Smoothing:** Long moving averages keep short-term pumps from feeding through.
+- **Cap:** No subnet claims more than 6.25% of all issuance, whatever its scores.
+- **No free floor:** A new subnet starts at zero and grows into its claim as its averages build up; nothing is paid for merely existing. (An earlier draft gave new subnets at least 1% for 30 days; that is dropped, because a slot bought at the floor price would have earned it back twice over.)
+- **SN0 as anchor:** The subnets together never get more than half of issuance, and only as much as they claim.
+- **Smoothing:** Moving averages keep short-term pumps from feeding through.
 - **Net-flow fees and a low fee weight:** In simulation, wash trading of up to 20,000 ICT per day lost money in every tested strategy, including buying one day and selling the next.
 - **No external oracles:** All inputs already exist on-chain.
 
-**Revenue cap (proposed, 20 Nov 2026):** The issuance a subnet gains through R in a period may not exceed k times the ICT value burned from its revenue in that period (half of the Alpha its revenue buys, valued at a time-weighted price), with k below 1 (proposed 0.8). Self-paid revenue then always costs more than the issuance it brings, whoever pays it. Weight that R cannot use under the cap is redistributed to L and F. The rule is not yet simulated and is listed as open work in the specification.
+**Revenue cap (proposed, 20 Nov 2026):** The issuance a subnet gains through R in a period may not exceed k times the ICT value burned from its revenue in that period (half of the Alpha its revenue buys, valued at a time-weighted price), with k below 1 (proposed 0.8). Self-paid revenue then always costs more than the issuance it brings, whoever pays it. A claim that R cannot use under the cap is not redistributed: SN0 keeps it. The rule is not yet simulated and is listed as open work in the specification.
 
 ### 7.4 From subsidy to revenue
 
