@@ -1,7 +1,7 @@
 """Helpers for the one-command miner install (scripts/install-miner.sh).
 
   python -m incentium_neuron.setup_miner keygen ~/.incentium-miner/miner-key.json
-  python -m incentium_neuron.setup_miner register --key-file ... --service https://register.incentium.org
+  python -m incentium_neuron.setup_miner register --key-file ... --service https://register.incentium.org [--invite ICT-XXXX-XXXX]
   python -m incentium_neuron.setup_miner tier0 --url wss://testnet-rpc.incentium.org   # model name and locked hash
   python -m incentium_neuron.setup_miner choose --url wss://testnet-rpc.incentium.org  # tier and model for this computer
 """
@@ -41,15 +41,21 @@ def keygen(path: str) -> str:
 
 def register(key_file: str, service: str, timeout: float = 60, contact: dict | None = None) -> tuple[int, dict]:
     """Ask the registration service to register this hotkey. `contact` (name, email, note) goes
-    along for services that approve requests by hand; others ignore it."""
+    along for services that approve requests by hand; others ignore it. An "invite" in `contact`
+    (a code from the operator, scripts/invites.py) is sent on its own: with a valid code the
+    service registers at once (200); without one a mainnet request waits for approval (202)."""
     from substrateinterface import Keypair
+
+    contact = dict(contact or {})
+    invite = str(contact.pop("invite", "") or "").strip()
 
     kp = Keypair.create_from_mnemonic(json.load(open(os.path.expanduser(key_file)))["secretPhrase"])
     base = service.rstrip("/")
     with urllib.request.urlopen(base + "/", timeout=timeout) as r:
         info = json.loads(r.read())
     msg = registration_message(info["genesis"], kp.ss58_address)
-    body = json.dumps({"hotkey": kp.ss58_address, "signature": kp.sign(msg).hex(), **({"contact": contact} if contact else {})}).encode()
+    body = json.dumps({"hotkey": kp.ss58_address, "signature": kp.sign(msg).hex(),
+                       **({"contact": contact} if contact else {}), **({"invite": invite} if invite else {})}).encode()
     req = urllib.request.Request(base + "/register", data=body, headers={"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -106,6 +112,7 @@ def main():
     r = sub.add_parser("register")
     r.add_argument("--key-file", required=True)
     r.add_argument("--service", default="https://register.incentium.org")
+    r.add_argument("--invite", default="", help="invite code from the operator (mainnet launch period)")
     t = sub.add_parser("tier0")
     t.add_argument("--url", default="wss://testnet-rpc.incentium.org")
     c = sub.add_parser("choose")
@@ -115,9 +122,9 @@ def main():
     if a.cmd == "keygen":
         print(keygen(a.path))
     elif a.cmd == "register":
-        code, body = register(a.key_file, a.service)
+        code, body = register(a.key_file, a.service, contact={"invite": a.invite} if a.invite else None)
         print(json.dumps(body))
-        sys.exit(0 if code == 200 else 1)
+        sys.exit(0 if code in (200, 202) else 1)
     elif a.cmd == "choose":
         out = choose(a.url, a.cpu_only)
         print(json.dumps(out))

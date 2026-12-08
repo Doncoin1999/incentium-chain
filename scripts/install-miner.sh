@@ -19,6 +19,9 @@ set -euo pipefail
 
 RPC="${INCENTIUM_RPC:-wss://testnet-rpc.incentium.org}"
 REGISTER="${INCENTIUM_REGISTER:-https://register.incentium.org}"
+# Mainnet launch period: an invite code from the operator registers the miner at once.
+#   curl -sSL .../install-miner.sh | INCENTIUM_INVITE=ICT-XXXX-XXXX bash
+INVITE="${INCENTIUM_INVITE:-}"
 REPO="${INCENTIUM_REPO:-incentium/incentium-chain}"
 LLAMA_PORT="${INCENTIUM_LLAMA_PORT:-8095}"
 D="$HOME/.incentium-miner"
@@ -136,7 +139,7 @@ fi
 say "Creating your miner key"
 ADDR=$(cd "$D/src/neuron" && "$PY" -m incentium_neuron.setup_miner keygen "$KEY")
 say "Registering $ADDR in SN0"
-if ! (cd "$D/src/neuron" && "$PY" -m incentium_neuron.setup_miner register --key-file "$KEY" --service "$REGISTER"); then
+if ! (cd "$D/src/neuron" && "$PY" -m incentium_neuron.setup_miner register --key-file "$KEY" --service "$REGISTER" --invite "$INVITE"); then
   echo "Registration did not go through (see the message above). The miner is installed anyway;"
   echo "run this installer again later, or register the key on chain yourself."
 fi

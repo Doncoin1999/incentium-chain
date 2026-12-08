@@ -61,10 +61,11 @@ details summary{cursor:pointer;color:var(--muted)}
   <div class="grid">
     <section id="request" class="focus hide">
       <h2>Ask to join the network</h2>
-      <p class="note">Each new miner is approved by hand while the network starts up. You will start mining automatically once you are approved.</p>
+      <p class="note">Until 1 January 2027 new miners join with an invite code. With a code you start mining at once. Without one, leave your name and email and your request waits for approval.</p>
       <form id="reqform">
-        <label for="name">Your name</label><input id="name" required maxlength="100" autocomplete="name">
-        <label for="email">Email</label><input id="email" type="email" required maxlength="200" autocomplete="email">
+        <label for="invite">Invite code</label><input id="invite" maxlength="40" placeholder="ICT-XXXX-XXXX" autocomplete="off" spellcheck="false" style="text-transform:uppercase">
+        <label for="name">Your name</label><input id="name" maxlength="100" autocomplete="name">
+        <label for="email">Email</label><input id="email" type="email" maxlength="200" autocomplete="email">
         <label for="note">Anything we should know (optional)</label><textarea id="note" rows="2" maxlength="500"></textarea>
         <label class="check"><input type="checkbox" id="understood" required>
           <span>I understand that during the first 90 days a quarter of each reward is paid at once and three quarters are locked and released from day 150 to day 690.</span></label>
@@ -144,7 +145,8 @@ function render(s) {
     $("title").textContent = `${TITLES[s.phase]} · ${pct.toFixed(0)} %`;
   }
   const r = s.request;
-  const ask = s.phase === "request" || (s.phase === "approval" && r && r.status === "refused");
+  // Waiting for approval by hand: the form stays, so an invite code can still be entered.
+  const ask = s.phase === "request" || (s.phase === "approval" && r && ["refused", "pending"].includes(r.status));
   $("request").classList.toggle("hide", !ask);
   $("backup").classList.toggle("hide", s.backed_up);
   const total = s.free == null ? null : (BigInt(s.free) + BigInt(s.locked || 0)).toString();
@@ -190,7 +192,7 @@ setInterval(tick, 3000); tick();
 $("reqform").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   $("reqerr").textContent = "";
-  const r = await post("/api/request", {name: $("name").value, email: $("email").value, note: $("note").value, understood: $("understood").checked});
+  const r = await post("/api/request", {invite: $("invite").value, name: $("name").value, email: $("email").value, note: $("note").value, understood: $("understood").checked});
   if (!r.ok) $("reqerr").textContent = (await r.json()).error || "Could not send the request.";
   tick();
 });

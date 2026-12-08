@@ -256,7 +256,7 @@ while True:
   Write-Host ''
   Write-Host 'Incentium Node is running.' -ForegroundColor Green
   Write-Host '  Your dashboard has opened in the browser. Later, open it with the "Incentium" icon on your desktop.'
-  Write-Host '  It downloads the right model, then asks you to send a short request to join.'
+  Write-Host '  It downloads the right model, then asks for your invite code (or a short request to join).'
   Write-Host '  You can close this window.'
 }
 

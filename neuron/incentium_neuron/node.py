@@ -490,7 +490,7 @@ class Node:
 
     def send_request(self, req: dict):
         try:
-            code, body = self.register_fn({k: req.get(k, "") for k in ("name", "email", "note")})
+            code, body = self.register_fn({k: req.get(k, "") for k in ("name", "email", "note", "invite")})
         except Exception as e:
             self.cfg.set(request={**req, "status": None, "message": f"Could not reach the registration service ({e.__class__.__name__}). Trying again."})
             return
@@ -636,9 +636,10 @@ def make_handler(node: Node):
             p = urlsplit(self.path).path
             if p == "/api/request":
                 name, email = str(body.get("name", "")).strip()[:100], str(body.get("email", "")).strip()[:200]
-                if not name or "@" not in email or not body.get("understood"):
-                    return self.send(400, {"error": "Fill in your name and email, and confirm that you have read the note."})
-                cfg.set(request={"name": name, "email": email, "note": str(body.get("note", ""))[:500],
+                invite = str(body.get("invite", "")).strip()[:40]
+                if not body.get("understood") or (not invite and (not name or "@" not in email)):
+                    return self.send(400, {"error": "Enter your invite code, or your name and email, and confirm that you have read the note."})
+                cfg.set(request={"name": name, "email": email, "note": str(body.get("note", ""))[:500], "invite": invite,
                                  "at": int(time.time()), "status": None, "message": "Sending your request…"})
                 node.wake.set()
                 return self.send(200, {"ok": True})

@@ -183,6 +183,6 @@ cat <<EOF
 
 $(printf '\033[1m')Incentium Node is running.$(printf '\033[0m')
   Your dashboard has opened in the browser. Later, open it with the "Incentium" icon on your desktop.
-  It downloads the right model, then asks you to send a short request to join.
+  It downloads the right model, then asks for your invite code (or a short request to join).
   You can close this window.
 EOF
