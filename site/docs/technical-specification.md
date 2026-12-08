@@ -282,11 +282,20 @@ SN1 and later receive their share of all issuance undiminished. The development 
 | | Before the SN1 unlock | After the SN1 unlock |
 | --- | --- | --- |
 | SN0's part of issuance | 100 % | At least `Sn0FloorPpm` of all issuance (500,000 ppm = 50 %, *protected*), the fund's, block producers' and endpoints' shares included |
-| SN1 and later | 0 % | Rises linearly from 0 to the rest (50 % of issuance) over 180 days, shared by the ICT staked on each subnet; a subnet without stake gets nothing |
+| SN1 and later | 0 % | Each subnet claims up to 6.25 % of all issuance by the ICT in its pool (full at 100,000 ICT, as a moving average); together at most the rest (50 % of issuance), scaled down alike when they claim more; a subnet without stake gets nothing (runtime 21, decided 8 Dec 2026) |
 | SN0 split | Miners 66.7 %, validators 33.3 % of SN0's slice (60 % / 30 % of issuance) | Miners 50 / 88, validators 38 / 88 of SN0's slice after the fund's 10 % of SN0's part; SN0 has no owner |
 | SN1 and later split | – | Miners 50 %, validators 38 %, owner 12 % of the subnet's slice |
 
-**How the pot is shared (runtime 16).** Let d be the fund share (`Sn0DeductionPpm`, 10 %), m the subnets' share of issuance in force while the pot filled (`SubnetsShare`) and s their share now (the ramp, at most 1 − `Sn0FloorPpm`). The pot holds 1 − d (1 − m) of issuance, so SN1 and later together get s / (1 − d (1 − m)) of it and SN0 the rest. At the end of each settlement `SubnetsShare` is set to s for the next epoch, or to 0 if no subnet has stake. Example at the floor: of 7,200 ICT a day, SN1 and later get 3,600; SN0's part is 3,600, of which 360 go to the fund, block producers and endpoints (108 to the fund, 72 to block producers and up to 180 to endpoints) and 3,240 to SN0's miners and validators.
+**Each subnet's share of issuance (runtime 21, decided 8 Dec 2026).** A subnet earns issuance by the ICT bound in it, up to a cap per subnet, and SN0 keeps everything the subnets do not claim. This replaces the 180-day ramp of runtime 16, under which a lone SN1 would have received half of all issuance whatever its stake.
+
+1. **Stake.** A subnet's stake is the ICT side of its Alpha pool (the held auction ICT while the pool is closed; the ICT stake for a subnet without a pool). `StakeAvg` follows it as an exponential moving average updated at every settlement, with a mean age of 15 days (`STAKE_AVG_DAYS`; 15 × 7,200 / 360 = 300 epochs): new stake counts 63 % after 15 days, 86 % after 30 and 95 % after 45, and stake taken out leaves just as slowly. A new subnet starts at 0.
+2. **Claim.** claimᵢ = `SubnetCapPpm` × min(`StakeAvg`ᵢ / `SubnetFullStake`, 1), with `SubnetCapPpm` = 62,500 ppm (6.25 % of all issuance, 450 ICT a day before the first halving) and `SubnetFullStake` = 100,000 ICT. Both are on the Parameters track (`set_subnet_claim_params`; cap at most 50 %, full stake at least 1,000 ICT). The cap does not change when the subnet cap ladder raises the number of slots.
+3. **Scaling.** With R = 1 − `Sn0FloorPpm` (50 %): if Σ claims ≤ R, each subnet gets its claim; otherwise each gets claimᵢ × R / Σ claims, so all are scaled down alike.
+4. **SN0** gets the rest: 1 − Σ shares, never less than `Sn0FloorPpm`.
+
+Examples (7,200 ICT a day): SN1 alone with 50,000 ICT in its pool claims 3.125 % (225 ICT a day) and SN0 keeps 96.875 %; eight subnets at full stake get 6.25 % each and SN0 50 %; sixteen subnets, ten at full stake and six at half, claim 81.25 %, scaled to 3.85 % (277 ICT a day) for a full one and 1.92 % for a half one.
+
+**How the pot is shared.** Let d be the fund share (`Sn0DeductionPpm`, 10 %), m the subnets' share of issuance in force while the pot filled (`SubnetsShare`) and sᵢ subnet i's share now. The pot holds 1 − d (1 − m) of issuance, so subnet i gets sᵢ / (1 − d (1 − m)) of it and SN0 the rest. At the end of each settlement `SubnetsShare` is set to Σ sᵢ for the next epoch. Example at the floor: of 7,200 ICT a day, SN1 and later get 3,600; SN0's part is 3,600, of which 360 go to the fund, block producers and endpoints (108 to the fund, 72 to block producers and up to 180 to endpoints) and 3,240 to SN0's miners and validators.
 
 **SN0's floor is a protected parameter (decided 29 Nov 2026).** `Sn0FloorPpm` is stored in `ict-consensus` (default 500,000) and changed only by `set_sn0_floor(ppm)` from the Protected track (Section 11): approval at least 75 %, falling from 100 % over a 7-day vote, and at least 30 days between approval and effect. Root, sudo and the Parameters track cannot call it. A runtime upgrade can still change any rule, including this one, which is why upgrades themselves need a Root-track referendum.
 
@@ -320,7 +329,7 @@ Settlement is spread over the epoch: the epoch's first block shares the pot and 
 
   p₀ = Σ over months m = 0..239 of  h · E · 30 · 2^(−halvings by then) / S(10 + 30m + 15) · (1 + r/12)^(−m)
 
-  with h = 0.38 × (1 − 0.18), E = the ICT a day the average subnet other than SN0 receives now (all issuance less the fund, less SN0's half, divided by the number of such subnets), S(d) = Alpha issued by day d, r = `RequiredReturn` (200,000 ppm; Parameters track). With 10 subnets this gives about 0.054 ICT per Alpha. Then ICT reserve x = min(`reserved_ict`, 36,000 Alpha × p₀, waiting stock × p₀), Alpha reserve y = x / p₀ moved from `W`; `reserved_ict − x` goes to the treasury. A pool with no issued Alpha yet stays closed.
+  with h = 0.38 × (1 − 0.18), E = the ICT a day a fully staked subnet other than SN0 receives now (all issuance × min(`SubnetCapPpm`, (1 − `Sn0FloorPpm`) / number of such subnets); runtime 21), S(d) = Alpha issued by day d, r = `RequiredReturn` (200,000 ppm; Parameters track). With 10 subnets this gives about 0.054 ICT per Alpha. Then ICT reserve x = min(`reserved_ict`, 36,000 Alpha × p₀, waiting stock × p₀), Alpha reserve y = x / p₀ moved from `W`; `reserved_ict − x` goes to the treasury. A pool with no issued Alpha yet stays closed.
 - Constant product x · y = k on real reserves only; price = x / y ICT per Alpha. No virtual reserves.
 - **Staking is buying.** `stake(netuid, hotkey, ict_in, min_alpha_out)` swaps ICT for Alpha and credits it as stake on `hotkey`; `unstake(netuid, hotkey, alpha_in, min_ict_out)` sells it back. A swap that would return less than its minimum fails; there are no partial fills.
 - **Stock release.** Each block after opening, release from `W` to the Alpha reserve up to the block's share of daily issuance plus at most the same again from what was held back, unless the price is below 80% of its 30-day average (`HoldBackPpm` = 200,000), in which case nothing is released that block. The 30-day average is the mean of one price sample a day over the last 30 days.
@@ -805,6 +814,7 @@ A new pallet, `endpoints`, holds `Endpoints: map EndpointId → { owner, kind: R
 - Payout per entry = pot × weight × score ÷ Σ(weight × score), capped per owner account at `MaxPerOperator` (*proposed*: 10 % of the pot). One owner may hold at most 4 entries, and a URL can be registered only once. The chain cannot see IP addresses; probes may report entries that resolve to the same server, and the reporting rules for that are open.
 - Whatever is not paid out (no entries, low scores, caps) goes back to the fund, so 5 % is a ceiling.
 - `set_endpoint_share`, the deposit, the caps and the 0.9 threshold are on the Parameters track.
+- `set_subnet_claim_params` (each subnet's cap and full stake, Section 6) is on the Parameters track from runtime 21.
 
 Until the pallet and the probes run on mainnet, `EndpointShare` is 0 and the fund keeps its 8 %.
 
