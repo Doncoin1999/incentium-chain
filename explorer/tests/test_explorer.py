@@ -21,9 +21,9 @@ BOB = "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty"
 def test_launch_unlock_matches_runtime():
     # same points as primitives/ict-economics/src/registry.rs launch_tests
     assert common.launch_unlocked_ppm(2 * M - 1) == 0
-    assert common.launch_unlocked_ppm(2 * M) == 100_000      # day 150
+    assert common.launch_unlocked_ppm(2 * M) == 100_000      # 2 months after the launch period
     assert common.launch_unlocked_ppm(4 * M) == 200_000
-    assert common.launch_unlocked_ppm(20 * M) == 1_000_000   # day 690
+    assert common.launch_unlocked_ppm(20 * M) == 1_000_000   # 20 months after the launch period
     assert common.launch_unlocked_ppm(40 * M) == 1_000_000
 
 
@@ -109,14 +109,16 @@ def test_snapshot_counts_held_ict_with_owner(database):
     assert {r["label"] for r in proto} >= {"Launch vault", "Development fund"}
     s = api.stats(c)
     assert s["vault"] == str(150 * common.UNIT) and s["validators"] == 1 and s["miners"] == 1
-    assert s["launch"]["in_launch"] and s["launch"]["days"] == 90
+    end = 1 + -(-(common.LAUNCH_ENDS_AT - 1_795_000_000) // 12)      # first block on or after 1 Jan 2027
+    assert s["launch"]["in_launch"] and s["launch"]["until_block"] == end and s["launch"]["days"] == 43
 
 
 def test_account_and_events(database):
     c = api.con()
     a = api.account(c, ALICE)
     assert a["rank"] == 1 and a["vault_schedule"]["claimable"] == "0" and a["vault_schedule"]["growing"]
-    assert a["vault_schedule"]["releases"][0]["at"] == 1_795_000_000 + (648_000 + 2 * M - 1) * 12
+    end = 1 + -(-(common.LAUNCH_ENDS_AT - 1_795_000_000) // 12)
+    assert a["vault_schedule"]["releases"][0]["at"] == 1_795_000_000 + (end + 2 * M - 1) * 12
     ev = api.account_events(c, ALICE, "reward", 0, 10)
     assert ev["count"] == 4 and ev["rows"][0]["block"] == 2
     assert api.account(c, "5CiPPseXPECbkjWCa6MnjNokrgYjMqmKndv2rSnekmSK2DjL")["known"] is False
@@ -139,3 +141,14 @@ def test_http_server(database):
         assert csv_text.startswith("block,ts,kind")
     finally:
         srv.shutdown()
+
+
+def test_launch_end_uses_end_date(tmp_path):
+    path = str(tmp_path / "e.db")
+    con = db.connect(path)
+    g = common.LAUNCH_ENDS_AT - 43 * 86_400          # genesis 43 days before the end date
+    db.set_meta(con, "genesis_ts", g)
+    end = api.launch_end(con, 648_000, 1_000)
+    assert end == 1 + 43 * common.DAY                 # the end date comes before block 648,000
+    assert api.launch_end(con, 648_000, 700_000) == 648_000   # past BootstrapUntil: unchanged
+    assert api.launch_end(con, 300_000, 1_000) == 300_000     # ended earlier: the chain's block wins

@@ -1,23 +1,26 @@
-# Mainnet launch period (90 days)
+# Mainnet launch period (18 November 2026 – 1 January 2027)
 
-The first 90 days (648,000 blocks) are a launch period designed to get the network running
-quickly: the participation rules meant for a mature, open network (registration fees, minimum
-validator stake, per-key work cap) start on day 90. The launch operator builds up the first
-nodes, validators and miners. A quarter of each launch-period reward is paid at once; the other
-three quarters are locked in an on-chain vault and released from day 150 to day 690. In the code the period is called "bootstrap".
+The weeks from genesis (18 November 2026) until 1 January 2027 00:00 UTC are a launch period designed
+to get the network running quickly: the participation rules meant for a mature, open network
+(registration fees, minimum validator stake, per-key work cap) start when it ends. It was first set
+at 90 days (648,000 blocks) and was shortened on 29 November 2026 (runtime 16, `LaunchEndsAt`). The
+launch operator builds up the first nodes, validators and miners; since 8 December 2026 new miners
+join with single-use invite codes signed by a registrar key. A quarter of each launch-period reward
+is paid at once; the other three quarters are locked in an on-chain vault and released from 2 to 20
+months after the period ends (about 2 March 2027 to about 23 August 2028). In the code the period is
+called "bootstrap".
 
 | Rule | Value | Where |
 | --- | --- | --- |
-| Length | 648,000 blocks (90 days), fixed at genesis | `Registry.BootstrapUntil` |
-| Who registers neurons | Only the bootstrap operator, without fee | `Registry.register_neuron` |
+| Length | Until 1 January 2027 00:00 UTC; `BootstrapUntil` (648,000 blocks, set at genesis) is the latest possible end and is moved to the actual end block | `Launch` pallet (`LaunchEndsAt`), `Registry.BootstrapUntil` |
+| Who registers neurons | Only the bootstrap operator (since 8 Dec 2026 the registrar key, with invite codes), without fee | `Registry.register_neuron` |
 | Validator minimum stake | Waived | `Consensus.stake` |
 | Genesis allocation | 100 ICT to the operator (fees and first stake), counted in the 21M cap | `Emission.TotalIssued` at genesis |
-| End | Automatic at block 648,000; the operator or governance can end it earlier, never extend it | `Registry.end_bootstrap` |
-| Reward lock | 25 % of each launch-period reward is paid at once; 75 % goes to the launch vault: first 10 % of it unlocks at day 150 (2 months after day 90), then 10 % every 2 months (100 % at day 690, 20 months after day 90); claim with `Consensus.claim_launch_rewards` | `Consensus.LaunchImmediatePpm`, `Consensus.LaunchLocked` |
-| Expected amounts | 583,200 ICT to miners and validators (90 % of 648,000): about 145,800 paid during the period and 437,400 locked in the vault; plus 64,800 ICT to the on-chain fund | |
+| End | Automatic in the first block on or after 1 January 2027 00:00 UTC; the operator or governance can end it earlier, never extend it. In the same block the sudo key is removed and three bounties are created (miner onboarding 1,200 ICT, marketing 25,000 ICT, exchange listing up to 50,000 ICT) | `Launch` pallet, `Registry.end_bootstrap` |
+| Reward lock | 25 % of each launch-period reward is paid at once; 75 % goes to the launch vault: fully locked for 2 months after the end, then 10 % every 2 months (100 % 20 months after the end); claim with `Consensus.claim_launch_rewards` | `Consensus.LaunchImmediatePpm`, `Consensus.LaunchLocked` |
 
-After block 648,000 anyone can register as miner or validator, with the normal fee and
-minimum stake.
+After the end anyone can register as miner or validator, with the normal fee and minimum stake; the
+registration service pays the fee for the first 1,000 miners (docs/INVITES.md).
 
 ## Launch steps
 

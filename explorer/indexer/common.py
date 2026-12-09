@@ -14,6 +14,10 @@ LAUNCH_CLIFF = 60 * DAY       # LaunchCliff: locked part fully locked 2 months a
 LAUNCH_STEP = 60 * DAY        # LaunchStep: then 10 % every 2 months
 LAUNCH_STEP_PPM = 100_000
 PPM = 1_000_000
+# LaunchEndsAt (runtime/src/governance.rs): the launch period ends at this time even if
+# Registry::BootstrapUntil (block 648,000) lies later; the runtime then sets BootstrapUntil to
+# that block. 1 January 2027 00:00 UTC, in seconds.
+LAUNCH_ENDS_AT = 1_798_761_600
 
 # PalletId accounts ("modl" + 8-byte id, zero padded to 32 bytes), from runtime/src/configs.rs.
 PROTOCOL_PALLETS = {

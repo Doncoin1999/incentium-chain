@@ -823,10 +823,10 @@ const IC = (() => {
       }
       const open = refs.filter(([, r]) => r.state === "Ongoing");
       $("status").innerHTML = `<b>${open.length}</b> open referend${open.length === 1 ? "um" : "a"} at block ${now.toLocaleString()}`;
-      const sudoText = sudo ? (until > now ? `ends at ${when(until)}` : "present") : "removed";
+      const sudoText = sudo ? (launchDone ? "present" : "removed by the chain on 1 January 2027") : "removed";
       $("stats").innerHTML = [
         stat(ver.specVersion, "runtime version"),
-        stat(sudo ? "until day 90" : "gone", `launch-period sudo key: ${sudoText}`),
+        stat(sudo ? "until 1 Jan 2027" : "gone", `launch-period sudo key: ${sudoText}`),
         stat(launchDone ? "ended" : "running", "launch period"),
         stat(auth ? "waiting" : "none", auth ? `authorized upgrade ${auth.slice(0, 10)}… can be uploaded by anyone` : "authorized upgrade"),
         stat(ict(treasury), "ICT in the treasury"),

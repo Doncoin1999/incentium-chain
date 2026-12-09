@@ -43,11 +43,23 @@ def block_time(c, n: int) -> int | None:
     return None if g is None else g + (n - 1) * common.BLOCK_SECONDS
 
 
+def launch_end(c, until: int, fin: int) -> int:
+    """The block the launch period ends at: BootstrapUntil, or earlier if the end date
+    (common.LAUNCH_ENDS_AT) comes first. Before that date the block is an estimate."""
+    if not until or fin >= until:
+        return until
+    g = db.get_meta(c, "genesis_ts")
+    if g is None:
+        return until
+    by_date = 1 + -(-(common.LAUNCH_ENDS_AT - g) // common.BLOCK_SECONDS)   # first block at/after the date
+    return max(min(until, by_date), fin + 1)
+
+
 def stats(c) -> dict:
     heads = db.get_meta(c, "heads", {})
     snap = db.get_meta(c, "snapshot", {})
     fin = heads.get("finalized", 0)
-    until = snap.get("bootstrap_until", 0)
+    until = launch_end(c, snap.get("bootstrap_until", 0), fin)
     out = dict(snap)
     out.update({"best": heads.get("best"), "finalized": fin, "heads_at": heads.get("at"),
                 "indexed_to": db.get_meta(c, "next_block", 0) - 1,
@@ -115,7 +127,7 @@ def account(c, addr: str) -> dict | None:
         issued = int(db.get_meta(c, "snapshot", {}).get("issued", 0)) or 1
         d["share_ppm"] = d["total"] * 1_000_000 // issued
         fin = db.get_meta(c, "heads", {}).get("finalized", 0)
-        until = db.get_meta(c, "snapshot", {}).get("bootstrap_until", 0)
+        until = launch_end(c, db.get_meta(c, "snapshot", {}).get("bootstrap_until", 0), fin)
         v = common.vault_schedule(d.get("vault_locked") or 0, d.get("vault_claimed") or 0, until, fin)
         for rel in v["releases"]:
             rel["at"] = block_time(c, rel["block"])

@@ -106,7 +106,7 @@ async function overview() {
   <section class="tiles" aria-label="Key figures">
     ${tile("Block height", "#" + n(s.best), "finalized #" + n(s.finalized))}
     ${tile("ICT issued", ict(s.issued, 0), "of 21,000,000 max (" + pct(s.issued, MAX_SUPPLY) + ")")}
-    ${tile("Locked in launch vault", ict(s.vault, 0) + " ICT", "released from day 150")}
+    ${tile("Locked in launch vault", ict(s.vault, 0) + " ICT", s.launch && s.launch.first_release_at ? "released from " + date(s.launch.first_release_at, false) : "released in steps after the launch period")}
     ${tile("Development fund", ict(s.fund, 0) + " ICT", "spent only by on-chain vote")}
     ${tile("SN0 miners / validators", n(s.miners) + " / " + n(s.validators), "registered in subnet 0")}
     ${tile("Holders", n(s.holders), "accounts with ICT")}
@@ -143,7 +143,7 @@ function launchPanel(s) {
   ];
   return `<section class="panel pad" aria-labelledby="lp" id="launch">
     <div class="headrow"><h2 class="serif" id="lp">Launch period: day ${L.day} of ${L.days}</h2>
-      <span class="muted" style="font-size:14px">Ends at block ${n(L.until_block)} (about ${date(L.ends_at, false)}) · whitepaper Section 5.1</span></div>
+      <span class="muted" style="font-size:14px">Ends ${L.in_launch ? "on" : "at block " + n(L.until_block) + ","} ${date(L.ends_at, false)} · whitepaper Section 5.1</span></div>
     <div class="progress" role="img" aria-label="${L.day} of ${L.days} days passed"><div style="width:${done.toFixed(1)}%"></div></div>
     <div class="milestones">${ms.map(([w, t, d, ok]) => `<div class="${ok ? "done" : ""}"><span>${esc(w)}</span><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join("")}</div>
   </section>`;
