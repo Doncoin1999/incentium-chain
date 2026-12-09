@@ -296,16 +296,15 @@
 <!-- /ic:topbar -->
 <main class="wrap">
   <h1>Subnets</h1>
-  <p class="lede">Subnet registration opens by itself when five criteria are met on the chain. Nobody switches it on, and nobody approves a buyer. Every figure on this page is read from the chain as you watch.</p>
+  <p class="lede">Subnet registration opens by itself when four criteria are met on the chain. Nobody switches it on, and nobody approves a buyer. Every figure on this page is read from the chain as you watch.</p>
   <span class="status" id="status">Connecting to the chain…</span>
 
   <h2>When SN1 opens</h2>
-  <p class="note">All five must hold at the same time. The chain checks once a day; anyone may also ask it to check now (<code>registry.tryUnlock</code>).</p>
+  <p class="note">All four must hold at the same time. The chain checks once a day; anyone may also ask it to check now (<code>registry.tryUnlock</code>).</p>
   <div class="card" id="criteria">
     <div class="crit"><h3>Day 180 after genesis</h3><span class="val" id="c-day">–</span><div class="bar"><i id="b-day"></i></div><p id="p-day">Mainnet started on 18 November 2026, so day 180 is about 17 May 2027.</p></div>
     <div class="crit"><h3>300 active SN0 miners, 30-day average</h3><span class="val" id="c-miners">–</span><div class="bar"><i id="b-miners"></i></div><p id="p-miners">An active miner is one paid in an epoch: not caught by a failed spot check and not banned.</p></div>
     <div class="crit"><h3>Governance runs by itself</h3><span class="val" id="c-gov">–</span><div class="bar"><i id="b-gov"></i></div><p>The sudo key is gone and at least 3 referenda have been approved.</p></div>
-    <div class="crit"><h3>Trading cannot be stopped</h3><span class="val" id="c-swap">–</span><div class="bar"><i id="b-swap"></i></div><p>Governance has confirmed on the chain which ICT⇄USDC swap contract on Base is the official one, and that it has no owner and no pause key: nobody can change it or stop it.</p></div>
     <div class="crit"><h3>Alpha is live</h3><span class="val" id="c-alpha">–</span><div class="bar"><i id="b-alpha"></i></div><p>The Alpha module is part of the runtime, so every subnet sold gets its own token and pool (<a href="/pools/">Subnet pools</a>).</p></div>
   </div>
 
@@ -441,8 +440,8 @@ const IC = (() => {
         unlocked: r.bool(), block: r.u32(), minBlock: r.u32(),
         minersAvg: r.option(() => r.u32()), minerDays: r.u32(), minMiners: r.u32(),
         sudoRemoved: r.bool(), approvedReferenda: r.u32(), minReferenda: r.u32(),
-        swapAttested: r.bool(),
-        // added with the Alpha module (fifth criterion); older runtimes end before it
+        swapAttested: r.bool(),   // still in the chain's answer, but no longer an unlock criterion (runtime 17)
+        // added with the Alpha module; older runtimes end before it
         alphaInstalled: r.i < r.b.length ? r.bool() : false,
       };
     },
@@ -596,16 +595,14 @@ const IC = (() => {
     const govOk = s.sudoRemoved && s.approvedReferenda >= s.minReferenda;
     val("c-gov", `sudo ${s.sudoRemoved ? "removed" : "present"} · ${Math.min(s.approvedReferenda, s.minReferenda)} of ${s.minReferenda} referenda`, govOk);
     bar("b-gov", ((s.sudoRemoved ? 1 : 0) + Math.min(s.approvedReferenda, s.minReferenda) / s.minReferenda) / 2);
-    val("c-swap", s.swapAttested ? "confirmed" : "not yet", s.swapAttested);
-    bar("b-swap", s.swapAttested ? 1 : 0);
     val("c-alpha", s.alphaInstalled ? "installed" : "not yet", s.alphaInstalled);
     bar("b-alpha", s.alphaInstalled ? 1 : 0);
-    const met = [s.block >= s.minBlock, avg !== null && avg >= s.minMiners, govOk, s.swapAttested, s.alphaInstalled].filter(Boolean).length;
+    const met = [s.block >= s.minBlock, avg !== null && avg >= s.minMiners, govOk, s.alphaInstalled].filter(Boolean).length;
     $("status").innerHTML = s.unlocked
-      ? (testnet && met < 5
-        ? "Subnet registration is <b>open</b> on the testnet: it was opened early, with the testnet's sudo key, to rehearse SN1. On mainnet it opens only when all five criteria below are green."
+      ? (testnet && met < 4
+        ? "Subnet registration is <b>open</b> on the testnet: it was opened early, with the testnet's sudo key, to rehearse SN1. On mainnet it opens only when all four criteria below are green."
         : "Subnet registration is <b>open</b>.")
-      : `<b>${met} of 5</b> criteria met. SN1 opens by itself when all five are green.`;
+      : `<b>${met} of 4</b> criteria met. SN1 opens by itself when all four are green.`;
     if (testnet && s.block < s.minBlock) $("p-day").textContent += " (Counted from the testnet's own start.)";
   }
 
