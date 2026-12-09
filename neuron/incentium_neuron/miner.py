@@ -72,6 +72,9 @@ class Miner:
 
 
 def main():
+    from .tls import use_system_trust
+
+    use_system_trust()
     from substrateinterface import Keypair
 
     from .backend import OpenAICompatibleBackend

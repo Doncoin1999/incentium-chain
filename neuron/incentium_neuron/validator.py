@@ -435,6 +435,9 @@ def decode_bytes(v) -> str:
 
 
 def main():
+    from .tls import use_system_trust
+
+    use_system_trust()
     """python -m incentium_neuron.validator --url ws://127.0.0.1:9944 --key //Alice --uid 0 \
     --reference http://127.0.0.1:8080 --model qwen3.5-2b --public-url http://<ip>:8100"""
     import argparse

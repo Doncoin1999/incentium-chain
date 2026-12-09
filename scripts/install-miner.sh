@@ -67,7 +67,7 @@ fi
 say "Installing the Incentium miner"
 [ -x "$PY" ] || python3 -m venv "$D/venv"
 "$PY" -m pip install -q --upgrade pip
-"$PY" -m pip install -q substrate-interface
+"$PY" -m pip install -q substrate-interface truststore
 rm -rf "$D/src/neuron"
 curl -fsSL "https://git.incentium.org/$REPO/archive/main.tar.gz" \
   | tar xz -C "$D/src" --strip-components=1 --wildcards '*/neuron'

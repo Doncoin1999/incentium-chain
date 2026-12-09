@@ -61,7 +61,7 @@ export UV_INSTALL_DIR="$D/bin" UV_PYTHON_INSTALL_DIR="$D/python" UV_CACHE_DIR="$
 [ -x "$D/bin/uv" ] || curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null 2>&1 || die "could not install uv"
 UV="$D/bin/uv"
 [ -x "$D/venv/bin/python" ] || "$UV" venv -q --python 3.12 "$D/venv" || die "could not prepare Python"
-"$UV" pip install -q --python "$D/venv/bin/python" substrate-interface || die "could not install Python packages"
+"$UV" pip install -q --python "$D/venv/bin/python" substrate-interface truststore || die "could not install Python packages"
 PY="$D/venv/bin/python"
 
 # ---------------------------------------------------------------- node code

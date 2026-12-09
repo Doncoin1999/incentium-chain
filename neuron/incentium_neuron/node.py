@@ -235,7 +235,10 @@ class Node:
                     return
                 except Exception as e:
                     err = e
-            self.st.set(phase="connecting", message=f"Cannot reach the Incentium network yet ({err.__class__.__name__}). Retrying.")
+            from .tls import CERT_HELP, is_cert_error
+
+            msg = CERT_HELP if is_cert_error(err) else f"Cannot reach the Incentium network yet ({err.__class__.__name__}). Retrying."
+            self.st.set(phase="connecting", message=msg)
             self.wake.wait(20)
             self.wake.clear()
 
@@ -681,6 +684,9 @@ def make_handler(node: Node):
 
 
 def main():
+    from .tls import use_system_trust
+
+    use_system_trust()                      # trust what the computer's browser trusts
     ap = argparse.ArgumentParser()
     ap.add_argument("--home", default=os.path.expanduser("~/.incentium-node"))
     a = ap.parse_args()

@@ -98,7 +98,7 @@ function Install-IncentiumNode {
     & $Uv venv -q --python 3.12 "$D\venv"
     if ($LASTEXITCODE -ne 0) { Fail 'could not prepare Python' }
   }
-  & $Uv pip install -q --python $Py substrate-interface
+  & $Uv pip install -q --python $Py substrate-interface truststore
   if ($LASTEXITCODE -ne 0) { Fail 'could not install Python packages' }
 
   # -------------------------------------------------------------- node code

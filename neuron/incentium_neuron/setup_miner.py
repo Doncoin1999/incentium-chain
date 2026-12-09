@@ -105,6 +105,9 @@ def choose(url: str, cpu_only: bool = False) -> dict:
 
 
 def main():
+    from .tls import use_system_trust
+
+    use_system_trust()
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     k = sub.add_parser("keygen")
