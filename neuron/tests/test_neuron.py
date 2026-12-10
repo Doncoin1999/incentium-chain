@@ -254,3 +254,18 @@ def test_u8_list_reads_every_form_substrate_interface_returns():
     assert u8_list("0x0006") == [0, 6]        # hex
     assert u8_list([0, 6]) == [0, 6]
     assert u8_list(None) == [] and u8_list("") == []
+
+
+def test_spot_check_honest_near_tie_split_passes():
+    """Greedy decoding on other hardware picks the other of two nearly tied tokens; the texts then
+    differ from there on. Only the shared prefix (and the split itself) is compared."""
+    ref = [{"a": -0.1, "b": -3.0}, {"c": -0.60, "d": -0.65}, {"x": -0.2, "y": -2.0}, {"p": -0.1}]
+    honest = [{"a": -0.12, "b": -2.9}, {"d": -0.58, "c": -0.66}, {"q": -0.3, "r": -1.0}, {"s": -0.2}]
+    assert logprob_distance(honest, ref) > 0.35  # the old position-by-position check failed this
+    assert passes_spot_check(0, honest, ref)
+
+
+def test_spot_check_split_that_is_not_a_tie_fails():
+    ref = [{"a": -0.1, "b": -3.0}, {"c": -0.1, "d": -4.0}]
+    cheat = [{"a": -0.1, "b": -3.0}, {"d": -0.1, "c": -4.0}]
+    assert not passes_spot_check(0, cheat, ref)

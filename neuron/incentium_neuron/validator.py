@@ -134,10 +134,15 @@ class Validator:
                                 f"(needs {MIN_MODEL_HOLDERS}); no tasks")
                 self.board.publish(epoch, time.time() + self.collect_seconds, [])
                 return [], None, None
+        banned = getattr(self.chain, "banned_hotkeys", lambda: set())()
         for m in self.chain.miners(SN0):
             uid, hotkey = m[0], m[1]
             miner_tier = m[3] if len(m) > 3 else 0
             if uid == self.own_uid or hotkey in getattr(self.chain, "validator_hotkeys", lambda: set())():
+                continue
+            if hotkey in banned:
+                # The chain pays a banned hotkey nothing; tasking and weighting it only wastes work.
+                self.log.append(f"epoch {epoch} uid {uid}: hotkey is banned on chain; skipped")
                 continue
             if miner_tier != self.tier:
                 self.log.append(f"epoch {epoch} uid {uid}: model {miner_tier}, this validator checks "
@@ -294,6 +299,10 @@ class SubstrateChain:
     def validator_hotkeys(self) -> set[str]:
         """Hotkeys with validator stake: they are not scored as miners."""
         return self._retry(lambda: {k.value for k, v in self.s.query_map("Consensus", "Stake") if v.value})
+
+    def banned_hotkeys(self) -> set[str]:
+        """Hotkeys banned by work-verify (three penalties inside the failure window)."""
+        return self._retry(lambda: {k.value for k, _ in self.s.query_map("WorkVerify", "Banned")})
 
     def validator_endpoints(self, netuid: int) -> list[str]:
         """Task-server URLs of staked validators, for miners to poll."""

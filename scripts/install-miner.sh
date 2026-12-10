@@ -152,6 +152,11 @@ fi
 
 # ---------------------------------------------------------------- services
 say "Starting llama-server and the miner as services"
+# Memory cap for the model: a quarter of RAM, but never below 3 GB (Qwen3.5-2B needs ~2 GB).
+# llama-server's memory grows over days of serving; at the cap systemd restarts it instead of
+# letting the machine swap, which makes answers slow and fails spot checks.
+MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+CAP_MB=$(( MEM_MB / 4 )); [ "$CAP_MB" -lt 3072 ] && CAP_MB=3072
 sudo tee /etc/systemd/system/incentium-llama.service >/dev/null <<EOF
 [Unit]
 Description=Incentium tier-$TIER model (llama-server, $MODEL_NAME)
@@ -159,9 +164,11 @@ After=network-online.target
 
 [Service]
 User=$USER
-ExecStart=$LLAMA -m $MODEL --host 127.0.0.1 --port $LLAMA_PORT --alias $MODEL_NAME -np 2 -c 4096 -t $(nproc) -ngl $NGL
+ExecStart=$LLAMA -m $MODEL --host 127.0.0.1 --port $LLAMA_PORT --alias $MODEL_NAME -np 1 -c 4096 -t $(nproc) -ngl $NGL
 Restart=always
 RestartSec=10
+MemoryHigh=$(( CAP_MB * 85 / 100 ))M
+MemoryMax=${CAP_MB}M
 
 [Install]
 WantedBy=multi-user.target
