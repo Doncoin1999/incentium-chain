@@ -254,3 +254,39 @@ def test_u8_list_reads_every_form_substrate_interface_returns():
     assert u8_list("0x0006") == [0, 6]        # hex
     assert u8_list([0, 6]) == [0, 6]
     assert u8_list(None) == [] and u8_list("") == []
+
+
+def test_spot_check_honest_near_tie_split_passes():
+    """Greedy decoding on other hardware picks the other of two nearly tied tokens; the texts then
+    differ from there on. Only the shared prefix (and the split itself) is compared."""
+    ref = [{"a": -0.1, "b": -3.0}, {"c": -0.60, "d": -0.65}, {"x": -0.2, "y": -2.0}, {"p": -0.1}]
+    honest = [{"a": -0.12, "b": -2.9}, {"d": -0.58, "c": -0.66}, {"q": -0.3, "r": -1.0}, {"s": -0.2}]
+    assert logprob_distance(honest, ref) > 0.35  # the old position-by-position check failed this
+    assert passes_spot_check(0, honest, ref)
+
+
+def test_spot_check_split_that_is_not_a_tie_fails():
+    ref = [{"a": -0.1, "b": -3.0}, {"c": -0.1, "d": -4.0}]
+    cheat = [{"a": -0.1, "b": -3.0}, {"d": -0.1, "c": -4.0}]
+    assert not passes_spot_check(0, cheat, ref)
+
+
+def test_one_failed_check_is_not_reported_and_only_lowers_quality():
+    s = MinerStats(uid=2, tokens=256, requests=8, answered=8, checks=2, checks_passed=1,
+                   failed_check_evidence=["00" * 32])
+    assert not s.should_report
+    assert s.work_units() > 0
+    assert s.quality == 0.5
+
+
+def test_two_failed_checks_out_of_three_are_reported():
+    s = MinerStats(uid=2, tokens=256, requests=8, answered=8, checks=3, checks_passed=1,
+                   failed_check_evidence=["00" * 32] * 2)
+    assert s.should_report
+    assert s.work_units() == 0
+
+
+def test_two_failed_checks_out_of_four_are_not_reported():
+    s = MinerStats(uid=2, tokens=256, requests=8, answered=8, checks=4, checks_passed=2,
+                   failed_check_evidence=["00" * 32] * 2)
+    assert not s.should_report

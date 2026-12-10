@@ -36,6 +36,8 @@ PPM = 1_000_000
 # A model other than the launch model gets tasks only while this many validators declare it.
 MIN_MODEL_HOLDERS = 3
 LAUNCH_MODEL = 0
+# Spot checks per miner and epoch, at the least.
+MIN_CHECKS = 2
 
 
 class TierInfo(NamedTuple):
@@ -134,10 +136,15 @@ class Validator:
                                 f"(needs {MIN_MODEL_HOLDERS}); no tasks")
                 self.board.publish(epoch, time.time() + self.collect_seconds, [])
                 return [], None, None
+        banned = getattr(self.chain, "banned_hotkeys", lambda: set())()
         for m in self.chain.miners(SN0):
             uid, hotkey = m[0], m[1]
             miner_tier = m[3] if len(m) > 3 else 0
             if uid == self.own_uid or hotkey in getattr(self.chain, "validator_hotkeys", lambda: set())():
+                continue
+            if hotkey in banned:
+                # The chain pays a banned hotkey nothing; tasking and weighting it only wastes work.
+                self.log.append(f"epoch {epoch} uid {uid}: hotkey is banned on chain; skipped")
                 continue
             if miner_tier != self.tier:
                 self.log.append(f"epoch {epoch} uid {uid}: model {miner_tier}, this validator checks "
@@ -155,6 +162,7 @@ class Validator:
     def evaluate(self, epoch: int, miners, g, tol) -> list[MinerStats]:
         rng = random.Random(secrets.randbits(64))
         by_uid = {uid: MinerStats(uid=uid, tier=self.tier, g=g) for uid, _ in miners}
+        answered: dict[int, list[Task]] = {}
         for t in self.board.snapshot():
             s = by_uid.get(t.uid)
             if s is None:
@@ -164,7 +172,13 @@ class Validator:
                 continue
             s.answered += 1
             s.tokens += min(int(t.result["tokens"]), t.max_tokens)
-            if rng.random() < self.spot_check_share:
+            answered.setdefault(t.uid, []).append(t)
+        # Every miner that answered gets at least MIN_CHECKS checks (or all its answers, if fewer),
+        # so the report threshold (two failed checks, more than half) can be reached each epoch.
+        for uid, ts in answered.items():
+            s = by_uid[uid]
+            want = min(len(ts), max(MIN_CHECKS, round(self.spot_check_share * len(ts))))
+            for t in rng.sample(ts, want):
                 try:
                     ref = self.reference.complete(t.prompt, t.max_tokens, t.seed)
                 except Exception as e:  # the reference model is slow or down: no check, no verdict
@@ -206,8 +220,11 @@ class Validator:
             self.log.append(f"epoch {epoch} uid {s.uid}: answered {s.answered}/{s.requests}, "
                             f"tokens {s.tokens}, spot checks passed {s.checks_passed}/{s.checks}")
         for s in stats:
-            for ev in s.failed_check_evidence[:1]:
-                self.chain.report_failed_check(epoch, s.uid, bytes.fromhex(ev))
+            # Report (the miner loses the epoch on chain) only for at least two failed checks
+            # that are also more than half of its checks (decided 10 Dec 2026). A single failed
+            # check only lowers the miner's quality factor, and so its weight.
+            if s.should_report:
+                self.chain.report_failed_check(epoch, s.uid, bytes.fromhex(s.failed_check_evidence[0]))
                 self.log.append(f"reported uid {s.uid} in epoch {epoch}")
         uids, weights = to_weights(stats)
         if uids:
@@ -294,6 +311,10 @@ class SubstrateChain:
     def validator_hotkeys(self) -> set[str]:
         """Hotkeys with validator stake: they are not scored as miners."""
         return self._retry(lambda: {k.value for k, v in self.s.query_map("Consensus", "Stake") if v.value})
+
+    def banned_hotkeys(self) -> set[str]:
+        """Hotkeys banned by work-verify (three penalties inside the failure window)."""
+        return self._retry(lambda: {k.value for k, _ in self.s.query_map("WorkVerify", "Banned")})
 
     def validator_endpoints(self, netuid: int) -> list[str]:
         """Task-server URLs of staked validators, for miners to poll."""
