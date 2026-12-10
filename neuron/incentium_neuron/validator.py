@@ -36,6 +36,8 @@ PPM = 1_000_000
 # A model other than the launch model gets tasks only while this many validators declare it.
 MIN_MODEL_HOLDERS = 3
 LAUNCH_MODEL = 0
+# Spot checks per miner and epoch, at the least.
+MIN_CHECKS = 2
 
 
 class TierInfo(NamedTuple):
@@ -160,6 +162,7 @@ class Validator:
     def evaluate(self, epoch: int, miners, g, tol) -> list[MinerStats]:
         rng = random.Random(secrets.randbits(64))
         by_uid = {uid: MinerStats(uid=uid, tier=self.tier, g=g) for uid, _ in miners}
+        answered: dict[int, list[Task]] = {}
         for t in self.board.snapshot():
             s = by_uid.get(t.uid)
             if s is None:
@@ -169,7 +172,13 @@ class Validator:
                 continue
             s.answered += 1
             s.tokens += min(int(t.result["tokens"]), t.max_tokens)
-            if rng.random() < self.spot_check_share:
+            answered.setdefault(t.uid, []).append(t)
+        # Every miner that answered gets at least MIN_CHECKS checks (or all its answers, if fewer),
+        # so the report threshold (two failed checks, more than half) can be reached each epoch.
+        for uid, ts in answered.items():
+            s = by_uid[uid]
+            want = min(len(ts), max(MIN_CHECKS, round(self.spot_check_share * len(ts))))
+            for t in rng.sample(ts, want):
                 try:
                     ref = self.reference.complete(t.prompt, t.max_tokens, t.seed)
                 except Exception as e:  # the reference model is slow or down: no check, no verdict
@@ -211,8 +220,11 @@ class Validator:
             self.log.append(f"epoch {epoch} uid {s.uid}: answered {s.answered}/{s.requests}, "
                             f"tokens {s.tokens}, spot checks passed {s.checks_passed}/{s.checks}")
         for s in stats:
-            for ev in s.failed_check_evidence[:1]:
-                self.chain.report_failed_check(epoch, s.uid, bytes.fromhex(ev))
+            # Report (the miner loses the epoch on chain) only for at least two failed checks
+            # that are also more than half of its checks (decided 10 Dec 2026). A single failed
+            # check only lowers the miner's quality factor, and so its weight.
+            if s.should_report:
+                self.chain.report_failed_check(epoch, s.uid, bytes.fromhex(s.failed_check_evidence[0]))
                 self.log.append(f"reported uid {s.uid} in epoch {epoch}")
         uids, weights = to_weights(stats)
         if uids:

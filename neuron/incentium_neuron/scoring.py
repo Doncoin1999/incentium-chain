@@ -22,6 +22,9 @@ U16_MAX = 65_535
 # reference continue from different text, so later positions cannot be compared. A switch is
 # honest only if the two candidates are this close (in log-probability) in both runs.
 NEAR_TIE = 0.5
+# A miner is reported (and loses the epoch on chain) only with at least this many failed spot
+# checks, and only if they are more than half of its checks. Fewer failures lower its quality.
+REPORT_MIN_FAILED = 2
 
 
 @dataclass
@@ -44,8 +47,17 @@ class MinerStats:
     def quality(self) -> float:
         return self.checks_passed / self.checks if self.checks else 1.0
 
+    @property
+    def failed_checks(self) -> int:
+        return self.checks - self.checks_passed
+
+    @property
+    def should_report(self) -> bool:
+        """At least REPORT_MIN_FAILED failed checks, and more than half of the checks."""
+        return self.failed_checks >= REPORT_MIN_FAILED and 2 * self.failed_checks > self.checks
+
     def work_units(self) -> float:
-        if self.failed_check_evidence:
+        if self.should_report:
             return 0.0
         g = self.g if self.g is not None else TIER_WEIGHTS.get(self.tier, 0.0)
         return self.tokens * self.quality * self.availability * g

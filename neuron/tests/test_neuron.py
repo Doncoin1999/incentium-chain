@@ -269,3 +269,24 @@ def test_spot_check_split_that_is_not_a_tie_fails():
     ref = [{"a": -0.1, "b": -3.0}, {"c": -0.1, "d": -4.0}]
     cheat = [{"a": -0.1, "b": -3.0}, {"d": -0.1, "c": -4.0}]
     assert not passes_spot_check(0, cheat, ref)
+
+
+def test_one_failed_check_is_not_reported_and_only_lowers_quality():
+    s = MinerStats(uid=2, tokens=256, requests=8, answered=8, checks=2, checks_passed=1,
+                   failed_check_evidence=["00" * 32])
+    assert not s.should_report
+    assert s.work_units() > 0
+    assert s.quality == 0.5
+
+
+def test_two_failed_checks_out_of_three_are_reported():
+    s = MinerStats(uid=2, tokens=256, requests=8, answered=8, checks=3, checks_passed=1,
+                   failed_check_evidence=["00" * 32] * 2)
+    assert s.should_report
+    assert s.work_units() == 0
+
+
+def test_two_failed_checks_out_of_four_are_not_reported():
+    s = MinerStats(uid=2, tokens=256, requests=8, answered=8, checks=4, checks_passed=2,
+                   failed_check_evidence=["00" * 32] * 2)
+    assert not s.should_report
