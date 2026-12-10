@@ -77,7 +77,8 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     //     version 0, zero bytes).
     //     (Testnet goes 18 -> 20; mainnet 19 -> 20. Same post-quantum code on both.)
     //     21: each subnet earns issuance by the ICT in its pool, up to a cap.
-    spec_version: 21,
+    //     22: no miner bans; existing bans lifted (LiftMinerBans).
+    spec_version: 22,
     impl_version: 1,
     apis: apis::RUNTIME_API_VERSIONS,
     // 2: the transaction extensions changed (EthSetOrigin added).
@@ -212,8 +213,24 @@ impl frame_support::traits::OnRuntimeUpgrade for CreateReviveAccount {
 }
 
 #[allow(unused_parens)]
-/// Runtime 12: open block production (docs/OPEN-BLOCK-PRODUCTION.md).
-type Migrations = (CreateReviveAccount, block_production::InitBlockProduction);
+/// Runtime 12: open block production (docs/OPEN-BLOCK-PRODUCTION.md). Runtime 22 also: LiftMinerBans.
+type Migrations = (
+    CreateReviveAccount,
+    block_production::InitBlockProduction,
+    LiftMinerBans,
+);
+
+/// Runtime 22: miners are no longer banned (decided 10 Dec 2026). Every existing work-verify ban
+/// is lifted, so the hotkeys earn again from the first epoch their work passes. Clearing an
+/// empty map does nothing, so running it again is harmless.
+pub struct LiftMinerBans;
+impl frame_support::traits::OnRuntimeUpgrade for LiftMinerBans {
+    fn on_runtime_upgrade() -> frame_support::weights::Weight {
+        let db = <Runtime as frame_system::Config>::DbWeight::get();
+        let r = pallet_work_verify::Banned::<Runtime>::clear(u32::MAX, None);
+        db.reads_writes(r.loops as u64 + 1, r.unique as u64)
+    }
+}
 
 pub type Executive = frame_executive::Executive<
     Runtime,

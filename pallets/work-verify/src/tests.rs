@@ -1,4 +1,4 @@
-use crate::{mock::*, Banned, Bonds, Error, Penalized, Pools};
+use crate::{mock::*, Banned, Bonds, Error, Failures, Penalized, Pools};
 use polkadot_sdk::frame_support::{assert_noop, assert_ok};
 
 fn reg(a: u64) {
@@ -111,9 +111,19 @@ fn half_of_active_stake_penalises_two_thirds_slash_three_strikes_ban() {
             r(7, e);
             r(8, e);
         }
-        // Three penalties (half each time): banned; only the first epoch was slashed.
-        assert!(Banned::<Test>::contains_key(2));
+        // Three penalties (half each time): never banned; only the first epoch was slashed.
+        assert!(!Banned::<Test>::contains_key(2));
+        assert!(!Work::is_banned(&2));
+        assert_eq!(Failures::<Test>::get(2).len(), 3);
         assert_eq!(Bonds::<Test>::get(2), 9_000);
+        // Many more failed epochs: still not banned, and the record stays bounded.
+        for e in 3..=20u64 {
+            r(7, e);
+            r(8, e);
+        }
+        assert!(!Work::is_banned(&2));
+        assert_eq!(Failures::<Test>::get(2).len(), 8);
+        assert_eq!(Failures::<Test>::get(2).last(), Some(&20));
     });
 }
 

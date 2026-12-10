@@ -1034,3 +1034,22 @@ fn the_swap_retire_keys_are_the_published_accounts() {
         .collect();
     assert_eq!(keys, vec!["5FXH5ZVTSPdvGfKrrnCx5Kh7qBTKJwY8FsrTMua8zA1qKv9e".to_string()]);
 }
+
+#[test]
+fn upgrade_lifts_every_miner_ban() {
+    use frame_support::traits::OnRuntimeUpgrade;
+    ext_from_preset(sp_genesis_builder::DEV_RUNTIME_PRESET).execute_with(|| {
+        pallet_work_verify::Banned::<Runtime>::insert(acc(K::Bob), ());
+        pallet_work_verify::Banned::<Runtime>::insert(acc(K::Charlie), ());
+        assert!(pallet_work_verify::Pallet::<Runtime>::is_banned(&acc(K::Bob)));
+
+        LiftMinerBans::on_runtime_upgrade();
+
+        assert!(!pallet_work_verify::Pallet::<Runtime>::is_banned(&acc(K::Bob)));
+        assert!(!pallet_work_verify::Pallet::<Runtime>::is_banned(&acc(K::Charlie)));
+        assert_eq!(pallet_work_verify::Banned::<Runtime>::iter().count(), 0);
+        // Running it again does nothing.
+        LiftMinerBans::on_runtime_upgrade();
+        assert_eq!(pallet_work_verify::Banned::<Runtime>::iter().count(), 0);
+    });
+}
