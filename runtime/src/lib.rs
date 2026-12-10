@@ -79,7 +79,9 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
     //     pipeline version 1 with AuthorizePq first, switched off until `pqAccounts.setEnabled`;
     //     existing accounts can lock themselves to a post-quantum key (RejectPqLocked added to
     //     version 0, zero bytes).
-    spec_version: 21,
+    // 21: each subnet earns issuance by the ICT in its pool, up to a cap.
+    // 22: no miner bans; existing bans lifted (LiftMinerBans).
+    spec_version: 22,
     impl_version: 1,
     apis: apis::RUNTIME_API_VERSIONS,
     // 2: the transaction extensions changed (EthSetOrigin added).
@@ -216,7 +218,25 @@ impl frame_support::traits::OnRuntimeUpgrade for CreateReviveAccount {
 #[allow(unused_parens)]
 /// Runtime 12: open block production (docs/OPEN-BLOCK-PRODUCTION.md). Mainnet runtime 17 also: the
 /// EVM's fund account (CreateReviveAccount) and the swap's reservation terms from runtime 9.
-type Migrations = (CreateReviveAccount, block_production::InitBlockProduction, SwapTermsToV2);
+/// Runtime 22 also: LiftMinerBans.
+type Migrations = (
+    CreateReviveAccount,
+    block_production::InitBlockProduction,
+    SwapTermsToV2,
+    LiftMinerBans,
+);
+
+/// Runtime 22: miners are no longer banned (decided 10 Dec 2026). Every existing work-verify ban
+/// is lifted, so the hotkeys earn again from the first epoch their work passes. Clearing an
+/// empty map does nothing, so running it again is harmless.
+pub struct LiftMinerBans;
+impl frame_support::traits::OnRuntimeUpgrade for LiftMinerBans {
+    fn on_runtime_upgrade() -> frame_support::weights::Weight {
+        let db = <Runtime as frame_system::Config>::DbWeight::get();
+        let r = pallet_work_verify::Banned::<Runtime>::clear(u32::MAX, None);
+        db.reads_writes(r.loops as u64 + 1, r.unique as u64)
+    }
+}
 
 /// Mainnet runtime 9 kept reservation deposits for a deposit arbiter (`DepositState` with
 /// `Disputable(until)` and `PaidToMaker`); swap version 2 has no arbiter. Each stored term is

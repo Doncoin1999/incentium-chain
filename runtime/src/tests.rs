@@ -1135,3 +1135,22 @@ fn swap_terms_from_mainnet_runtime_9_are_translated_once() {
         assert_eq!(Balances::balance_on_hold(&reason, &alice), 3 * UNIT);
     });
 }
+
+#[test]
+fn upgrade_lifts_every_miner_ban() {
+    use frame_support::traits::OnRuntimeUpgrade;
+    ext_from_preset(sp_genesis_builder::DEV_RUNTIME_PRESET).execute_with(|| {
+        pallet_work_verify::Banned::<Runtime>::insert(acc(K::Bob), ());
+        pallet_work_verify::Banned::<Runtime>::insert(acc(K::Charlie), ());
+        assert!(pallet_work_verify::Pallet::<Runtime>::is_banned(&acc(K::Bob)));
+
+        LiftMinerBans::on_runtime_upgrade();
+
+        assert!(!pallet_work_verify::Pallet::<Runtime>::is_banned(&acc(K::Bob)));
+        assert!(!pallet_work_verify::Pallet::<Runtime>::is_banned(&acc(K::Charlie)));
+        assert_eq!(pallet_work_verify::Banned::<Runtime>::iter().count(), 0);
+        // Running it again does nothing.
+        LiftMinerBans::on_runtime_upgrade();
+        assert_eq!(pallet_work_verify::Banned::<Runtime>::iter().count(), 0);
+    });
+}

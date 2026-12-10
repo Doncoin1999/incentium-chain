@@ -3,9 +3,12 @@
 //! - Miners and pools post a bond.
 //! - Validators report failed spot checks. When reporters hold at least `QuorumPpm` (50 %)
 //!   of the active validator stake for the same (epoch, uid), the miner gets no incentive
-//!   for that epoch; three penalties inside the window ban the hotkey. When they hold at
-//!   least `SlashQuorumPpm` (2/3), 10 % of its bond is also slashed (half burned, half to
-//!   the insurance fund). Decided 25 Nov 2026.
+//!   for that epoch. When they hold at least `SlashQuorumPpm` (2/3), 10 % of its bond is
+//!   also slashed (half burned, half to the insurance fund). Decided 25 Nov 2026.
+//! - No hotkey is banned (decided 10 Dec 2026): a miner that fails loses the incentive of
+//!   the failed epochs only, and earns again as soon as its work passes. `Failures` keeps
+//!   the recent penalised epochs as a public record; `Banned` stays empty and is cleared by
+//!   the runtime 22 migration.
 //! - Pools receive their miners' rewards in this pallet and pay sub-workers pro rata to
 //!   verified work units, minus a public fee (max 5 %), via `distribute`. The receipt
 //!   root is published so anyone can recompute the payout.
@@ -106,6 +109,7 @@ pub mod pallet {
         #[pallet::constant]
         type SlashQuorumPpm: Get<u32>;
         #[pallet::constant]
+        /// Unused since runtime 22 (no bans); kept so the runtime config and metadata stay stable.
         type MaxFailures: Get<u32>;
         #[pallet::constant]
         type FailureWindow: Get<Epoch>;
@@ -475,16 +479,15 @@ pub mod pallet {
                 hotkey: hotkey.clone(),
                 slashed: 0,
             });
+            // Record only: no ban follows from the count (decided 10 Dec 2026).
             let window_start = epoch.saturating_sub(T::FailureWindow::get());
-            let count = Failures::<T>::mutate(&hotkey, |f| {
+            Failures::<T>::mutate(&hotkey, |f| {
                 f.retain(|e| *e >= window_start);
+                if f.is_full() {
+                    f.remove(0);
+                }
                 let _ = f.try_push(epoch);
-                f.len() as u32
             });
-            if count >= T::MaxFailures::get() {
-                Banned::<T>::insert(&hotkey, ());
-                Self::deposit_event(Event::HotkeyBanned { hotkey });
-            }
             Ok(())
         }
 
