@@ -223,10 +223,37 @@ class Chain:
                 break
             except Exception:
                 out["tiers"] = {}
-        out["issued"] = int(s.query("Balances", "TotalIssuance", block_hash=block_hash).value)
+        out["models"] = self.models(q)
+        out["issued"] =int(s.query("Balances", "TotalIssuance", block_hash=block_hash).value)
         out["bootstrap_until"] = int(s.query("Registry", "BootstrapUntil", block_hash=block_hash).value or 0)
         op = s.query("Registry", "BootstrapOperator", block_hash=block_hash).value
         out["operator"] = op
+        return out
+
+    @staticmethod
+    def models(q) -> dict:
+        """SN0's model list, for the mining calculator: id -> name, value factor G (ppm), status and
+        memory. Registry.Models on runtimes with the open model list, Registry.Tiers before it."""
+        text = lambda b: b if isinstance(b, str) and not b.startswith("0x") else (
+            bytes.fromhex(b[2:]).decode("utf-8", "replace") if isinstance(b, str) else bytes(b).decode("utf-8", "replace"))
+        out = {}
+        try:
+            for k, v in q("Registry", "Models"):
+                m = v.value
+                st = m["status"] if isinstance(m["status"], str) else next(iter(m["status"]))
+                out[str(int(k.value))] = {"name": text(m["name"]), "g_ppm": int(m["g_ppm"]), "status": st,
+                                          "mem_mb": int(m.get("mem_mb") or 0)}
+            if out:
+                return out
+        except Exception:
+            pass
+        try:
+            for k, v in q("Registry", "Tiers"):
+                t = v.value
+                out[str(int(k.value))] = {"name": text(t["model"]), "g_ppm": int(t["weight_ppm"]),
+                                          "status": "Open" if t["open"] else "Closed", "mem_mb": 0}
+        except Exception:
+            return {}
         return out
 
 
@@ -304,6 +331,7 @@ def store_snapshot(con, n: int, snap: dict, proto: dict[str, str], labels: dict[
         "miners": sum(1 for r in rows if r["role"] == "miner"),
         "holders": sum(1 for r in holders if r["total"] > 0),
         "total_stake": sum(r["stake"] for r in rows),
+        "models": snap.get("models", {}),
     }
     db.set_meta(con, "snapshot", stats)
 
