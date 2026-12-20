@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mining calculator: what would your computer earn? · Incentium</title>
+<link rel="icon" type="image/svg+xml" href="/brand/incentium-logo-white-on-black.svg">
+<meta name="description" content="Estimate how much ICT your Mac, PC or server would mine on Incentium today, from the live number of miners, the model it can run and the ICT price in the pool on Base.">
+<style>
+  :root {
+    --slate: #1c2230; --panel: #242b3a; --line: #39425a; --text: #e9ecf2; --muted: #97a1b4; --lamp: #e8a33d;
+    --good: #6fbf8a; --bad: #d9776b;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--slate); color: var(--text); }
+  body { margin: 0; font: 17px/1.6 var(--sans); }
+  a { color: var(--text); text-decoration-color: var(--lamp); text-underline-offset: 3px; }
+  a:hover { color: var(--lamp); }
+  a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px 80px; }
+  .back { display: inline-block; margin-top: 28px; color: var(--muted); text-decoration: none; font-size: 15px; }
+  .back:hover { color: var(--lamp); }
+  h1 { font: 500 clamp(36px, 6vw, 58px)/1.05 var(--serif); letter-spacing: -.015em; margin: 40px 0 18px; }
+  h2 { font: 500 28px/1.2 var(--serif); margin: 56px 0 10px; }
+  .lede { font-size: 20px; color: var(--muted); max-width: 36em; margin: 0 0 32px; }
+  .calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 22px; align-items: start; }
+  @media (max-width: 820px) { .calc { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; }
+  .field { margin: 0 0 18px; }
+  .field:last-child { margin-bottom: 0; }
+  label { display: block; font-weight: 600; font-size: 15px; margin: 0 0 6px; }
+  label small, .hint { display: block; font-weight: 400; color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+  select, input[type=number] { width: 100%; font: 16px var(--sans); color: var(--text); background: #1a2030; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 34px; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .row input[type=number] { flex: 1; }
+  .unit { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  input[type=range] { width: 100%; accent-color: var(--lamp); }
+  .linkbtn { background: none; border: 0; padding: 0; color: var(--muted); font: 13.5px var(--sans); text-decoration: underline; text-decoration-color: var(--lamp); text-underline-offset: 3px; cursor: pointer; }
+  .linkbtn:hover { color: var(--lamp); }
+  .result .eyebrow { color: var(--muted); font-size: 14px; margin: 0; }
+  .result .big { font: 500 clamp(40px, 6vw, 56px)/1.05 var(--serif); margin: 4px 0 2px; color: var(--text); }
+  .result .big span { font-size: .45em; color: var(--muted); }
+  .result .sub { color: var(--muted); margin: 0 0 18px; }
+  .lines { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+  .lines td { padding: 9px 0; border-top: 1px solid var(--line); }
+  .lines td:last-child { text-align: right; font-family: var(--mono); font-size: 15px; white-space: nowrap; padding-left: 12px; }
+  .lines tr.total td { font-weight: 600; }
+  .lines tr.total td:last-child { color: var(--lamp); }
+  .lines .neg { color: var(--bad); }
+  .msg { margin: 16px 0 0; padding: 12px 14px; border-radius: 9px; border: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+  .msg b { color: var(--text); }
+  .msg.warn { border-color: rgba(232,163,61,.55); background: rgba(232,163,61,.07); }
+  .msg[hidden] { display: none; }
+  .cta { display: inline-block; margin-top: 18px; background: var(--lamp); color: #1b1b1b; font-weight: 600; text-decoration: none; border-radius: 9px; padding: 11px 20px; }
+  .cta:hover { color: #1b1b1b; filter: brightness(1.08); }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0 0; }
+  @media (max-width: 620px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .stat b { display: block; font: 600 22px/1.2 var(--sans); }
+  .stat span { display: block; color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+  .note { color: var(--muted); font-size: 14.5px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 6px; vertical-align: 1px; }
+  .dot.live { background: var(--good); } .dot.off { background: var(--bad); }
+  table.models { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 10px; }
+  table.models th, table.models td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  table.models th { color: var(--muted); font-weight: 500; }
+  table.models .num { text-align: right; font-family: var(--mono); }
+  .tag { font-size: 12.5px; border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; color: var(--muted); white-space: nowrap; }
+  .tag.open { color: var(--good); border-color: rgba(111,191,138,.6); }
+  .scroll { overflow-x: auto; }
+  ol.how { padding-left: 22px; color: var(--muted); max-width: 46em; } ol.how li { margin: 8px 0; } ol.how b { color: var(--text); }
+  code { font: 14px var(--mono); background: #1a2030; border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; }
+  ul.risks { padding-left: 20px; color: var(--muted); max-width: 46em; } ul.risks li { margin: 8px 0; } ul.risks b { color: var(--text); }
+</style>
+</head>
+<body data-site="mine-calc">
+<!-- ic:topbar -->
+<style>
+/* Incentium top bar: the same on every incentium.org site. Edit site/partials/topbar.html, then run
+   python3 scripts/sync_topbar.py (pages served by Python read this file when they start).
+   Six main tabs with menus; planned pages are shown as "soon" so the structure has room for them. */
+.ic-top { display: block; margin: 0; padding: 0; gap: 0; flex: none; position: relative; z-index: 50; background: #161b26; border-bottom: 1px solid #2f3749; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-top *, .ic-top *::before, .ic-top *::after { box-sizing: border-box; }
+.ic-top .ic-in { max-width: 1280px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 20px; }
+.ic-brand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; flex: none; }
+.ic-brand img { width: 30px; height: 28px; display: block; }
+.ic-brand span { font: 600 20px/1 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: .01em; }
+.ic-brand:hover span { color: #e8a33d; }
+.ic-nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.ic-grp { position: relative; }
+.ic-tab { display: flex; align-items: center; gap: 6px; background: none; border: 0; margin: 0; color: #97a1b4; font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+.ic-tab::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); opacity: .7; }
+.ic-tab:hover, .ic-grp.ic-open .ic-tab { color: #e9ecf2; background: #222a3a; }
+.ic-grp.ic-cur .ic-tab { color: #e8a33d; box-shadow: inset 0 -2px 0 #e8a33d; border-radius: 7px 7px 0 0; }
+.ic-menu { display: none; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); min-width: 270px; padding: 8px; background: #1b2130; border: 1px solid #2f3749; border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+.ic-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; } /* keeps hover across the gap */
+.ic-grp.ic-open .ic-menu { display: block; }
+.ic-ext .ic-tab { text-decoration: none; }
+.ic-ext .ic-tab::after { content: "\2197"; width: auto; height: auto; border: 0; transform: none; font-size: 13px; opacity: .8; }
+.ic-adm .ic-tab { color: #e8a33d; } .ic-adm .ic-tab::after { content: none; } .ic-adm[hidden] { display: none !important; }
+.ic-leave { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10,13,20,.62); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-leave[hidden] { display: none; }
+.ic-leave .ic-box { max-width: 520px; width: 100%; background: #1b2130; color: #e9ecf2; border: 1px solid #2f3749; border-radius: 14px; padding: 24px 26px; box-shadow: 0 20px 48px rgba(0,0,0,.5); }
+.ic-leave h2 { margin: 0 0 10px; font: 600 22px/1.25 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; color: #e9ecf2; }
+.ic-leave p { margin: 0 0 10px; color: #c3cad8; }
+.ic-leave ul { margin: 0 0 12px; padding-left: 20px; color: #c3cad8; }
+.ic-leave .ic-small { font-size: 14px; color: #97a1b4; }
+.ic-leave .ic-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.ic-leave .ic-btns a, .ic-leave .ic-btns button { font: 600 15px system-ui, sans-serif; border-radius: 9px; padding: 10px 18px; cursor: pointer; text-decoration: none; }
+.ic-leave .ic-go { background: #e8a33d; color: #161b26; border: 1px solid #e8a33d; }
+.ic-leave .ic-stay { background: transparent; color: #e9ecf2; border: 1px solid #2f3749; }
+.ic-grp:nth-last-child(-n+2) .ic-menu { left: auto; right: 0; transform: none; } /* stay inside the window */
+@media (hover: hover) and (min-width: 901px) { .ic-grp:hover .ic-menu, .ic-grp:focus-within .ic-menu { display: block; } }
+.ic-menu a, .ic-menu .ic-soon { display: block; padding: 8px 12px; border-radius: 7px; text-decoration: none; color: #e9ecf2; font-size: 14.5px; }
+.ic-menu a small, .ic-menu .ic-soon small { display: block; color: #8a93a6; font-size: 12.5px; margin-top: 1px; }
+.ic-menu a:hover { background: #262e40; }
+.ic-menu a:hover b { color: #e8a33d; }
+.ic-menu b { font-weight: 600; }
+.ic-menu a.ic-cur b { color: #e8a33d; }
+.ic-menu .ic-soon { color: #6f7889; cursor: default; }
+.ic-menu a[target="_blank"] b::after { content: "\2197"; margin-left: 6px; font-weight: 400; font-size: 12px; color: #8a93a6; }
+.ic-menu .ic-soon b::after { content: "soon"; margin-left: 8px; padding: 1px 6px; border: 1px solid #3a4357; border-radius: 9px; font-size: 11px; font-weight: 500; color: #8a93a6; vertical-align: 1px; }
+.ic-net { display: flex; flex: none; border: 1px solid #2f3749; border-radius: 8px; overflow: hidden; margin-left: 8px; }
+.ic-net a { color: #97a1b4; text-decoration: none; font-size: 13px; padding: 5px 10px; }
+.ic-net a:hover { color: #e9ecf2; background: #222a3a; }
+.ic-net a.ic-on { color: #161b26; background: #e8a33d; font-weight: 600; }
+.ic-net[hidden] { display: none; }
+.ic-burger { display: none; margin-left: auto; background: none; border: 1px solid #2f3749; border-radius: 8px; color: #e9ecf2; font: inherit; font-size: 14.5px; padding: 6px 12px; cursor: pointer; }
+.ic-top a:focus-visible, .ic-top button:focus-visible { outline: 2px solid #e8a33d; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .ic-top .ic-in { padding: 0 14px; gap: 12px; }
+  .ic-burger { display: block; }
+  .ic-net { margin-left: 0; }
+  .ic-nav { display: none; position: absolute; left: 0; right: 0; top: 56px; flex-direction: column; align-items: stretch; gap: 0; padding: 8px 14px 14px; background: #161b26; border-bottom: 1px solid #2f3749; max-height: calc(100vh - 56px); overflow-y: auto; }
+  .ic-top.ic-mob .ic-nav { display: flex; }
+  .ic-tab { width: 100%; justify-content: space-between; padding: 12px 6px; font-size: 16px; border-radius: 0; border-bottom: 1px solid #222a3a; }
+  .ic-grp.ic-cur .ic-tab { box-shadow: none; border-radius: 0; }
+  .ic-menu { position: static; transform: none; min-width: 0; border: 0; box-shadow: none; background: none; padding: 4px 0 8px 8px; }
+}
+@media (max-width: 480px) { .ic-brand span { display: none; } }
+</style>
+<header class="ic-top">
+  <div class="ic-in">
+    <a class="ic-brand" href="https://incentium.org/" aria-label="Incentium home">
+      <img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="30" height="28"><span>Incentium</span>
+    </a>
+    <button class="ic-burger" type="button" aria-expanded="false" aria-controls="ic-nav">Menu</button>
+    <nav class="ic-nav" id="ic-nav" aria-label="Incentium">
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Use</button>
+        <div class="ic-menu">
+          <a href="https://chat.incentium.org/" data-site="chat"><b>Chat</b><small>Ask the network's AI models</small></a>
+          <a href="https://incentium.org/wallet/" data-site="wallet"><b>Wallet</b><small>Accounts, balances and transfers</small></a>
+          <a href="https://incentium.org/wallet/quantum/" data-site="wallet-quantum"><b>Quantum-safe wallet</b><small>Post-quantum accounts, in your browser</small></a>
+          <a href="https://faucet.incentium.org/" data-site="faucet"><b>Faucet</b><small>Free testnet ICT</small></a>
+        </div>
+      </div>
+      <div class="ic-grp ic-trade">
+        <button class="ic-tab" type="button" aria-expanded="false">Trade ICT</button>
+        <div class="ic-menu">
+          <a href="https://ict-swap.com/" target="_blank" rel="noopener"><b>Atomic Swap</b><small>ICT for USDC, wallet to wallet</small></a>
+          <a href="https://ict-swap.com/bridge/" target="_blank" rel="noopener"><b>Bridge to/from Base</b><small>Move ICT to Base and back (Beta)</small></a>
+          <a href="https://app.aero.xyz/swap?from=8453-0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913&amp;to=8453-0x47Ed7dC5024CD3a57EEDE3e27284b999409bDa28" target="_blank" rel="noopener"><b>DEX-pool on Base</b><small>Trade ICT/USDC on Aero, after the bridge</small></a>
+          <a href="https://ict-swap.com/guide/" target="_blank" rel="noopener"><b>Guide</b><small>How to trade ICT, step by step</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Earn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/mine/" data-site="mine"><b>Mine ICT</b><small>Run a miner on your own computer</small></a>
+          <a href="https://incentium.org/mine/calculator/" data-site="mine-calc"><b>Mining calculator</b><small>What your computer would earn today</small></a>
+          <a href="https://incentium.org/run-a-validator/" data-site="run-validator"><b>Run a validator</b><small>Produce blocks, validate SN0, serve RPC</small></a>
+          <a href="https://incentium.org/subnets/" data-site="subnets"><b>Subnets</b><small>Mine or validate in a subnet</small></a>
+          <a href="https://incentium.org/pools/" data-site="pools"><b>Subnet-pools</b><small>Stake ICT in a subnet's Alpha</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Network</button>
+        <div class="ic-menu">
+          <a href="https://explorer.incentium.org/" data-site="explorer"><b>Explorer</b><small>Blocks, accounts and transfers</small></a>
+          <a href="https://incentium.org/validators/" data-site="validators"><b>Validators</b><small>Who produces the blocks</small></a>
+          <a href="https://incentium.org/status/" data-site="status"><b>Status</b><small>Is the network healthy right now</small></a>
+          <a href="https://incentium.org/#network"><b>Network info</b><small>RPC endpoints, chain ID, bootnodes</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Govern</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/governance/" data-site="governance"><b>Referenda</b><small>Proposals and votes</small></a>
+          <a href="https://incentium.org/treasury/" data-site="treasury"><b>Treasury &amp; bounties</b><small>What the treasury holds and pays for</small></a>
+          <a href="https://incentium.org/subnets/#criteria"><b>SN1 unlock progress</b><small>The open criteria for the first subnet</small></a>
+          <a href="https://incentium.org/parameters/" data-site="parameters"><b>Parameters</b><small>Settings governance can change</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">Learn</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/whitepaper/" data-site="whitepaper"><b>Whitepaper</b><small>Why Incentium, and how it works</small></a>
+          <a href="https://incentium.org/spec/" data-site="spec"><b>Technical specification</b><small>The protocol in detail</small></a>
+          <a href="https://incentium.org/research/" data-site="research"><b>Research</b><small>Models, simulations and analyses</small></a>
+          <a href="https://incentium.org/guides/" data-site="guides"><b>Guides</b><small>Step by step, for every role</small></a>
+          <a href="https://git.incentium.org/incentium/incentium-chain"><b>Source code</b><small>Open source, on git.incentium.org</small></a>
+        </div>
+      </div>
+      <div class="ic-grp">
+        <button class="ic-tab" type="button" aria-expanded="false">About</button>
+        <div class="ic-menu">
+          <a href="https://incentium.org/news/" data-site="news"><b>News</b><small>Updates from the network</small></a>
+          <a href="https://incentium.org/videos/" data-site="videos"><b>Videos</b><small>Launches, explainers and talks</small></a>
+          <a href="https://incentium.org/brand/" data-site="brand"><b>Brand kit</b><small>Logos, token icon and supply API</small></a>
+          <a href="mailto:mail@incentium.org"><b>Contact</b><small>mail@incentium.org</small></a>
+        </div>
+      </div>
+      <div class="ic-grp ic-ext ic-adm" hidden>
+        <a class="ic-tab" href="https://incentium.org/adm/">Adm</a>
+      </div>
+    </nav>
+    <div class="ic-net" hidden aria-label="Network"><a href="#" data-net="">Mainnet</a><a href="#" data-net="testnet">Testnet</a></div>
+  </div>
+  <div class="ic-leave" role="dialog" aria-modal="true" aria-labelledby="ic-leave-h" hidden>
+    <div class="ic-box">
+      <h2 id="ic-leave-h">You are leaving incentium.org</h2>
+      <p><b>ict-swap.com</b> is a separate website, not part of the Incentium protocol. There you can:</p>
+      <ul>
+        <li>swap ICT for USDC, wallet to wallet</li>
+        <li>move ICT to Base and back with the bridge</li>
+        <li>find the ICT/USDC pool on Aero, a decentralised exchange on Base</li>
+      </ul>
+      <p>Each comes with a step-by-step guide.</p>
+      <p class="ic-small">Incentium does not run ict-swap.com or Aero, set prices or guarantee any trade. Crypto trading carries risk; use amounts you can afford to lose.</p>
+      <div class="ic-btns"><a class="ic-go" href="https://ict-swap.com/" rel="noopener">Continue to ict-swap.com</a><button class="ic-stay" type="button">Stay here</button></div>
+    </div>
+  </div>
+</header>
+<script>
+(function () {
+  var top = document.currentScript && document.currentScript.previousElementSibling;
+  if (!top || !top.classList.contains("ic-top")) top = document.querySelector(".ic-top");
+  if (!top) return;
+  var groups = top.querySelectorAll(".ic-grp");
+  function closeAll(except) {
+    groups.forEach(function (g) { if (g !== except && !g.classList.contains("ic-ext")) { g.classList.remove("ic-open"); g.querySelector(".ic-tab").setAttribute("aria-expanded", "false"); } });
+  }
+  groups.forEach(function (g) {
+    var tab = g.querySelector(".ic-tab");
+    if (g.classList.contains("ic-ext")) return;
+    tab.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = !g.classList.contains("ic-open");
+      closeAll(g);
+      g.classList.toggle("ic-open", open);
+      tab.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  });
+  document.addEventListener("click", function (e) { if (!top.contains(e.target)) { closeAll(); top.classList.remove("ic-mob"); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeAll(); top.classList.remove("ic-mob"); } });
+  var burger = top.querySelector(".ic-burger");
+  burger.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var on = top.classList.toggle("ic-mob");
+    burger.setAttribute("aria-expanded", on ? "true" : "false");
+    burger.textContent = on ? "Close" : "Menu";
+  });
+  // Links to ict-swap.com (data-leave, in the top bar and footer) first show a "you are leaving" box.
+  var leave = top.querySelector(".ic-leave");
+  if (leave) {
+    document.body ? document.body.appendChild(leave) : document.addEventListener("DOMContentLoaded", function () { document.body.appendChild(leave); });
+    var shut = function () { leave.hidden = true; };
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[data-leave]");
+      if (!a) return;
+      e.preventDefault(); e.stopPropagation();
+      closeAll(); top.classList.remove("ic-mob");
+      leave.querySelector(".ic-go").href = a.href;
+      leave.hidden = false;
+      leave.querySelector(".ic-go").focus();
+    }, true);
+    leave.querySelector(".ic-stay").addEventListener("click", shut);
+    leave.addEventListener("click", function (e) { if (e.target === leave) shut(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") shut(); });
+  }
+  // The current page: mark its menu item and its main tab.
+  function markCurrent() {
+    var site = document.body && document.body.getAttribute("data-site");
+    if (!site) return;
+    var a = top.querySelector('.ic-menu a[data-site="' + site + '"]');
+    if (a) { a.classList.add("ic-cur"); a.setAttribute("aria-current", "page"); a.closest(".ic-grp").classList.add("ic-cur"); }
+  }
+  if (document.body) markCurrent(); else document.addEventListener("DOMContentLoaded", markCurrent);
+  // Adm (incentium.org/adm/, admins only): the tab shows on a browser that has opened it once.
+  try { if (localStorage.getItem("ic_adm") === "1") top.querySelector(".ic-adm").hidden = false; } catch (e) { /* no storage */ }
+  // Mainnet / Testnet: shown on the pages that read ?net=testnet; the choice follows the
+  // links to the other incentium.org pages.
+  var NET_PAGES = ["/subnets/", "/pools/", "/validators/", "/governance/", "/treasury/", "/parameters/", "/status/"];
+  var here = location.hostname === "incentium.org" || location.hostname === "www.incentium.org";
+  var testnet = new URLSearchParams(location.search).get("net") === "testnet";
+  if (here && NET_PAGES.indexOf(location.pathname) >= 0) {
+    var net = top.querySelector(".ic-net");
+    net.hidden = false;
+    net.querySelectorAll("a").forEach(function (a) {
+      var want = a.getAttribute("data-net");
+      var u = new URL(location.href);
+      if (want) u.searchParams.set("net", want); else u.searchParams.delete("net");
+      a.href = u.pathname + u.search + u.hash;
+      if ((want === "testnet") === testnet) { a.classList.add("ic-on"); a.setAttribute("aria-current", "true"); }
+    });
+  }
+  if (testnet) {
+    top.querySelectorAll('.ic-menu a[href^="https://incentium.org/"]').forEach(function (a) {
+      var u = new URL(a.href);
+      if (NET_PAGES.indexOf(u.pathname) >= 0) { u.searchParams.set("net", "testnet"); a.href = u.href; }
+    });
+  }
+})();
+</script>
+<!-- /ic:topbar -->
+<div class="wrap">
+  <a class="back" href="/mine/">&larr; Mine ICT</a>
+
+  <h1>What would your computer earn?</h1>
+  <p class="lede">An estimate from the network as it is right now: how many miners share the reward, the model your computer can run and the ICT price in the pool on Base. It is a calculation, not a promise.</p>
+
+  <div class="calc">
+    <form class="card" id="form" autocomplete="off" onsubmit="return false">
+      <div class="field">
+        <label for="machine">Your computer</label>
+        <select id="machine"></select>
+      </div>
+      <div class="field">
+        <label for="model">Model it would run<small id="model-hint">Set from the computer you chose. You can change it.</small></label>
+        <select id="model"></select>
+      </div>
+      <div class="field">
+        <label for="hours">Hours online a day: <span id="hours-out">24</span></label>
+        <input type="range" id="hours" min="1" max="24" step="1" value="24">
+        <span class="hint">Rewards follow the time your miner is available to answer tasks.</span>
+      </div>
+      <div class="field">
+        <label for="watts">Extra power while mining</label>
+        <div class="row"><input type="number" id="watts" min="0" step="5" inputmode="decimal"><span class="unit">watts</span></div>
+        <span class="hint">On top of what the computer uses anyway. A guess for the computer you chose; change it if you know better.</span>
+      </div>
+      <div class="field">
+        <label for="kwh">Electricity price</label>
+        <div class="row"><input type="number" id="kwh" min="0" step="0.01" value="0.25" inputmode="decimal"><span class="unit">USD per kWh</span></div>
+      </div>
+      <div class="field">
+        <label for="price">ICT price</label>
+        <div class="row"><input type="number" id="price" min="0" step="0.01" inputmode="decimal"><span class="unit">USD per ICT</span></div>
+        <span class="hint" id="price-src">Reading the ICT/USDC pool on Aero…</span>
+      </div>
+    </form>
+
+    <section class="card result" aria-live="polite">
+      <p class="eyebrow">Estimated mining reward</p>
+      <p class="big" id="r-day">–</p>
+      <p class="sub" id="r-sub">Loading the network…</p>
+      <table class="lines">
+        <tr><td>ICT in 30 days</td><td id="r-month-ict">–</td></tr>
+        <tr><td>Worth, at the ICT price above</td><td id="r-month-usd">–</td></tr>
+        <tr><td>Electricity in 30 days</td><td id="r-power" class="neg">–</td></tr>
+        <tr class="total"><td>Left after electricity, 30 days</td><td id="r-net">–</td></tr>
+        <tr><td>ICT price where electricity is covered</td><td id="r-even">–</td></tr>
+      </table>
+      <p class="msg" id="m-model" hidden></p>
+      <p class="msg" id="m-launch" hidden></p>
+      <p class="msg warn" id="m-liquidity" hidden></p>
+      <p class="msg" id="m-dilute" hidden></p>
+      <a class="cta" href="/mine/">Start mining &rarr;</a>
+    </section>
+  </div>
+
+  <h2>The network right now</h2>
+  <p class="note" id="net-src"><span class="dot" id="net-dot"></span>Loading…</p>
+  <div class="stats">
+    <div class="stat"><b id="s-miners">–</b><span>miners registered</span></div>
+    <div class="stat"><b id="s-paid">–</b><span>miners paid, last 24 h</span></div>
+    <div class="stat"><b id="s-pot">–</b><span>ICT to miners, last 24 h</span></div>
+    <div class="stat"><b id="s-median">–</b><span>median per miner, last 24 h</span></div>
+    <div class="stat"><b id="s-price">–</b><span>ICT price in the Aero pool</span></div>
+    <div class="stat"><b id="s-depth">–</b><span>USDC in that pool</span></div>
+  </div>
+
+  <h2>How the estimate is made</h2>
+  <ol class="how">
+    <li><b>7,200 ICT are issued every day</b> (1 ICT a block, halving every four years). 10 % goes to the development fund; of the rest, two thirds go to SN0 miners and one third to validators.</li>
+    <li><b>Miners share their part by work units:</b> tokens answered &times; quality (share of passed spot checks) &times; availability (share of tasks answered in time) &times; the model's value factor <i>G</i>. Every miner gets the same number of tasks, so with the same model and the same uptime two miners earn the same.</li>
+    <li><b>Your estimate</b> = ICT to miners a day &times; your <i>G</i> &times; your hours&nbsp;/&nbsp;24, divided by the <i>G</i> of everyone already mining plus yours. It assumes you and the others pass the spot checks. The last 24 hours of real payouts are shown next to it, so you can compare.</li>
+    <li><b>The ICT price</b> is read straight from the ICT/USDC pool on Aero, on Base. You can type any other price to see what happens.</li>
+  </ol>
+  <div class="scroll">
+    <table class="models" id="models">
+      <thead><tr><th>Model</th><th>Status</th><th class="num">Value factor G</th><th class="num">Miners</th></tr></thead>
+      <tbody><tr><td colspan="4" class="note">Loading the model list…</td></tr></tbody>
+    </table>
+  </div>
+
+  <h2>Before you count on it</h2>
+  <ul class="risks">
+    <li><b>More miners, smaller shares.</b> The daily ICT is fixed, so every new miner lowers everyone's share. The estimate shows what it would be after 10 and 100 more miners join.</li>
+    <li><b>The pool is small.</b> The price comes from one pool on Base. Selling more than a small part of what it holds moves the price down, so the dollar value above may not be what you could actually get.</li>
+    <li><b>The launch period.</b> For work done before 1 January 2027, a quarter of each reward is paid at once and three quarters are locked, then released 10 % at a time every two months from about March 2027.</li>
+    <li><b>Prices and rules change.</b> ICT can fall to zero, and governance can change the model list and its value factors. Nothing here is an offer, advice or a promise of income.</li>
+  </ul>
+</div>
+<!-- ic:footer -->
+<style>
+/* Incentium footer: the same on every incentium.org page. Edit site/partials/footer.html, then run
+   python3 scripts/sync_topbar.py. Its columns follow the six tabs of the top bar. */
+.ic-foot { border-top: 1px solid #2f3749; background: #161b26; color: #97a1b4; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.ic-foot .ic-in { max-width: 1280px; margin: 0 auto; padding: 28px 24px 36px; display: flex; flex-wrap: wrap; gap: 22px 40px; align-items: flex-start; }
+.ic-foot .ic-fbrand { display: flex; align-items: center; gap: 10px; color: #e9ecf2; text-decoration: none; font: 600 17px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+.ic-foot .ic-fbrand img { width: 24px; height: 22px; }
+.ic-foot nav { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(120px, 1fr)); gap: 18px 24px; }
+.ic-foot nav div { display: flex; flex-direction: column; gap: 4px; }
+.ic-foot nav h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8a93a6; }
+.ic-foot nav a { color: #c3cad8; text-decoration: none; }
+.ic-foot nav a:hover { color: #e8a33d; }
+.ic-foot p { flex-basis: 100%; margin: 0; max-width: 60em; font-size: 13px; }
+.ic-foot p a { color: #8a93a6; }
+@media (max-width: 900px) { .ic-foot nav { grid-template-columns: repeat(3, minmax(120px, 1fr)); } }
+@media (max-width: 480px) { .ic-foot nav { grid-template-columns: repeat(2, minmax(120px, 1fr)); } }
+</style>
+<footer class="ic-foot">
+  <div class="ic-in">
+    <a class="ic-fbrand" href="https://incentium.org/"><img src="https://incentium.org/brand/incentium-mark.svg" alt="" width="24" height="22">Incentium</a>
+    <nav aria-label="Incentium sites">
+      <div><h4>Use</h4>
+        <a href="https://chat.incentium.org/">Chat</a>
+        <a href="https://incentium.org/wallet/">Wallet</a>
+        <a href="https://incentium.org/wallet/quantum/">Quantum-safe wallet</a>
+        <a href="https://faucet.incentium.org/">Faucet</a>
+      </div>
+      <div><h4>Trade ICT</h4>
+        <a href="https://ict-swap.com/" target="_blank" rel="noopener">Atomic Swap &#8599;</a>
+        <a href="https://ict-swap.com/bridge/" target="_blank" rel="noopener">Bridge to/from Base &#8599;</a>
+        <a href="https://app.aero.xyz/swap?from=8453-0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913&amp;to=8453-0x47Ed7dC5024CD3a57EEDE3e27284b999409bDa28" target="_blank" rel="noopener">DEX-pool on Aero &#8599;</a>
+        <a href="https://ict-swap.com/guide/" target="_blank" rel="noopener">Trading guide &#8599;</a>
+      </div>
+      <div><h4>Earn</h4>
+        <a href="https://incentium.org/mine/">Mine ICT</a>
+        <a href="https://incentium.org/mine/calculator/">Mining calculator</a>
+        <a href="https://incentium.org/run-a-validator/">Run a validator</a>
+        <a href="https://incentium.org/subnets/">Subnets</a>
+        <a href="https://incentium.org/pools/">Subnet-pools</a>
+      </div>
+      <div><h4>Network</h4>
+        <a href="https://explorer.incentium.org/">Explorer</a>
+        <a href="https://incentium.org/validators/">Validators</a>
+        <a href="https://incentium.org/status/">Status</a>
+        <a href="https://incentium.org/#network">Network info</a>
+      </div>
+      <div><h4>Govern</h4>
+        <a href="https://incentium.org/governance/">Referenda</a>
+        <a href="https://incentium.org/subnets/#criteria">SN1 unlock progress</a>
+        <a href="https://incentium.org/treasury/">Treasury &amp; bounties</a>
+        <a href="https://incentium.org/parameters/">Parameters</a>
+      </div>
+      <div><h4>Learn</h4>
+        <a href="https://incentium.org/whitepaper/">Whitepaper</a>
+        <a href="https://incentium.org/spec/">Technical specification</a>
+        <a href="https://incentium.org/research/">Research</a>
+        <a href="https://incentium.org/guides/">Guides</a>
+        <a href="https://git.incentium.org/incentium/incentium-chain">Source code</a>
+      </div>
+      <div><h4>About</h4>
+        <a href="https://incentium.org/news/">News</a>
+        <a href="https://incentium.org/videos/">Videos</a>
+        <a href="https://incentium.org/brand/">Brand kit</a>
+        <a href="mailto:mail@incentium.org">Contact</a>
+      </div>
+    </nav>
+    <p>Incentium is open-source software, published and run by no company or foundation. Nothing here is an offer to sell or a solicitation to buy anything. Test ICT has no value. · <a href="https://auth.incentium.org/admin">Admin</a></p>
+  </div>
+</footer>
+<!-- /ic:footer -->
+<script>
+/*ic:lib*/
+var IC = (function () {
+  "use strict";
+  var BLOCKS_PER_DAY = 7200, UNIT = 1e9;
+  // Protocol defaults (runtime/src/configs.rs and pallets/ict-emission): used when the explorer
+  // has no payout history yet.
+  var FUND_SHARE = 0.10, MINER_SHARE = 0.666667, REWARD_PER_BLOCK = 1;
+
+  // Computers people actually have. `model` is the best model id it runs; `watts` a rough extra draw.
+  var MACHINES = [
+    { id: "laptop", name: "Laptop or small PC (8–31 GB)", model: 0, watts: 15 },
+    { id: "mac32", name: "Apple Silicon Mac, 32 GB+", model: 1, watts: 30 },
+    { id: "desktop", name: "Desktop PC, no graphics card", model: 0, watts: 45 },
+    { id: "gpu8", name: "NVIDIA card, 8–16 GB (RTX 4060)", model: 1, watts: 170 },
+    { id: "gpu24", name: "NVIDIA card, 24 GB (RTX 4090)", model: 2, watts: 350 },
+    { id: "mac96", name: "Mac Studio or server, 96 GB+", model: 2, watts: 120 },
+    { id: "big", name: "GPU server, largest model", model: 3, watts: 700 },
+  ];
+  // Fallback model list, the same as the chain's genesis table.
+  var MODELS = {
+    "0": { name: "Qwen3.5-2B", g_ppm: 150000, status: "Open" },
+    "1": { name: "Qwen3.5-9B", g_ppm: 1000000, status: "Proposed" },
+    "2": { name: "Qwen3.5-27B", g_ppm: 3000000, status: "Proposed" },
+    "3": { name: "Qwen3.5-122B", g_ppm: 5000000, status: "Proposed" },
+  };
+
+  function protocolPotPerDay() { return BLOCKS_PER_DAY * REWARD_PER_BLOCK * (1 - FUND_SHARE) * MINER_SHARE; }
+  function isPaid(m) { return !!m && (m.status === "Open" || m.status === "Retiring"); }
+  function g(models, id) { var m = models[String(id)]; return m ? m.g_ppm / 1e6 : 0; }
+
+  // Sum of G over registered miners whose model is paid; miners on a closed model count as model 0.
+  function gTotal(registered, models) {
+    var t = 0;
+    Object.keys(registered || {}).forEach(function (id) {
+      var n = Number(registered[id]) || 0;
+      t += n * (isPaid(models[id]) ? g(models, id) : g(models, "0"));
+    });
+    return t;
+  }
+
+  // ICT a day for a new miner with value factor `gMine`, online `hours` of 24, joining miners
+  // whose G adds up to `gOthers`, when `pot` ICT a day go to miners.
+  function estimate(pot, gOthers, gMine, hours) {
+    var mine = gMine * Math.max(0, Math.min(24, hours)) / 24;
+    return mine > 0 ? pot * mine / (gOthers + mine) : 0;
+  }
+
+  // What the page needs from /api/mining (or, before that exists, /api/stats).
+  function network(mining, stats) {
+    var models = (mining && mining.models && Object.keys(mining.models).length) ? mining.models : MODELS;
+    var registered = mining ? mining.registered : null;
+    var count = mining ? mining.miners_registered : (stats ? Number(stats.miners) || 0 : 0);
+    if (!registered) registered = count ? { "0": count } : {};
+    var day = mining && mining.windows && mining.windows["1d"];
+    var pot = protocolPotPerDay(), measured = false;
+    if (day && day.complete && Number(day.paid_total) > 0) { pot = Number(day.paid_total) / UNIT / (day.days || 1); measured = true; }
+    var med = null;
+    if (day && day.by_model && day.by_model["0"]) med = Number(day.by_model["0"].median) / UNIT;
+    var inLaunch = mining ? mining.in_launch : (stats && stats.launch ? stats.launch.in_launch : false);
+    return { models: models, registered: registered, miners: count, pot: pot, measured: measured,
+             paid: day ? day.miners_paid : null, paidTotal: day ? Number(day.paid_total) / UNIT : null,
+             median: med, inLaunch: !!inLaunch, gOthers: gTotal(registered, models) };
+  }
+
+  // The model a computer would run today: its best model if that is open, else the largest open
+  // model below it (model 0 is always the entry model).
+  function runnable(models, best) {
+    for (var id = best; id >= 0; id--) if (isPaid(models[String(id)])) return id;
+    return 0;
+  }
+
+  function money(ictPerDay, price, watts, hours, kwh) {
+    var monthIct = ictPerDay * 30;
+    var power = watts / 1000 * hours * 30 * kwh;
+    var usd = monthIct * price;
+    return { monthIct: monthIct, usd: usd, power: power, net: usd - power,
+             breakEven: monthIct > 0 ? power / monthIct : null };
+  }
+
+  // Uniswap v3 / Slipstream slot0 price: token1 per token0, corrected for decimals.
+  function poolPrice(sqrtPriceX96Hex, dec0, dec1, ictIsToken0) {
+    var s = Number(BigInt(sqrtPriceX96Hex)) / Math.pow(2, 96);
+    var p = s * s * Math.pow(10, dec0 - dec1);   // token1 per token0
+    if (!(p > 0)) return null;
+    return ictIsToken0 ? p : 1 / p;
+  }
+
+  function word(hex, i) { var h = hex.replace(/^0x/, ""); return "0x" + h.slice(64 * i, 64 * (i + 1)); }
+
+  return { MACHINES: MACHINES, MODELS: MODELS, protocolPotPerDay: protocolPotPerDay, gTotal: gTotal, g: g, isPaid: isPaid,
+           estimate: estimate, network: network, runnable: runnable, money: money, poolPrice: poolPrice, word: word };
+})();
+/*ic:endlib*/
+
+(function () {
+  "use strict";
+  var EXPLORER = "https://explorer.incentium.org";
+  var BASE_RPCS = ["https://mainnet.base.org", "https://base-rpc.publicnode.com"];
+  var POOL = "0x99B4036E25Ecb393fd9e3b2ABe56977b0f1145A3";   // ICT/USDC Slipstream pool on Aero (spec, Bridge section)
+  var ICT_BASE = "0x47ed7dc5024cd3a57eede3e27284b999409bda28";
+  var $ = function (id) { return document.getElementById(id); };
+  var net = null, livePrice = null, depth = null, priceTouched = false;
+
+  var fmt = function (x, d) {
+    if (x === null || x === undefined || !isFinite(x)) return "–";
+    return x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  };
+  var ictFmt = function (x) { return x >= 100 ? fmt(x, 0) : x >= 1 ? fmt(x, 2) : fmt(x, 3); };
+  var usd = function (x) { return x === null || !isFinite(x) ? "–" : (x < 0 ? "−$" : "$") + fmt(Math.abs(x), Math.abs(x) >= 100 ? 0 : 2); };
+  var priceFmt = function (p) {
+    if (p === null || !isFinite(p)) return "–";
+    return "$" + p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: p >= 1 ? 2 : p >= 0.01 ? 4 : 6 });
+  };
+
+  // ------------------------------------------------------------------ form
+  IC.MACHINES.forEach(function (m) {
+    var o = document.createElement("option"); o.value = m.id; o.textContent = m.name; $("machine").appendChild(o);
+  });
+  function fillModels() {
+    var models = net ? net.models : IC.MODELS, keep = $("model").value;
+    $("model").innerHTML = "";
+    Object.keys(models).sort(function (a, b) { return a - b; }).forEach(function (id) {
+      var m = models[id], o = document.createElement("option");
+      o.value = id;
+      o.textContent = m.name + (IC.isPaid(m) ? "" : " (not open yet)");
+      $("model").appendChild(o);
+    });
+    if (keep && models[keep]) $("model").value = keep;
+  }
+  function machine() { return IC.MACHINES.filter(function (m) { return m.id === $("machine").value; })[0] || IC.MACHINES[0]; }
+  $("machine").addEventListener("change", function () {
+    var m = machine();
+    $("model").value = String(m.model);
+    $("watts").value = m.watts;
+    render();
+  });
+  ["model", "hours", "watts", "kwh"].forEach(function (id) { $(id).addEventListener("input", render); });
+  $("price").addEventListener("input", function () { priceTouched = true; render(); });
+
+  // ------------------------------------------------------------------ result
+  function render() {
+    var hours = Number($("hours").value) || 0;
+    $("hours-out").textContent = hours;
+    var models = net ? net.models : IC.MODELS;
+    var want = Number($("model").value) || 0;
+    var runs = IC.runnable(models, want);
+    var price = Number($("price").value);
+    if (!(price >= 0) || $("price").value === "") price = livePrice;
+    var watts = Number($("watts").value) || 0, kwh = Number($("kwh").value) || 0;
+    if (!net) return;
+
+    if (net.offline) {
+      $("r-day").innerHTML = "– <span>ICT a day</span>";
+      $("r-sub").textContent = "The explorer cannot be reached, so the number of miners sharing the reward is unknown. Try again in a minute.";
+      ["m-model", "m-launch", "m-liquidity", "m-dilute"].forEach(function (id) { $(id).hidden = true; });
+      return;
+    }
+    var day = IC.estimate(net.pot, net.gOthers, IC.g(models, runs), hours);
+    var m = IC.money(day, price || 0, watts, hours, kwh);
+    $("r-day").innerHTML = ictFmt(day) + " <span>ICT a day</span>";
+    $("r-sub").textContent = price ? "about " + usd(day * price) + " a day at " + priceFmt(price) + " per ICT" : "No ICT price yet: type one in to see the value.";
+    $("r-month-ict").textContent = ictFmt(m.monthIct) + " ICT";
+    $("r-month-usd").textContent = price ? usd(m.usd) : "–";
+    $("r-power").textContent = "−" + usd(m.power).replace("−", "");
+    $("r-net").textContent = price ? usd(m.net) : "–";
+    $("r-net").style.color = price && m.net < 0 ? "var(--bad)" : "";
+    $("r-even").textContent = m.breakEven === null ? "–" : priceFmt(m.breakEven);
+
+    var mm = $("m-model");
+    if (runs !== want) {
+      var later = IC.estimate(net.pot, net.gOthers, IC.g(models, want) || IC.g(IC.MODELS, want), hours);
+      mm.innerHTML = "<b>" + esc(nameOf(models, want)) + " is not open yet.</b> Today this computer would mine with " + esc(nameOf(models, runs)) +
+        ", as above. Once " + esc(nameOf(models, want)) + " opens, the same network would give it about <b>" + ictFmt(later) + " ICT a day</b>.";
+      mm.hidden = false;
+    } else mm.hidden = true;
+
+    var ml = $("m-launch");
+    if (net.inLaunch) {
+      ml.innerHTML = "<b>Launch period, until 1 January 2027:</b> a quarter is paid at once (about " + ictFmt(day / 4) +
+        " ICT a day) and three quarters are locked, then released 10 % every two months from about March 2027. New miners join with an invite code until then.";
+      ml.hidden = false;
+    } else ml.hidden = true;
+
+    var liq = $("m-liquidity");
+    if (price && depth !== null && !priceTouched) {
+      var worth = m.usd;
+      if (worth > depth / 2) {
+        liq.innerHTML = "<b>Check the pool before you count on the dollars.</b> A month of this estimate is worth " + usd(worth) +
+          " at the pool price, but the pool on Aero holds " + usd(depth) + " in USDC altogether. Selling that much would move the price a long way down.";
+        liq.hidden = false;
+      } else liq.hidden = true;
+    } else liq.hidden = true;
+
+    var gMine = IC.g(models, runs);
+    var d10 = IC.estimate(net.pot, net.gOthers + 10 * gMine, gMine, hours), d100 = IC.estimate(net.pot, net.gOthers + 100 * gMine, gMine, hours);
+    $("m-dilute").innerHTML = "You would join <b>" + net.miners + " miner" + (net.miners === 1 ? "" : "s") + "</b>. If 10 more like you join, the estimate falls to " +
+      ictFmt(d10) + " ICT a day; with 100 more, to " + ictFmt(d100) + ".";
+    $("m-dilute").hidden = false;
+  }
+  function nameOf(models, id) { var m = models[String(id)] || IC.MODELS[String(id)]; return m ? m.name : "model " + id; }
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+  function renderNetwork(src) {
+    $("s-miners").textContent = fmt(net.miners, 0);
+    $("s-paid").textContent = net.paid === null ? "–" : fmt(net.paid, 0);
+    $("s-pot").textContent = net.paidTotal === null ? "–" : ictFmt(net.paidTotal);
+    $("s-median").textContent = net.median === null ? "–" : ictFmt(net.median) + " ICT";
+    $("net-dot").className = "dot live";
+    $("net-src").lastChild.textContent = src;
+    var body = $("models").tBodies[0]; body.innerHTML = "";
+    Object.keys(net.models).sort(function (a, b) { return a - b; }).forEach(function (id) {
+      var m = net.models[id], open = IC.isPaid(m);
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + esc(m.name) + "</td><td><span class=\"tag" + (open ? " open" : "") + "\">" + esc(m.status) + "</span></td>" +
+        "<td class=\"num\">" + fmt(m.g_ppm / 1e6, 2) + "</td><td class=\"num\">" + fmt(Number(net.registered[id] || 0), 0) + "</td>";
+      body.appendChild(tr);
+    });
+  }
+
+  // ------------------------------------------------------------------ data
+  function getJSON(url) {
+    return fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  function loadNetwork() {
+    return getJSON(EXPLORER + "/api/mining").then(function (mining) {
+      net = IC.network(mining, null);
+      return net.measured ? "Live from the explorer: payouts in the last 24 hours and the model list on chain." :
+        "Live from the explorer. The last 24 hours of payouts are not complete yet, so the daily ICT to miners is the protocol figure.";
+    }, function () {
+      return getJSON(EXPLORER + "/api/stats").then(function (stats) {
+        net = IC.network(null, stats);
+        return "Live miner count from the explorer; the daily ICT to miners is the protocol figure (" + fmt(IC.protocolPotPerDay(), 0) + " ICT).";
+      });
+    }).then(function (src) { fillModels(); renderNetwork(src); render(); }, function () {
+      net = IC.network(null, { miners: 0 }); net.offline = true;
+      fillModels(); render();
+      $("net-dot").className = "dot off";
+      $("net-src").lastChild.textContent = "The explorer cannot be reached right now, so this shows a network with no other miners. Try again in a minute.";
+    });
+  }
+
+  function call(rpc, batch) {
+    return fetch(rpc, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(batch) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (res) {
+        var out = {}; res.forEach(function (x) { if (x.error) throw new Error(x.error.message); out[x.id] = x.result; }); return out;
+      });
+  }
+  function ethCall(id, to, data) { return { jsonrpc: "2.0", id: id, method: "eth_call", params: [{ to: to, data: data }, "latest"] }; }
+  function readPool(rpc) {
+    var pad = POOL.toLowerCase().replace(/^0x/, "").padStart(64, "0");
+    return call(rpc, [ethCall("slot0", POOL, "0x3850c7bd"), ethCall("t0", POOL, "0x0dfe1681"), ethCall("t1", POOL, "0xd21220a7")])
+      .then(function (a) {
+        var t0 = "0x" + a.t0.slice(-40), t1 = "0x" + a.t1.slice(-40);
+        return call(rpc, [ethCall("d0", t0, "0x313ce567"), ethCall("d1", t1, "0x313ce567"),
+                          ethCall("b0", t0, "0x70a08231" + pad), ethCall("b1", t1, "0x70a08231" + pad)])
+          .then(function (b) {
+            var d0 = Number(BigInt(b.d0)), d1 = Number(BigInt(b.d1)), ictFirst = t0.toLowerCase() === ICT_BASE;
+            var price = IC.poolPrice(IC.word(a.slot0, 0), d0, d1, ictFirst);
+            var usdc = ictFirst ? Number(BigInt(b.b1)) / Math.pow(10, d1) : Number(BigInt(b.b0)) / Math.pow(10, d0);
+            return { price: price, usdc: usdc };
+          });
+      });
+  }
+  function loadPrice() {
+    var at = 0;
+    (function next() {
+      if (at >= BASE_RPCS.length) {
+        $("price-src").textContent = "The pool on Base cannot be read right now. Type a price to see the value.";
+        return;
+      }
+      readPool(BASE_RPCS[at++]).then(function (p) {
+        livePrice = p.price; depth = p.usdc;
+        $("s-price").textContent = priceFmt(p.price);
+        $("s-depth").textContent = usd(p.usdc);
+        $("price-src").innerHTML = "Live from the <a href=\"https://app.aero.xyz/swap?from=8453-0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913&amp;to=8453-0x47Ed7dC5024CD3a57EEDE3e27284b999409bDa28\" target=\"_blank\" rel=\"noopener\">ICT/USDC pool on Aero</a>. " +
+          "<button class=\"linkbtn\" type=\"button\" id=\"price-reset\">Use the pool price</button>";
+        $("price-reset").addEventListener("click", function () { priceTouched = false; $("price").value = livePrice ? +livePrice.toPrecision(4) : ""; render(); });
+        if (!priceTouched && livePrice) $("price").value = +livePrice.toPrecision(4);
+        render();
+      }, next);
+    })();
+  }
+
+  var first = IC.MACHINES[0];
+  $("machine").value = first.id; $("watts").value = first.watts;
+  fillModels(); $("model").value = String(first.model);
+  loadNetwork();
+  loadPrice();
+})();
+</script>
+</body>
+</html>

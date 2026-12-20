@@ -71,6 +71,60 @@ def stats(c) -> dict:
     return money(out)
 
 
+MINER_REWARDS = ("Reward paid", "Reward locked in launch vault", "Pool payout")
+
+
+def _quantile(xs: list[int], q: float) -> int:
+    if not xs:
+        return 0
+    xs = sorted(xs)
+    return xs[min(len(xs) - 1, int(q * (len(xs) - 1) + 0.5))]
+
+
+def mining(c) -> dict:
+    """What SN0 miners were actually paid, for the mining calculator on incentium.org/mine/calculator/.
+
+    For the last day and the last 7 days of indexed blocks: ICT paid to miner accounts (paid at
+    once plus locked in the launch vault), how many miners were paid, and per declared model the
+    median, mean and 90th percentile per paid miner. Plus the model list (G, status) and how many
+    registered miners declared each model, so a page can estimate a new miner's share."""
+    snap = db.get_meta(c, "snapshot", {})
+    to = db.get_meta(c, "next_block", 0) - 1
+    first = c.execute("SELECT MIN(n) FROM blocks").fetchone()[0] or 0
+    tiers = {r["addr"]: (r["tier"] or 0) for r in c.execute("SELECT addr, tier FROM accounts WHERE role = 'miner'")}
+    registered: dict[str, int] = {}
+    for t in tiers.values():
+        registered[str(t)] = registered.get(str(t), 0) + 1
+    marks = ",".join("?" * len(MINER_REWARDS))
+
+    def window(days: int) -> dict:
+        lo = max(to - days * common.DAY + 1, first, 1)
+        rows = c.execute(f"""SELECT e.account, SUM(e.amount) AS paid,
+                                    SUM(CASE WHEN e.note = 'locked' THEN e.amount ELSE 0 END) AS locked
+                             FROM account_events e JOIN accounts a ON a.addr = e.account AND a.role = 'miner'
+                             WHERE e.kind = 'reward' AND e.title IN ({marks}) AND e.block BETWEEN ? AND ?
+                             GROUP BY e.account""", (*MINER_REWARDS, lo, to)).fetchall()
+        by: dict[str, list[int]] = {}
+        for r in rows:
+            by.setdefault(str(tiers.get(r["account"], 0)), []).append(int(r["paid"]))
+        covered = max(0, to - lo + 1)
+        return {"from": lo, "to": to, "days": round(covered / common.DAY, 3),
+                "complete": covered >= days * common.DAY,
+                "paid_total": s(sum(int(r["paid"]) for r in rows)),
+                "paid_locked": s(sum(int(r["locked"]) for r in rows)),
+                "miners_paid": len(rows),
+                "by_model": {m: {"miners": len(v), "paid": s(sum(v)), "mean": s(sum(v) // len(v)),
+                                 "median": s(_quantile(v, 0.5)), "p90": s(_quantile(v, 0.9))}
+                             for m, v in sorted(by.items())}}
+
+    fin = db.get_meta(c, "heads", {}).get("finalized", 0)
+    until = launch_end(c, snap.get("bootstrap_until", 0), fin)
+    return {"block": to, "block_seconds": common.BLOCK_SECONDS, "models": snap.get("models", {}),
+            "registered": dict(sorted(registered.items())), "miners_registered": len(tiers),
+            "in_launch": bool(until) and fin < until, "launch_ends_at": block_time(c, until) if until else None,
+            "windows": {"1d": window(1), "7d": window(7)}}
+
+
 def blocks(c, limit: int) -> list:
     rows = c.execute("SELECT * FROM blocks ORDER BY n DESC LIMIT ?", (limit,)).fetchall()
     return [dict(r) for r in rows]
@@ -228,6 +282,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if p == ["stats"]:
                 return self.send(200, stats(c))
+            if p == ["mining"]:
+                return self.send(200, mining(c))
             if p == ["blocks"]:
                 return self.send(200, blocks(c, intq("limit", 10, 100)))
             if p == ["activity"]:

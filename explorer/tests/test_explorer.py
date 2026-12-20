@@ -152,3 +152,61 @@ def test_launch_end_uses_end_date(tmp_path):
     assert end == 1 + 43 * common.DAY                 # the end date comes before block 648,000
     assert api.launch_end(con, 648_000, 700_000) == 648_000   # past BootstrapUntil: unchanged
     assert api.launch_end(con, 300_000, 1_000) == 300_000     # ended earlier: the chain's block wins
+
+
+def test_mining_summary(tmp_path):
+    """/api/mining: what miners were paid in the last day and week, by declared model."""
+    from substrateinterface import Keypair
+    path = str(tmp_path / "m.db")
+    con = db.connect(path)
+    U = common.UNIT
+    db.set_meta(con, "genesis_ts", 1_795_000_000)
+    m1, m2, m3 = (Keypair.create_from_uri(f"//Miner{i}").ss58_address for i in (1, 2, 3))
+    last = 2 * common.DAY                       # two days of blocks; rewards on four of them
+    paid = {(10, m1): 40, (common.DAY + 5, m1): 30, (common.DAY + 5, m2): 10, (last, m3): 200}
+    for (n, who), amt in paid.items():
+        quarter = amt * U // 4
+        indexer.store_block(con, {"n": n, "hash": f"0x{n:064x}", "ts": None, "author": None, "n_extrinsics": 0,
+                                  "events": [{"idx": 0, "extrinsic": None, "module": "Balances", "name": "Transfer",
+                                              "attributes": {"from": BY["Subnet pot"], "to": who, "amount": quarter}},
+                                             {"idx": 1, "extrinsic": None, "module": "Consensus", "name": "LaunchRewardLocked",
+                                              "attributes": {"who": who, "amount": amt * U - quarter}}]}, PROTO, CTX)
+    indexer.store_block(con, {"n": 1, "hash": "0x" + "0" * 63 + "1", "ts": None, "author": None, "n_extrinsics": 0,
+                              "events": []}, PROTO, CTX)
+    models = {"0": {"name": "Qwen3.5-2B", "g_ppm": 150_000, "status": "Open", "mem_mb": 3000},
+              "1": {"name": "Qwen3.5-9B", "g_ppm": 1_000_000, "status": "Proposed", "mem_mb": 8000}}
+    snap = {"accounts": {m1: (1, 0), m2: (1, 0), m3: (1, 0)}, "stake": {}, "unstaking": {}, "bond": {}, "unbonding": {},
+            "vault_locked": {}, "vault_claimed": {}, "neurons": {m1: 1, m2: 2, m3: 3}, "tiers": {m3: 1},
+            "issued": 0, "bootstrap_until": 648_000, "operator": None, "models": models}
+    indexer.store_snapshot(con, last, snap, PROTO, {})
+    db.set_meta(con, "heads", {"best": last, "finalized": last, "at": 0})
+    db.set_meta(con, "next_block", last + 1)
+    con.commit()
+    api.DB_PATH = path
+    r = api.mining(api.con())
+    assert r["models"] == models and r["registered"] == {"0": 2, "1": 1} and r["miners_registered"] == 3
+    day, week = r["windows"]["1d"], r["windows"]["7d"]
+    assert day["from"] == common.DAY + 1 and day["complete"] and day["miners_paid"] == 3
+    assert day["paid_total"] == str(240 * U) and day["paid_locked"] == str(240 * U - (30 + 10 + 200) * U // 4)
+    assert day["by_model"]["0"] == {"miners": 2, "paid": str(40 * U), "mean": str(20 * U),
+                                    "median": str(30 * U), "p90": str(30 * U)}
+    assert day["by_model"]["1"]["median"] == str(200 * U)
+    assert not week["complete"] and week["days"] == 2.0 and week["by_model"]["0"]["paid"] == str(80 * U)
+
+
+def test_snapshot_reads_model_list():
+    class V:
+        def __init__(self, v): self.value = v
+
+    def q(module, item, params=None):
+        if item == "Models":
+            return [(V(0), V({"name": "0x" + b"Qwen3.5-2B".hex(), "g_ppm": 150_000, "status": {"Open": None},
+                              "tolerance_ppm": 1, "weights_hash": "0x00", "mem_mb": 3000, "engine": "0x"}))]
+        raise KeyError(item)
+    assert indexer.Chain.models(q) == {"0": {"name": "Qwen3.5-2B", "g_ppm": 150_000, "status": "Open", "mem_mb": 3000}}
+
+    def old(module, item, params=None):
+        if item == "Models":
+            raise KeyError(item)
+        return [(V(1), V({"model": "Qwen3.5-9B", "weight_ppm": 1_000_000, "open": False}))]
+    assert indexer.Chain.models(old)["1"] == {"name": "Qwen3.5-9B", "g_ppm": 1_000_000, "status": "Closed", "mem_mb": 0}
